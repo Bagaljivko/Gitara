@@ -2900,7 +2900,7 @@ body.nastava-teacher .nav a.nav-teach { display: none !important; }
 .sc-chip.sc-pa.on { border-color: rgba(245, 165, 36, .6); color: var(--text); }
 .sc-chip.sc-pa.on svg { fill: #f59e0b; }
 .sc-chip.sc-pa:not(.on) { border-style: dashed; color: var(--muted); }
-@media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .sc-chip.sc-pa { display: none; } } /* računar: dugme „Uz video“ je u traci */
+/* v2.5.71: na računaru je u mirnom zaglavlju traka skraćena (bez „Uz video“) — čip „Uz video“ zato ostaje vidljiv (ranije sakriven i ovde → na računaru nigde) */
 
 /* v2.1: Ritam i promene — kartica vežbe sa koracima, lestvica „Napravi mi“, graditelj nastavnika */
 .pr-game[data-game="rp"] .pr-opts { display: block; }

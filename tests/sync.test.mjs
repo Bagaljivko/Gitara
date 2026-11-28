@@ -333,3 +333,21 @@ test('v2.5.69: moving to the new connection re-sends many old deletions without 
   await B.engine.sync();
   assert.equal(B.asked.length, 1, 'normal mass delete must still ask');
 });
+
+test('v2.5.71: an item this device has but Drive lacks (never uploaded) is found by verify and sent again — same version', async () => {
+  const drive = memDrive();
+  const A = dev('A', drive), B = dev('B', drive);
+  A.edit('sph:u1', { id: 'u1', u: 'data:image/jpeg;base64,AAAA' }); A.edit('song:s1', song(1));
+  await A.sync();
+  // fajl slike nestao / nikad nije stigao (npr. uređaj danima ograničen)
+  for (const id of drive.fileOf('sph:u1')) await drive.remote.del(id);
+  const v = await A.engine.verify();
+  assert.deepEqual(v.missing, ['sph:u1']);
+  const h = (await A.local.meta('sph:u1')).hlc;
+  for (const k of v.missing) await A.local.setMeta(k, { dirty: true });
+  await A.sync();
+  assert.equal(drive.fileOf('sph:u1').length, 1, 'not re-sent');
+  assert.equal((await A.local.meta('sph:u1')).hlc, h, 'version changed (must be the same version)');
+  await B.sync(); assert.equal(B.data.get('sph:u1').u, 'data:image/jpeg;base64,AAAA');
+  assert.deepEqual((await A.engine.verify()).missing, []);
+});

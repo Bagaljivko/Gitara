@@ -22,8 +22,8 @@ const iso = (t) => { try { return new Date(t).toISOString().replace('T', ' ').sl
 
 // Tekst izveštaja prati izabrani jezik aplikacije
 const W = {
-  sr: { cache: 'Keš', yes: 'da', no: 'ne', inst: 'Instalirana', screen: 'ekran', cores: 'jezgra', ua: 'Pregledač', space: 'Prostor', of: 'od', persist: 'trajno', songs: 'Pesama', boots: 'Pokretanja (ms do prvog ekrana):', net: 'mreža', disc: '(telefon ju je ugasio u pozadini)', logged: 'Zabeleženo', none: 'Nema zabeleženih grešaka.' },
-  en: { cache: 'Cache', yes: 'yes', no: 'no', inst: 'Installed', screen: 'screen', cores: 'cores', ua: 'Browser', space: 'Storage', of: 'of', persist: 'persistent', songs: 'Songs', boots: 'Startups (ms to first screen):', net: 'network', disc: '(the phone closed it in the background)', logged: 'Logged', none: 'No errors logged.' },
+  sr: { cache: 'Keš', yes: 'da', no: 'ne', inst: 'Instalirana', screen: 'ekran', cores: 'jezgra', ua: 'Pregledač', space: 'Prostor', of: 'od', persist: 'trajno', songs: 'Pesama', withVideo: 'sa YouTube snimkom', students: 'učenika', photos: 'slika učenika', boots: 'Pokretanja (ms do prvog ekrana):', net: 'mreža', disc: '(telefon ju je ugasio u pozadini)', logged: 'Zabeleženo', none: 'Nema zabeleženih grešaka.' },
+  en: { cache: 'Cache', yes: 'yes', no: 'no', inst: 'Installed', screen: 'screen', cores: 'cores', ua: 'Browser', space: 'Storage', of: 'of', persist: 'persistent', songs: 'Songs', withVideo: 'with a YouTube video', students: 'students', photos: 'student photos', boots: 'Startups (ms to first screen):', net: 'network', disc: '(the phone closed it in the background)', logged: 'Logged', none: 'No errors logged.' },
 };
 
 export async function buildReport({ share = false } = {}) {
@@ -40,6 +40,12 @@ export async function buildReport({ share = false } = {}) {
     if (e) L.push(`${w.space}: ${(e.usage / 1048576).toFixed(1)} MB ${w.of} ${(e.quota / 1048576).toFixed(0)} MB · ${w.persist}: ${p ? w.yes : w.no}`);
   } catch {}
   try { L.push(`${w.songs}: ${await songs.count()}`); } catch {}
+  // v2.5.71: šta ovaj uređaj ima (za poređenje uređaja istog naloga): pesme sa YouTube snimkom, učenici i njihove slike
+  try {
+    const all = await songs.all(); const yt = all.filter((x) => x && x.yt && Object.values(x.yt).some((v) => typeof v === 'string' && v)).length;
+    const st = (await settings.get('students', [])) || [], ph = ((await settings.get('studentPhotos', [])) || []).filter((x) => x && x.id && x.u);
+    L.push(`  ${w.withVideo}: ${yt} · ${w.students}: ${Array.isArray(st) ? st.length : 0} · ${w.photos}: ${ph.length}`);
+  } catch {}
   try { L.push('', ...(await geminiLines(share))); } catch {}
   const boots = bootLog();
   if (boots.length) {

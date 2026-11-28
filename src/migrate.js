@@ -108,7 +108,7 @@ function pollHandoff(cfg, stop) {
 const acctTag = async (id) => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('marli:' + id)); return 'nalog ' + [...new Uint8Array(b)].slice(0, 4).map((x) => x.toString(16).padStart(2, '0')).join(''); } catch { return ''; } };
 
 async function run() {
-  if (await migrationDone()) { const m = await get(); if (m.done && !m.fresh && !m.healed) setTimeout(() => healAfterMove().catch(() => {}), globalThis.__marliTest?.healDelay ?? 20000); if (m.done && !m.fresh && !(m.linksDone && m.copyUp && m.oldFiles && m.cleaned)) background().catch(() => {}); if (m.done && !m.fresh && !m.handoff) leaveHandoff().catch(() => {}); return true; }
+  if (await migrationDone()) { const m = await get(); if (m.done && !m.fresh && (!m.healed || !m.healed2)) setTimeout(() => healAfterMove().catch(() => {}), globalThis.__marliTest?.healDelay ?? 20000); if (m.done && !m.fresh && !(m.linksDone && m.copyUp && m.oldFiles && m.cleaned)) background().catch(() => {}); if (m.done && !m.fresh && !m.handoff) leaveHandoff().catch(() => {}); return true; }
   const S = await import('./sync.js'); const D = await import('./drive.js'); const O = await import('./oldAuth.js');
   const cfg = (await settings.get('syncCfg', null)) || {}; const drv = (await settings.get('drive', null)) || {};
   const email = cfg.email || drv.email || '';
@@ -332,7 +332,9 @@ let bgRun = null;
  *  3) pun pregled nove veze (primenjuju se samo novije verzije) — za slučaj da nešto nije stiglo. */
 export async function healAfterMove() {
   const m = await get();
-  if (!m.done || m.fresh || m.healed) return null;
+  if (!m.done || m.fresh) return null;
+  if (m.healed && !m.healed2) return sendMissing(); // 2.5.70 je već uradio vraćanje — 2.5.71 dodaje slanje onoga što fali
+  if (m.healed) return null;
   let yt = 0, ph = 0;
   const has = (o) => o && typeof o === 'object' && Object.values(o).some((v) => typeof v === 'string' && v);
   const giveYt = async (id, old) => {
@@ -367,9 +369,22 @@ export async function healAfterMove() {
     }
   } catch {}
   await put({ healed: Date.now() });
-  try { const S = await import('./sync.js'); await S.fullPull(); } catch {}
   if (yt || ph) ev('popravka', true, { n: String(yt + ph), note: `yt ${yt} · slike ${ph}` });
-  return { yt, ph };
+  const sent = await sendMissing();
+  return { yt, ph, ...(sent || {}) };
+}
+/** v2.5.71: sve što ovaj uređaj ima, a nema ga na novoj vezi (npr. slike učenika sa uređaja koji danima nije mogao da
+ *  šalje), šalje se sada — ista verzija, ništa se ne prepisuje; zatim pun pregled nove veze. */
+async function sendMissing() {
+  let r = null;
+  try { const S = await import('./sync.js'); r = await S.ensureAll(); await S.fullPull(); } catch {}
+  await put({ healed2: Date.now() });
+  const miss = (r && r.missing) || [];
+  if (miss.length) {
+    const n = (pre) => miss.filter((k) => k.startsWith(pre)).length;
+    ev('poslato', true, { n: String(miss.length), note: `slike ${n('sph:')} · pesme ${n('song:')} · ostalo ${miss.length - n('sph:') - n('song:')}` });
+  } else if (r && r.error) ev('poslato', false, { note: r.error });
+  return { sent: miss.length };
 }
 
 function background(delay = globalThis.__marliTest?.bgDelay ?? 90000) {

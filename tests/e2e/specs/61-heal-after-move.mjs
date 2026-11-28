@@ -41,7 +41,7 @@ export async function run(ctx) {
   let ids = await setup('prijava');
   let r = await heal();
   let s = await state(ids);
-  eq(r, { yt: 2, ph: 1 }, 'vraćeno (prijava)');
+  eq({ yt: r.yt, ph: r.ph }, { yt: 2, ph: 1 }, 'vraćeno (prijava)');
   expect(s.a.endsWith('aaaaaaaaaaa') && s.b.endsWith('bbbbbbbbbbb'), 'pregaženi linkovi nisu vraćeni', s);
   eq(s.c, null, 'obrisana pesma se vratila');
   expect(s.d.endsWith('eeeeeeeeeee'), 'postojeći (noviji) link zamenjen starim', s);
@@ -53,7 +53,7 @@ export async function run(ctx) {
   ids = await setup('auto');
   r = await heal();
   s = await state(ids);
-  eq(r, { yt: 1, ph: 0 }, 'vraćeno (auto)');
+  eq({ yt: r.yt, ph: r.ph }, { yt: 1, ph: 0 }, 'vraćeno (auto)');
   expect(s.a === '' && s.b.endsWith('bbbbbbbbbbb'), 'auto uređaj koristio staru kopiju', s);
   eq(s.ph, ['u2:NOVA'], 'auto uređaj vratio slike iz stare kopije');
   expect(!p.errs.length, 'greške', p.errs);
