@@ -138,6 +138,9 @@ async function openPanel(btn) {
     const r = e.target.closest('.nt-row'); if (!r) return;
     const n = (await list()).find((x) => x.id === r.dataset.id);
     await markRead(r.dataset.id); close();
+    // v2.5.74 (Mile): plan, zadaci, vežba, cilj i podsetnik nastavnika su na kartici „Progres“ — ranije se otvarala poslednja
+    // korišćena kartica Škole (npr. Vežbe), pa se plan nije video; važi i za ranije sačuvana obaveštenja
+    if (n && n.href === '#/vezbe') n.href = '#/vezbe?t=n';
     if (n && n.href) { if (location.hash === n.href) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = n.href; }
   });
   addEventListener('keydown', onKey); document.addEventListener('click', outside, true);

@@ -331,13 +331,13 @@ export async function receive(it, m) {
     await tm.setMyTeacher({ ...cur, next: Number(it.next) || 0, nextKey: it.key, nextDur: Math.max(0, Math.min(240, Number(it.dur) || 0)), nextEvery: [0, 1, 2].includes(Number(it.every)) ? Number(it.every) : 0 }); // v2.4.24
     return Number(it.next) ? { t: t('les.ntNext', { t: m.name || t('tch.teacher') }), s: lessonWhen(Number(it.next)) } : null;
   }
-  if (it.kind === 'nudge') return { t: t('les.ntNudge', { t: m.name || t('tch.teacher') }), s: t('les.ntNudgeSub'), href: '#/vezbe' };
+  if (it.kind === 'nudge') return { t: t('les.ntNudge', { t: m.name || t('tch.teacher') }), s: t('les.ntNudgeSub'), href: '#/vezbe?t=n' };
   if (it.kind === 'goal') { // v2.4.9: nastavnik postavio cilj — to je i moj cilj na kartici „Ova nedelja“ (mogu da ga promenim)
     const min = Math.max(0, Math.min(1200, Math.round(Number(it.min) || 0)));
     const { settings } = await import('./db.js'); await settings.set('weekGoal', min);
     await tm.setMyTeacher({ ...cur, goal: min });
     const { fmtDur } = await import('./statsView.js');
-    return { t: min ? t('les.ntGoal', { t: m.name || t('tch.teacher') }) : t('les.ntGoalOff', { t: m.name || t('tch.teacher') }), s: min ? t('les.goalPer', { d: fmtDur(min * 60000) }) : '', href: '#/vezbe' };
+    return { t: min ? t('les.ntGoal', { t: m.name || t('tch.teacher') }) : t('les.ntGoalOff', { t: m.name || t('tch.teacher') }), s: min ? t('les.goalPer', { d: fmtDur(min * 60000) }) : '', href: '#/vezbe?t=n' };
   }
   return null;
 }
