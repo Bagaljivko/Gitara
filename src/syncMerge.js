@@ -12,6 +12,7 @@ export function cleanPractice(p) {
   const rec = (r) => (r && typeof r === 'object' ? {
     best: Math.round(Math.max(0, Math.min(100, Number(r.best) || 0))),
     bestMetric: Number.isFinite(Number(r.bestMetric)) && r.bestMetric != null ? Math.max(0, Math.min(1000, Math.round(Number(r.bestMetric)))) : undefined,
+    cleanBpm: Math.max(0, Math.min(400, Math.round(Number(r.cleanBpm) || 0))) || undefined, // v2.5.78: lestvica (najbrži čist tempo)
     streak: Math.max(0, Math.round(Number(r.streak) || 0)),
     lastDay: typeof r.lastDay === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(r.lastDay) ? r.lastDay : '',
     lastTempo: Math.max(0, Math.min(400, Math.round(Number(r.lastTempo) || 0))) || undefined,
@@ -73,7 +74,7 @@ export function mergePractice(a, b) {
     const t0 = Math.min(...[x.t0, y.t0].filter((v) => v > 0)); // v1.73: prvi tempo = manji od dva
     const wk = { ...(x.wk || {}) }; // v1.80: po danu — više rundi i bolji rezultat
     for (const [k, v] of Object.entries(y.wk || {})) { const a = wk[k] || [0, 0]; wk[k] = [Math.max(a[0], v[0] || 0), Math.max(a[1], v[1] || 0)]; }
-    return { ...newer, ...(Object.keys(wk).length ? { wk } : {}), best: Math.max(x.best || 0, y.best || 0), plays: Math.max(x.plays || 0, y.plays || 0), ...(bm >= 0 ? { bestMetric: bm } : {}), ...(x.challenge || y.challenge ? { challenge: true } : {}), ...(Number.isFinite(t0) ? { t0 } : {}) };
+    return { ...newer, ...(Object.keys(wk).length ? { wk } : {}), best: Math.max(x.best || 0, y.best || 0), plays: Math.max(x.plays || 0, y.plays || 0), ...(bm >= 0 ? { bestMetric: bm } : {}), ...(x.challenge || y.challenge ? { challenge: true } : {}), ...(Number.isFinite(t0) ? { t0 } : {}), ...(Math.max(x.cleanBpm || 0, y.cleanBpm || 0) ? { cleanBpm: Math.max(x.cleanBpm || 0, y.cleanBpm || 0) } : {}) };
   };
   const out = { v: 1, games: { ...(a.games || {}) }, songs: { ...(a.songs || {}) } };
   for (const [k, r] of Object.entries(b.games || {})) out.games[k] = one(out.games[k], r);

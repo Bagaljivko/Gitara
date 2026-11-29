@@ -446,7 +446,7 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
     /** v2.5.6: na „Okreni telefon“ — koliko traje odbrojavanje (kreće tek kad se telefon okrene). */
     readyNote(secs) { const n = q('.trk-rot-ready'); if (n) { n.hidden = !secs; n.textContent = secs ? t('pr.ready.rot', { n: secs }) : ''; } },
     /** Rezultat na stazi; buttons: [{ id, label, primary }] → Promise sa id-jem dugmeta. */
-    results({ title, stars = 0, score, lines = [], note = '', buttons = [], after = '' }) {
+    results({ title, stars = 0, score, lines = [], note = '', buttons = [], after = '', ladder = '' }) {
       const box = q('.trk-res');
       box.hidden = false;
       box.innerHTML = `<div class="trk-res-card${after ? ' has-ask' : ''}">
@@ -455,6 +455,7 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
         ${score != null ? `<div class="pr-score"><b>${Math.round(score)}</b><small>/100</small></div>` : ''}
         ${lines.length ? `<div class="pr-res-row">${lines.map((l) => `<span><small>${l.label}</small><b>${l.value}</b></span>`).join('')}</div>` : ''}
         ${note ? `<p class="trk-res-note">${note}</p>` : ''}
+        ${ladder}
         <div class="trk-res-btns">${buttons.map((b) => `<button class="btn ${b.primary ? 'primary' : ''}" data-id="${b.id}">${b.label}</button>`).join('')}</div>
         ${after}
       </div>`;
@@ -737,6 +738,20 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
   if (!stats.beginner) lines.push({ label: t('pr.tempoReached'), value: `${stats.tempo} BPM` });
   if (stats.metric != null && stats.metricLabel) lines.push({ label: stats.metricLabel, value: t('pr.unit.perMin', { n: stats.metric }) });
   lines.push(...more); // v1.96: npr. „Najteža promena“
+  // v2.5.78: lestvica tempa — stepenici po 10 BPM, pređeni = odsvirano čisto (80+) bar tim tempom; vidi se odmah ispod rezultata
+  let ladder = '';
+  if (!stats.beginner) {
+    try {
+      const st = (await (await import('./db.js')).settings.get('practice', null)) || {};
+      const rec = (Array.isArray(key) ? ((st.songs || {})[key[0]] || {})[key[1]] : (st.games || {})[api.gameId]) || {};
+      const clean = rec.cleanBpm || 0;
+      if (clean) {
+        const s0 = Math.max(40, Math.floor(clean / 10) * 10 - 10), steps = [0, 1, 2, 3].map((i) => s0 + i * 10);
+        const fresh = stats.score >= 80 && stats.tempo >= clean && !(info.prevClean >= clean);
+        ladder = `<div class="trk-ladder" aria-label="${t('lad.title')}"><small>${t('lad.title')}</small>${steps.map((b) => `<span class="${b <= clean ? 'on' : b === steps.find((x) => x > clean) ? 'nx' : ''}">${b <= clean ? '✓ ' : ''}${b}</span>`).join('')}</div>${fresh ? `<p class="trk-res-note">${t('lad.new', { bpm: clean })}</p>` : ''}`;
+      }
+    } catch {}
+  }
   // v1.76: retko pitanje „Kako ti se čini…?“ (najviše dva puta, ikad) — ispod dugmadi, ne gura ih
   let fb = null, ask = null;
   try { fb = await import('./feedback.js'); ask = api.gameId ? fb.askAfterRound(api.gameId) : null; } catch {}
@@ -744,7 +759,7 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
     title: stats.beginner ? t(stats.clean ? 'pr.lvl.cleanTitle' : 'pr.lvl.notCleanTitle') : t('pr.trk.res' + stars),
     stars, score: stats.score, lines,
     note: [info.newBest ? t('pr.newBest') : '', info.challenge ? t('pr.speed.challengeDone') : '', stats.beginner && stats.clean ? t('pr.wait.cleanNote') : ''].filter(Boolean).join(' '),
-    buttons, after: ask ? fb.askRowHTML(ask) : '',
+    buttons, ladder, after: ask ? fb.askRowHTML(ask) : '',
   });
   if (ask) fb.bindAskRow(track.el);
   const choice = await pending;

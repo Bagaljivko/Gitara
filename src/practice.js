@@ -102,6 +102,8 @@ export async function saveResult(gameId, res, key = null) {
     const t0 = rec.t0 || rec.lastTempo || tNow; if (t0) out.t0 = Math.round(t0); // v1.73: od kog tempa je krenulo (napredak tempa)
     const bm = Math.max(rec.bestMetric ?? -1, res.metric != null ? Math.round(res.metric) : -1);
     if (bm >= 0) out.bestMetric = bm; // npr. Promena akorda: čistih promena u minuti
+    // v2.5.78: lestvica — najbrži tempo odsviran čisto (80+); „Čekaj me“ nema tempo i ne računa se
+    const cb = Math.max(rec.cleanBpm || 0, Number(res.score) >= 80 && !res.noTempoUp && tNow ? tNow : 0); if (cb) out.cleanBpm = cb;
     if (rec.challenge || res.challenge) out.challenge = true; // „Izazov“ (najveća brzina) odsviran sa 90+
     // v1.80: runde i najbolji rezultat po danu (poslednje 3 nedelje) — za nedeljni pregled (i napredak za nastavnika)
     const dn = dayNum(day), wk = { ...(rec.wk || {}) }, w = wk[dn] || [0, 0];
@@ -549,9 +551,10 @@ async function renderGame(root, game, args, params) {
       const nextTempo = speed === 'grad' && res.score > 90 && !res.noTempoUp ? gradStep(res.tempo) : res.tempo; // Postepeno: najviše do izabrane brzine
       if (speed === 'challenge' && level !== 'beg' && res.score >= 90) res = { ...res, challenge: true };
       const prevBest = Array.isArray(key) ? ((st.songs[key[0]] || {})[key[1]] || {}).best || 0 : rec.best || 0;
+      const prevClean = Array.isArray(key) ? ((st.songs[key[0]] || {})[key[1]] || {}).cleanBpm || 0 : rec.cleanBpm || 0; // v2.5.78: lestvica
       const fresh = await saveResult(game.id, { ...res, score: Math.round(res.score), nextTempo }, key);
       Object.assign(rec, fresh.games[game.id]); Object.assign(st.songs, fresh.songs);
-      const info = { ...res, nextTempo, newBest: res.score > prevBest };
+      const info = { ...res, nextTempo, newBest: res.score > prevBest, prevClean };
       if (!res.quiet) showResult(info); // „staza“ prikazuje rezultat sama
       if (nextTempo !== res.tempo) api.setBpm(nextTempo);
       gameObj?.onResult?.(res);
@@ -687,6 +690,20 @@ async function renderGame(root, game, args, params) {
     allowSleep('practice');
   }
   $('prGo').addEventListener('click', () => (running ? stopRun() : startRun()));
+  // v2.5.78 (agent za igre, vlasnik: „napravi pa vidimo“): brzi start — igra već igrana: na vrhu jedna kartica sa prošlim
+  // podešavanjima i „Igraj ›“; podešavanja su ispod jednog reda (dodir ih otvara). Prvi put: sve kao do sada.
+  if (rec.plays && TRACK_GAMES.has(game.id) && !songCtx && game.id !== 'rp' && game.id !== 'pesma') {
+    const sec = root.querySelector('.pr-game'), head = sec.querySelector('.topbar');
+    const sum = () => [api.wait ? t('pr.wait.short') : api.speedLabel(), api.wait ? '' : `${bpm} BPM`].filter(Boolean).join(' · ');
+    head.insertAdjacentHTML('afterend', `<button type="button" class="pr-today pr-quick-go" id="prQuick"><span class="td-top"><span class="td-k">${t('pr.quick.k')}</span><span class="td-streak">${t('pr.quick.last', { n: rec.last ?? rec.best ?? 0 })}</span></span>
+      <span class="td-main"><span class="td-txt"><b id="prQuickSum">${esc(sum())}</b><small>${t('pr.quick.sub')}</small></span><span class="td-go">${t('pr.quick.go')} ›</span></span></button>
+      <div class="set-grp pr-quick-row"><button type="button" class="tch-row" id="prQuickSet"><span class="sr-ic" aria-hidden="true">⚙</span><span><b>${t('pr.quick.set')}</b><small>${t('pr.quick.setSub')}</small></span><span class="chev" aria-hidden="true">›</span></button></div>`);
+    sec.classList.add('pr-quick');
+    $('prQuick').addEventListener('click', () => { if (!running) startRun(); });
+    $('prQuickSet').addEventListener('click', () => { sec.classList.remove('pr-quick'); $('prQuickSet').closest('.pr-quick-row').remove(); });
+    const upd = () => { const el = $('prQuickSum'); if (el) el.textContent = sum(); };
+    sec.addEventListener('click', () => setTimeout(upd, 0));
+  }
   root.querySelector('#prReady')?.addEventListener('click', (e) => { const b = e.target.closest('[data-rs]'); if (!b) return; setReadySecs(Number(b.dataset.rs)); root.querySelectorAll('#prReady [data-rs]').forEach((x) => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); }); });
   // „Ponovo, brže“ i slično pozivaju startRun() bez argumenata
 
