@@ -13,6 +13,7 @@
 - **Ako zahtev ne može da stane u to** — nešto bi radilo lošije, ne bi se uklopilo u izgled, ili bi se dupliralo sa postojećim — **ne gradi odmah: prvo se javi i predloži bolje rešenje.**
 - **Sinhronizacija i rezervna kopija (važi za svaku promenu):** sve što nova funkcija čuva odmah ide u sinhronizaciju i rezervnu kopiju (i vraćanje) — ili je izričito označeno kao „samo na ovom uređaju“ (npr. poslednja otvorena kartica). Test vraćanja to proverava.
 - Vidljive promene: prvo maketa iz prave aplikacije (privremeni `tests/e2e/specs/99-shot.mjs`, posle obrisati), pa gradnja.
+- **Makete prvo pregleda agent `marli-dizajn`** (telefon i računar, srpski i engleski): njegove primedbe se isprave ili navedu, pa tek onda maketa ide korisniku na odluku. Ovo je stalna praksa za svaku vidljivu promenu — jedini agent koji se pokreće bez posebnog zahteva, i samo za makete.
 
 ## Izdanje
 - Verzija u `src/version.js`, zatim `node scripts/update-sw.mjs`.
@@ -37,4 +38,5 @@
   simulacija više uređaja), `marli-nastavnik` (pedagogija i strana nastavnik–učenik), `marli-utisci` (tabela „MARLI utisci“ —
   samo ID korisnika, bez imejlova), `marli-tekst` (tekstovi, srpski i engleski).
 - Pokreću se **samo kad korisnik izričito traži agente / provere** — nikad sami. Samo čitaju i izveštavaju; ništa ne menjaju.
+  Izuzetak: `marli-dizajn` pregleda svaku maketu vidljive promene pre nego što se pokaže korisniku (vidi „Pravilo dizajna“).
 - Štimer, igre i vežbe su agentima u potpunosti u opsegu kao i sve ostalo: čitaju kod, pokreću testove, mere i predlažu izmene. Same izmene koda štimera i dalje idu tek uz odobrenje korisnika.
