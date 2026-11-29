@@ -690,3 +690,4 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .rt-card .btn { margin-top: 8px; min-height: 44px; }
 .ts.bass path { stroke: var(--accent); stroke-width: 6; }
 .ts.bass svg { transform: scaleY(.55); transform-origin: 50% 100%; }
+.rt-card .pstep b { display: block; height: 1.9rem; line-height: 1.9rem; } /* ×, strelice i B iste visine — brojanje ispod u jednoj liniji */
