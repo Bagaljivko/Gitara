@@ -650,7 +650,7 @@ export function startCardHTML(s, p) {
   const sg = (p.songs || [])[0];
   if (sg && sg.title) rows.push(['🎵', sg.title, t('sc.song', { a: sg.from || 0, b: sg.to || 0 })]);
   const tk = p.tasks ? Object.values(p.tasks) : [];
-  if (tk.length) rows.push(['✓', t('sc.tasks', { d: tk.filter((x) => x[1]).length, n: tk.length }), p.planSeen ? t('plan.seen', { d: new Date(p.planSeen).toLocaleDateString() }) : t('plan.notSeen')]);
+  if (tk.length) rows.push(['✓', t('sc.tasks', { d: tk.filter((x) => x[1]).length, n: tk.length }), p.planSeen ? t('plan.seen', { d: (() => { const d = new Date(p.planSeen), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(p.planSeen).setHours(0, 0, 0, 0)) / 864e5); return n <= 0 ? t('plan.d0') : n === 1 ? t('plan.d1') : `${d.getDate()}. ${d.getMonth() + 1}.`; })() }) : t('plan.notSeen')]);
   if (rows.length < 2) return '';
   return `<div class="card sc-card"><div class="tch-sec"><span>${t('sc.k')}</span>${lastLes ? `<small class="muted">${t('sc.since', { d: when(lastLes) })}</small>` : ''}</div>
     <div class="set-grp">${rows.map(([ic, b, sub]) => `<div class="tch-row"><span class="sr-ic" aria-hidden="true">${ic}</span><span><b>${esc(b)}</b><small>${esc(sub)}</small></span></div>`).join('')}</div></div>`;

@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.77
+Last updated: 2026-11-29 · current release: 2.5.77 · in testing: 2.5.78
 
 ---
 
@@ -17,18 +17,12 @@ Last updated: 2026-11-29 · current release: 2.5.77
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
 | **Rhythm styles: check on a real guitar; score the palm slap (×)** | needs input | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
-| **2.5.77 — song navigation** | shipped | L | owner; product, QA, design agents | Learning a song belongs to the song (Pesme tab, "‹ song title", song row on every step, one "next step" after a result), "what now" after import, back to "Od nastavnika", list keeps its place, dead-link screen fixed, no back loops. Left for later: course screen under two sections, typed text lost on reload in the editor, "korak N od M" on the step row. |
+| **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | building (in testing) | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |
 
 ## Next (agreed direction, not started)
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **Tuner: wrong string / wrong octave shown as in tune** | planned (owner approved tuner changes) | M | acoustics + QA agents, found independently | A string two semitones flat, or a full octave off, gets a green tick as another string. Add a "far too low ↑" hint. Confirm on a real guitar before release. |
-| **Listening accuracy in games** | planned | M | QA + acoustics agents | Spider accepts a note a fifth off; the chord check accepts Dm for D (68 of 306 wrong chords in simulation). Chord switch is already reliable. |
-| **Games: one-tap start** | mockup | S | game-design + design agents | Big "Play" with last/recommended settings; settings behind one row. Start button already made sticky on phones (2.5.72). |
-| **Games: rewards and a visible ladder** | mockup | M | game-design agent | Milestones, "beat your best", miss sound, badges tied to real skills. New data must sync and back up. |
-| **Daily session from weak spots ("Today's 3")** | mockup | M | game-design + acoustics agents | Warm-up, weakest change, song part; feeds the streak. Store slowest changes and missed notes. |
-| **Teacher: "start the lesson here" card** | mockup | M | teacher agent | Weakest chord change, tempo reached, skipped steps, homework. The app already computes most of it but does not send it to the teacher. |
 | **Wording pass 2** | planned | M | wording agent | "folder" vs "lista", "set lista" spelling, gendered forms, "samo/by itself" (~250 strings). 30 most visible fixes shipped in 2.5.72. |
 
 ## Later
@@ -91,6 +85,7 @@ Last updated: 2026-11-29 · current release: 2.5.77
 
 | Version | What |
 |---|---|
+| 2.5.77 | Song navigation: learning stays with the song, one back rule, "next step" after a result, "what now" after import, list keeps its place, dead-link screen fixed; Ritam "Učitavanje…" fix; palm-slap tip |
 | 2.5.76 | Plan card at the top of Vežbe, notification names the plan, "plan opened" for the teacher; Valcer, 6/8 ballad, Šafl (track handles 3/4, 6/8, swing) |
 | 2.5.75 | Rhythm by style in the Ritam game: Um-pa, Dvojka, Rege, Rumba, Bosa nova; style card, 4 steps, result per style; a strum in a rest costs points |
 | 2.5.74 | Class link ("Link za čas"): one permanent link per class from the schedule, visitor plays without sign-in, "Your class" on the device; shared links no longer deleted by another device; teacher notifications (plan, tasks, exercise, goal) open School → Progress |

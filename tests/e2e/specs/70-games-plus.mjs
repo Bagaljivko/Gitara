@@ -23,9 +23,9 @@ export async function run(ctx) {
     eq(lad, { clean: 70, kept: 70, merged: 110 }, dev + ': lestvica tempa (čuva se, sinhronizuje, spaja)');
     // „Danas · 3 vežbe“
     await p.goto(ctx.base + '#/vezbe?t=n'); await p.reload(); await p.waitForSelector('#prToday');
-    const d3 = await p.evaluate(() => ({ cls: document.querySelector('#prToday').className, rows: [...document.querySelectorAll('#prToday .tch-row b')].map((b) => b.textContent), done: document.querySelectorAll('#prToday .d3-done').length, btn: document.querySelector('#prToday .btn.primary')?.textContent || '' }));
+    const d3 = await p.evaluate(() => ({ all: document.querySelector('#prToday .d3-all')?.textContent || '', cls: document.querySelector('#prToday').className, rows: [...document.querySelectorAll('#prToday .tch-row b')].map((b) => b.textContent), done: document.querySelectorAll('#prToday .d3-done').length, btn: document.querySelector('#prToday .btn.primary')?.textContent || '' }));
     expect(/pr-d3/.test(d3.cls) && d3.rows.length === 3 && /Pauk/.test(d3.rows[0]) && /Lane moje/.test(d3.rows[2]), dev + ': Danas · 3 vežbe', d3);
-    expect(d3.done >= 1 && /vežbom 2/.test(d3.btn), dev + ': urađeno danas / sledeća vežba', d3);
+    expect(d3.done === 3 && !d3.btn && /Sve tri/.test(d3.all), dev + ': sve tri urađene danas', d3); // sve tri su odigrane gore
     await shot('1-danas-3');
     // brzi start: igra već igrana — „Igraj ›“ na vrhu, podešavanja iza jednog reda
     await p.go('#/vezbe/promena', 1800);
@@ -42,7 +42,7 @@ export async function run(ctx) {
       const d = document.createElement('div'); d.innerHTML = h; document.querySelector('.view').prepend(d); scrollTo(0, 0);
       return d.innerText.replace(/\s+/g, ' ');
     });
-    expect(/Za početak časa/.test(card) && /3 dana/.test(card) && /Promena akorda/.test(card) && /55 do 78/.test(card) && /2 od 3/.test(card) && /Plan otvoren/.test(card), dev + ': Za početak časa', card);
+    expect(/Za početak časa/i.test(card) && /Plan otvoren · juče/.test(card) && /3 dana/.test(card) && /Promena akorda/.test(card) && /55 do 78/.test(card) && /2 od 3/.test(card) && /Plan otvoren/.test(card), dev + ': Za početak časa', card);
     await shot('4-za-pocetak-casa');
     expect(!p.errs.length, dev + ': greške', p.errs);
     await p.close();

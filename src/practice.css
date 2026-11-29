@@ -715,3 +715,4 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .pr-d3 .d3-done .sr-ic { color: #7ee08a; }
 .pr-d3 .btn.wide { display: flex; justify-content: center; }
 .pr-d3 .d3-all { margin: 0; text-align: center; color: var(--muted); }
+.pr-game.pr-quick:not(.running) .pr-bar { display: none; } /* brzi start: jedno dugme za početak („Igraj ›“); u toku runde „Zaustavi“ je opet tu */
