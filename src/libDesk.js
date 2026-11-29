@@ -8,6 +8,7 @@ import { esc, toast, dialog, confirmDialog } from './ui.js';
 import { getFolders, addFolder, renameFolder, deleteFolder, getSetlists, addSetlist, updateSetlist, isSystemFolder, folderLabel } from './collections.js';
 import { dn } from './naming.js';
 import { keyName } from './chordnames.js';
+import { myClassHTML } from './classMine.js';
 
 export const DESK = typeof matchMedia === 'function' ? matchMedia('(min-width: 1200px) and (min-height: 600px) and (hover: hover) and (pointer: fine)') : { matches: false, addEventListener() {} };
 
@@ -102,6 +103,7 @@ function listHTML() {
       <label class="dk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input type="search" id="lSearch" value="${esc(st.q)}" placeholder="${t('desk.search')}" aria-label="${t('desk.search')}"><kbd>/</kbd></label>
       <button type="button" class="btn primary small" id="lAdd">+ ${t('desk.addSongs')}</button></div>
     ${bulk}
+    ${myClassHTML()}
     ${empty ? '<div id="lSyncWelcome"></div><div class="dk-empty-add"></div>' : R.length ? `<div class="dk-scroll"><table class="dk-table">${head}${body}</table></div>` : `<p class="muted dk-none">${t('desk.none')}</p>`}
     <div class="dk-keys"><span><kbd>Shift</kbd>/<kbd>Ctrl</kbd>+${t('desk.k.click')}</span><span><kbd>Ctrl</kbd>+<kbd>A</kbd> ${t('desk.k.all')}</span><span><kbd>Enter</kbd> ${t('desk.k.open')}</span><span><kbd>E</kbd> ${t('desk.k.edit')}</span><span><kbd>Del</kbd> ${t('desk.k.del')}</span><span><kbd>F2</kbd> ${t('desk.k.rename')}</span></div>`;
 }

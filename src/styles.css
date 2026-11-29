@@ -3724,3 +3724,8 @@ body.class-mode { padding-left: 0; padding-bottom: env(safe-area-inset-bottom); 
 .st-guest .st-capo { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 700 1rem var(--sans); }
 .st-guest .stage-info > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-top: 4px; }
 @media (min-width: 1000px) { .st-guest .st-counter { font-size: 1.5rem; padding: 4px 16px; } .st-guest .st-capo { font-size: 1.2rem; } }
+/* v2.5.74 (mišljenje o dizajnu): brojač i kapo u istom redu; izvođač na telefonu samo na spisku časa */
+.st-guest #stMeta { display: contents; }
+@media (max-width: 999px) { .st-guest .st-artist { display: none; } }
+.cls-open .linkish { display: inline-block; padding: 13px 16px; }
+@media (min-width: 1000px) { .cls-mine { max-width: 560px; } .cls-view .add-card { margin-top: 12vh; } }

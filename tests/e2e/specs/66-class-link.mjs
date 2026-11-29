@@ -97,10 +97,10 @@ export async function run(ctx) {
   expect((await v.evaluate(() => location.hash)).startsWith('#d/' + link.fileId) && await v.locator('.shared-view').count(), '„Sačuvaj u moje pesme“ ne otvara uvoženje');
 
   // ---------- pravila sinhronizacije ----------
-  // uređaj sa starijim podacima (njegov sadržaj je drugačiji, ali zapis linka je noviji) ne prepisuje link
+  // uređaj koji nije uspeo da se uskladi (stariji podaci) ne šalje svoj sadržaj na link
   const before = sim.content(link.fileId);
-  const stale = await d.evaluate(async () => { const { settings } = await import('./src/db.js'); const l = await settings.get('classLinks', []); await settings.set('classLinks', l.map((x) => ({ ...x, hash: 'drugo', ver: Date.now() + 1e6 }))); const n = await (await import('./src/classLink.js')).refreshAll(); await settings.set('classLinks', l); return n; });
-  eq(stale, 0, 'uređaj sa starijim podacima je prepisao link'); expect(sim.content(link.fileId) === before, 'sadržaj linka promenjen');
+  const stale = await d.evaluate(async () => { const C = await import('./src/collections.js'); const sl = (await C.getSetlists())[0]; await C.updateSetlist(sl.id, { name: 'Staro ime' }); window.__marliTest = { ...(window.__marliTest || {}), classSettled: () => false }; const n = await (await import('./src/classLink.js')).refreshAll(); delete window.__marliTest.classSettled; await C.updateSetlist(sl.id, { name: 'Božićni koncert' }); return n; });
+  eq(stale, 0, 'neusklađen uređaj je poslao svoj sadržaj'); expect(sim.content(link.fileId) === before, 'sadržaj linka promenjen');
   // „Napravi nov link“: stari odmah prestaje da radi
   const nw = await d.evaluate(async () => { const C = await import('./src/classLink.js'); const l = (await C.getLinks())[0]; const r = await C.renew(l.id); return r.link && r.link.fileId; });
   expect(nw && nw !== link.fileId && !sim.file(link.fileId) && sim.publicRead(nw), 'nov link / stari fajl', { nw });
@@ -119,6 +119,18 @@ export async function run(ctx) {
   // zapis je stavka sinhronizacije i ide u rezervnu kopiju
   const sy = await d.evaluate(async () => { const db = await import('./src/db.js'); const B = await import('./src/backups.js'); return { key: db.SYNC_SETTING_OF('cls:c0-1200'), bk: Array.isArray((await B.buildFull()).settings.classLinks) }; });
   eq(sy, { key: 'classLinks', bk: true }, 'sinhronizacija / kopija');
+  // brisanje starog fajla nije uspelo (nema mreže) → ostaje zapisano i briše se čim može; link ne ostaje javan zauvek
+  const pg = await d.evaluate(async () => {
+    const C = await import('./src/classLink.js'); const l0 = (await C.getLinks())[0]; const r1 = await C.renew(l0.id); const f1 = r1.link.fileId;
+    window.__marliTest = { ...(window.__marliTest || {}), delData: async () => { throw new Error('offline'); } };
+    const r2 = await C.renew(l0.id); const gone = await C.detach(l0.id);
+    const { settings } = await import('./src/db.js'); const mid = (await settings.get('classLinks', []))[0];
+    delete window.__marliTest.delData;
+    await C.refreshAll();
+    return { f1, f2: r2.link.fileId, old2: r2.link.old, gone, mid, end: await settings.get('classLinks', []) };
+  });
+  eq([pg.old2, pg.gone, pg.mid.fileId, pg.mid.old.sort()], [[pg.f1], false, '', [pg.f1, pg.f2].sort()], 'neuspelo brisanje ostaje zapisano');
+  eq([pg.end.length, !!sim.file(pg.f1), !!sim.file(pg.f2)], [0, false, false], 'stari fajlovi nisu obrisani kad je brisanje postalo moguće');
   expect(!d.errs.length && !v.errs.length, 'greške', { d: d.errs, v: v.errs });
   await d.close(); await v.close();
 }

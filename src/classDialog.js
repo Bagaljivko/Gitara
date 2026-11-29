@@ -95,12 +95,12 @@ export async function openClassDialog(cid) {
     if (act === 'list') { const slId = await pickList(link.slId); if (slId && slId !== link.slId) { const n = await put(cid, slId); if (n) { link = n; toast(t('cls.saved')); } } continue; }
     if (act === 'new') {
       const go = await dialog({ title: t('cls.new'), body: t('cls.newAsk'), buttons: [{ label: t('common.cancel'), value: null }, { label: t('cls.new'), value: 'go', kind: 'danger' }] });
-      if (go === 'go') { try { const r = await C.renew(cid); if (r.link) { link = r.link; toast(t('cls.newDone')); } else await failed(r); } catch (e) { toast((e && e.message) || t('share.failed'), 'error'); } }
+      if (go === 'go') { try { const r = await C.renew(cid); if (r.link) { link = r.link; toast(t(r.link.old && r.link.old.length ? 'cls.newLater' : 'cls.newDone')); } else await failed(r); } catch (e) { toast((e && e.message) || t('share.failed'), 'error'); } }
       continue;
     }
     if (act === 'del') {
       const go = await dialog({ title: t('cls.remove'), body: t('cls.removeAsk'), buttons: [{ label: t('common.cancel'), value: null }, { label: t('cls.remove'), value: 'go', kind: 'danger' }] });
-      if (go === 'go') { await C.detach(cid); toast(t('cls.removed')); return; }
+      if (go === 'go') { toast(t((await C.detach(cid)) ? 'cls.removed' : 'cls.removeLater')); return; }
       continue;
     }
     return;

@@ -454,7 +454,7 @@ idle(() => import('./installNudge.js').then((m) => m.initInstallNudge()).catch((
   let shareT = 0;
   const sharedSomething = () => { try { return Number(localStorage.getItem('gitara-shares')) > 0; } catch { return false; } };
   const onEdit = (e) => {
-    if (e.type === 'settings-changed' && e.detail !== 'setlists') return;
+    if (e.type === 'settings-changed' && e.detail !== 'setlists' && e.detail !== 'teacher') return; // v2.5.74: ime nastavnika stoji na linku za čas
     clearTimeout(shareT);
     // v2.5.74: i „Link za čas“ (zapis je sinhronizovan — proverava se i na uređaju koji sam ništa nije delio; bez linkova: samo čitanje podešavanja)
     shareT = setTimeout(() => { if (sharedSomething()) import('./shareService.js').then((m) => m.refreshShared()).catch(() => {}); import('./classLink.js').then((m) => m.refreshAll()).catch(() => {}); }, 20000);

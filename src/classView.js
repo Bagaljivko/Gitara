@@ -16,23 +16,36 @@ export const lastClass = () => { try { const o = JSON.parse(localStorage.getItem
 export const forgetClass = () => { try { localStorage.removeItem(LAST); } catch {} };
 const remember = (c) => { try { localStorage.setItem(LAST, JSON.stringify({ f: c.fileId, name: c.name, by: c.by })); } catch {} };
 
+const urlOf = async (fileId, q) => { const { SHARE_API_KEY } = await import('./shareConfig.js'); return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?${q}&key=${encodeURIComponent(SHARE_API_KEY)}`; };
+/** Kada je fajl poslednji put menjan (mali zahtev — za proveru „ima li novog“); '' ako se ne zna. */
+async function stamp(fileId) {
+  try { const r = await fetch(await urlOf(fileId, 'fields=modifiedTime'), { cache: 'no-store' }); if (r.status === 404) return 'gone'; if (!r.ok) { if (r.status === 403 || r.status === 429) (await import('./driveGate.js')).noteRate(); return ''; } return String((await r.json()).modifiedTime || ''); } catch { return ''; }
+}
+/** Pesme časa sa linka. Dodir posetioca uvek pokuša (ne čeka pauzu koju je Google tražio za pozadinske poslove). */
 async function load(fileId) {
-  const S = await import('./shareService.js'); const { parseShareFile } = await import('./shareCode.js');
-  const o = await S.readData(fileId);
-  if (!o) return { off: true };
-  if (o.gone) return { gone: true };
+  const { parseShareFile } = await import('./shareCode.js');
+  let o;
+  try {
+    const r = await fetch(await urlOf(fileId, 'alt=media'), { cache: 'no-store' });
+    if (r.status === 404) return { gone: true };
+    if (!r.ok) return { off: true }; // 403 / 429 (Google usporava) ili greška servera — NIJE „link ne radi“
+    o = JSON.parse(await r.text());
+  } catch { return { off: true }; }
   try {
     const pkg = await parseShareFile(JSON.stringify(o));
-    return { fileId, name: pkg.name || o.name || '', by: typeof o.by === 'string' ? o.by : '', hash: o.hash + '|' + (o.by || ''), songs: pkg.songs.map((s, k) => ({ ...s, id: 'cas' + k })) };
+    return { fileId, name: pkg.name || o.name || '', by: typeof o.by === 'string' ? o.by : '', hash: o.hash + '|' + (o.by || ''), songs: pkg.songs.map((s, k) => ({ ...s, id: 'cas' + k })), at: await stamp(fileId) };
   } catch (e) { return e && e.code === 'NEWER' ? { newer: true } : { gone: true }; }
 }
 function poll() {
   clearInterval(pollT);
   pollT = setInterval(async () => {
     if (!location.hash.startsWith('#c/') || !cur) { clearInterval(pollT); return; }
-    if (document.hidden || navigator.onLine === false) return;
+    if (document.hidden || navigator.onLine === false || (await import('./driveGate.js')).cooling()) return;
+    const at = await stamp(cur.fileId);
+    if (!at || at === 'gone' || at === cur.at || (fresh && fresh.at === at)) return; // nema promene (ili se ne zna) — ceo fajl se ne preuzima
     const n = await load(cur.fileId).catch(() => null);
-    if (!n || !n.songs || n.hash === cur.hash || (fresh && fresh.hash === n.hash)) return;
+    if (!n || !n.songs) return;
+    if (n.hash === cur.hash) { cur.at = n.at; return; }
     fresh = n;
     if (/\?i=/.test(location.hash)) { if (!told) { told = true; toast(t('cls.changedStage')); } }
     else document.dispatchEvent(new Event('marli-class-fresh'));

@@ -100,7 +100,7 @@ export async function renderStage(root, setlistId, params, guest = null) {
     const shapes = s.type === 'tab' ? s : transposeSong(s, (s.transpose || 0) - capo);
     $('stTitle').textContent = s.title;
     $('stMeta').textContent = [s.artist, guest ? '' : capo ? t('pdf.capo', { n: capo }) : '', tuning !== 'standard' ? t('tuning.' + tuning) : ''].filter(Boolean).join(' · ');
-    if (guest) { const c = document.createElement('span'); c.className = 'st-capo'; c.textContent = [capo ? t('cls.capo', { n: capo }) : t('cls.noCapo'), s.key && !(s.transpose || 0) ? dn(s.key) : ''].filter(Boolean).join(' · '); $('stMeta').prepend(c); }
+    if (guest) { const ar = document.createElement('span'); ar.className = 'st-artist'; ar.textContent = $('stMeta').textContent; $('stMeta').replaceChildren(ar); const c = document.createElement('span'); c.className = 'st-capo'; c.textContent = [capo ? t('cls.capo', { n: capo }) : t('cls.noCapo'), s.key && !(s.transpose || 0) ? dn(s.key) : ''].filter(Boolean).join(' · '); $('stMeta').prepend(c); }
 
     $('stCounter').textContent = guest ? `${i + 1} / ${ids.length}` : `${i + 1}/${ids.length}`;
     $('stCounter').setAttribute('aria-label', t('stage.counter', { i: i + 1, n: ids.length }));

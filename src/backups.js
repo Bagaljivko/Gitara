@@ -303,6 +303,10 @@ export async function applyFull(data, parsed = null) {
       if (EXCL_SETTINGS.has(k) || known.has(k) || v === undefined) continue;
       if (k === 'geminiKey') { if (typeof v === 'string' && KEY_RE.test(v.trim())) await settings.set('geminiKey', v.trim()); continue; }
       if (k === 'keySync') { await (await import('./db.js')).setKeySync(v !== false); continue; }
+      if (k === 'classLinks' && Array.isArray(v)) { // v2.5.74: link za čas — važeći link ovog uređaja se ne zamenjuje starim iz kopije (stari fajl možda više ne postoji), niti se gubi
+        const cur = ((await settings.get(k, [])) || []).filter((x) => x && x.id); const ids = new Set(v.filter((x) => x && x.id).map((x) => x.id));
+        await settings.set(k, [...v.filter((x) => x && x.id).map((x) => cur.find((c) => c.id === x.id && c.fileId && c.fileId !== x.fileId) || x), ...cur.filter((c) => !ids.has(c.id))]); continue;
+      }
       if (!shapeOk(k, v)) continue; // v2.5.64: oštećena vrednost (npr. učenici kao tekst) se preskače — ne kvari ekrane ni druge uređaje
       await settings.set(k, v);
     }
