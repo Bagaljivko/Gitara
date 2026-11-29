@@ -18,7 +18,7 @@ export async function run(ctx) {
   expect(await p.evaluate(() => !document.querySelector('.spr-sheet')), 'panel je već otvoren');
   // 1) Promene akorda iz pesme: niz iz pesme, bez dijaloga; rezultat uz pesmu
   await p.click('[data-plan="chg"]'); await p.waitForTimeout(1500);
-  const chg = await p.evaluate(() => ({ h: location.hash, from: document.querySelector('.cs-fromsong')?.textContent || '', seq: [...document.querySelectorAll('.cs-seq [data-i] b')].map((b) => b.textContent), dlg: !!document.querySelector('.modal-backdrop') }));
+  const chg = await p.evaluate(() => ({ h: location.hash, from: document.querySelector('.pr-songctx')?.textContent || '' /* v2.5.77: red sa pesmom umesto trake „Iz pesme“ */, seq: [...document.querySelectorAll('.cs-seq [data-i] b')].map((b) => b.textContent), dlg: !!document.querySelector('.modal-backdrop') }));
   expect(/promena\?song=/.test(chg.h) && /Volio/.test(chg.from) && chg.seq.length >= 2 && !chg.dlg, 'Promene akorda: niz iz pesme (bez biranja)', chg);
   await p.evaluate(async (id) => { const P = await import('./src/practice.js'); await P.saveResult('promena', { score: 85, tempo: 60 }, [id, 'chg']); await P.saveResult('promena', { score: 70, tempo: 60 }, 'seq:G-D-Em'); }, id);
   const bad = await p.evaluate(async () => { const { settings } = await import('./src/db.js'); const st = await settings.get('practice', {}); return Object.keys(st.songs || {}).filter((k) => k.length < 3); });
