@@ -282,7 +282,7 @@ export async function renderStage(root, setlistId, params, guest = null) {
   document.addEventListener('pointerdown', aaOff, { capture: true });
   $('stDown').addEventListener('click', () => setZoom(-0.1));
   $('stUp').addEventListener('click', () => setZoom(0.1));
-  $('stExit').addEventListener('click', () => { if (guest) { guest.exit(); return; } location.hash = one ? '#/pesma/' + encodeURIComponent(one) : '#/setlista/' + encodeURIComponent(setlistId); });
+  $('stExit').addEventListener('click', () => { if (guest) { guest.exit(); return; } const to = one ? '#/pesma/' + encodeURIComponent(one) : '#/setlista/' + encodeURIComponent(setlistId); if (window.__marliBackTo) window.__marliBackTo(to); else location.hash = to; });
   $('stJump').addEventListener('click', async () => {
     const p = dialog({
       title: t('stage.jump'), html: true,

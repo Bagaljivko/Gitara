@@ -138,7 +138,9 @@ async function routeInner() {
   const hash = shared ? '#/primljena' : location.hash || '#/tuner';
   const [, page, arg] = hash.match(/^#\/([^/?]*)\/?(.*)$/) || [, 'tuner', ''];
   const tab = { tuner: 'tuner', akordi: 'akordi', pesme: 'pesme', pesma: 'pesme', uredi: 'pesme', setlista: 'pesme', kurs: 'pesme', nastup: 'pesme', primljena: 'pesme', podesavanja: 'podesavanja', provera: 'podesavanja', vezbe: 'vezbe', ucenici: 'podesavanja', ucenik: 'podesavanja', raspored: 'podesavanja', 'od-nastavnika': 'pesme', vezbanje: 'vezbanje' }[page] || 'tuner'; // v2.4.22: „vezbanje“ = obična stranica (traka: Vežbe/Nastava)
-  const tabT = page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
+  // v2.5.77 (navigacija): učenje pesme (#/vezbe/pesma/<id> i koraci sa ?song=) pripada pesmi — kartica „Pesme“ ostaje istaknuta
+  const songPr = page === 'vezbe' && (/^pesma\//.test(arg || '') || /[?&]song=/.test(arg || ''));
+  const tabT = songPr ? 'pesme' : page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
     : (page === 'ucenici' || page === 'ucenik' || page === 'raspored') && document.body.classList.contains('teach-nav') && DESK_NAV.matches ? 'ucenici' : tab; // v1.81
   if (!shared && tab !== 'vezbanje') { try { localStorage.setItem('marli-last-tab', '#/' + tab); } catch {} } // v2.0: sledeći put otvori ovde
   refreshTeachNav();
@@ -213,7 +215,7 @@ async function routeInner() {
       tp.querySelector('.pane-song').replaceWith(right);
       right.className = 'pane-song';
       D.setSongPane(right);
-      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params));
+      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params), params);
       return;
     }
     if (twoPane) {
@@ -233,7 +235,7 @@ async function routeInner() {
       const right = document.createElement('div');
       tp.querySelector('.pane-song').replaceWith(right);
       right.className = 'pane-song';
-      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params));
+      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params), params);
       else right.innerHTML = `<div class="pane-empty muted">${t('lib.selectSong')}</div>`;
       return;
     }
@@ -242,7 +244,7 @@ async function routeInner() {
     el.className = 'page';
     app.appendChild(el);
     if (page === 'pesme') await renderLibrary(el, params);
-    else if (page === 'pesma') await renderSong(el, dec, await setlistNav(params));
+    else if (page === 'pesma') await renderSong(el, dec, await setlistNav(params), params);
     else if (page === 'setlista') await renderSetlist(el, dec);
     else if (page === 'kurs') await (await import('./coursesView.js')).renderCourse(el, dec); // v2.4.37
     else if (page === 'nastup') await renderStage(el, dec, params);
@@ -267,17 +269,31 @@ window.addEventListener('hashchange', route);
 // pa je sistemsko „nazad“ na Androidu vraćalo na pesmu koju si upravo napustio (krug).
 {
   // svaki korak istorije dobija svoj broj (history.state.mi) — nazad/napred se prepoznaju po broju, ne po adresi
-  const stack = []; let cur = -1;
+  let stack = [], cur = -1;
+  // v2.5.77: koraci se pamte i preko ponovnog učitavanja stranice (ranije je posle učitavanja „‹ Pesme“ pravio krug)
+  try { const sv = JSON.parse(sessionStorage.getItem('marli-nav') || 'null'); if (sv && Array.isArray(sv.s) && sv.s.length < 400) { stack = sv.s; cur = -1; } } catch {}
+  const keep = () => { try { sessionStorage.setItem('marli-nav', JSON.stringify({ s: stack.slice(-200) })); } catch {} };
   const mark = () => {
     const st = history.state && typeof history.state === 'object' ? history.state : {};
-    if (Number.isInteger(st.mi) && stack[st.mi] === (location.hash || '#/')) { cur = st.mi; return; } // nazad / napred
+    if (Number.isInteger(st.mi) && stack[st.mi] === (location.hash || '#/')) { window.__marliNav = st.mi < cur ? 'back' : 'fwd'; cur = st.mi; return; } // nazad / napred
+    if (cur < 0 && stack.length) stack = []; // sačuvani koraci ne odgovaraju ovom mestu u istoriji
+    window.__marliNav = 'new';
     cur += 1; stack.length = cur; stack.push(location.hash || '#/'); // nov korak
     try { history.replaceState({ ...st, mi: cur }, ''); } catch {}
+    keep();
   };
+  /** Idi na ekran „nazad“: ako je to baš prethodni korak — korak unazad; inače zameni ovaj korak (bez novog koraka u istoriji). */
+  window.__marliBackTo = (hash) => { if (cur > 0 && stack[cur - 1] === hash) history.back(); else location.replace(location.pathname + location.search + hash); };
   mark(); window.addEventListener('hashchange', mark);
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a.back[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
     if (cur > 0 && stack[cur - 1] === a.getAttribute('href')) { e.preventDefault(); history.back(); }
+  });
+  // v2.5.77: link na ekran koji je već u adresi (npr. „Nazad na pesme“ na ekranu „Link više ne važi“, ili kartica „Pesme“)
+  // ranije nije radio ništa — sada ponovo prikaže taj ekran
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    if (a.getAttribute('href') === location.hash && (!a.closest('.nav') || document.querySelector('.shared-view, .view > .card:only-child'))) { e.preventDefault(); route(); }
   });
 }
 // Otvaranje aplikacije dok već radi (ikonica, deljeni link): pregledač samo vrati otvorenu aplikaciju (launch_handler

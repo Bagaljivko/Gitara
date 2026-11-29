@@ -115,7 +115,7 @@ export async function renderSharedPackage(root, text) {
       <p class="small muted">${t('share.privacy')}</p>
     </div>
   </section>`;
-  const leave = (hash) => location.replace(location.pathname + location.search + hash);
+  const leave = (hash) => { if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + location.search + hash); };
   root.querySelector('#shCancel').addEventListener('click', () => leave('#/pesme'));
   let busy = false;
   root.querySelector('#shAdd').addEventListener('click', async () => {
@@ -131,14 +131,14 @@ export async function renderSharedPackage(root, text) {
           const fromT = { tid: m.tid, name: m.name || pkg.ft.name };
           const r = await importTagged(pkg, 'lnk' + (h >>> 0).toString(36), { fromT }, { fromT });
           toast(t('share.importedT', { n: r.ids.length, t: fromT.name || t('tch.teacher') }));
-          leave(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]));
+          leave(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]) + '?nova=1');
           return;
         }
       }
       const r = await importPackage(pkg, (existing) => askDuplicate(existing, pkg.songs.length > 1 && ++left < pkg.songs.length));
       if (!r) return;
       toast(t('share.imported', { a: r.added, r: r.replaced, s: r.skipped }));
-      leave(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]));
+      leave(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]) + '?nova=1');
     } finally { busy = false; }
   });
 }
@@ -159,7 +159,7 @@ export async function wrongContext(ua = navigator.userAgent) {
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (label, cls, on) => { const b = el('button', 'btn ' + cls, label); b.addEventListener('click', on); return b; };
-const clearHash = (to = '#/pesme') => location.replace(location.pathname + to);
+const clearHash = (to = '#/pesme') => { if (location.hash === to) dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + to); }; // v2.5.77: ista adresa → ipak prikaži ekran
 
 export async function renderDriveShare(root, fileId, hop = 0) {
   const { SHARE_API_KEY, SHARE_BASE } = await import('./shareConfig.js');
@@ -240,7 +240,7 @@ export async function renderDriveShare(root, fileId, hop = 0) {
       const r = await importPackage(pkg, (existing) => askDuplicate(existing, !single && ++left < pkg.songs.length, single));
       if (!r) return; // otkazano kod duplikata — ništa nije promenjeno
       toast(t('share.imported', { a: r.added, r: r.replaced, s: r.skipped }));
-      clearHash(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]));
+      clearHash(r.setId ? '#/setlista/' + encodeURIComponent(r.setId) : '#/pesma/' + encodeURIComponent(r.ids[0]) + '?nova=1');
     } finally { busy = false; }
   }
 }

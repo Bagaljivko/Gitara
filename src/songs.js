@@ -380,6 +380,14 @@ export async function renderLibrary(root, params = new URLSearchParams()) {
   // pretraga: ikonica otvara polje (prazno polje se zatvara samo); redosled: kratak izbor
   const openSearch = (on) => { $('lSearchRow').hidden = !on; $('lSearchBtn').classList.toggle('on', on); if (on) $('lSearch').focus(); else if ($('lSearch').value) { $('lSearch').value = ''; draw(); } };
   $('lSearchBtn').addEventListener('click', () => openSearch($('lSearchRow').hidden));
+  // v2.5.77 (navigacija): povratak sa pesme vraća listu gde je bila (mesto i pretraga) — ranije vrh liste i prazna pretraga
+  root.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href^="#/pesma/"]')) { try { sessionStorage.setItem('marli-lib-pos', JSON.stringify({ y: Math.round(scrollY), q: $('lSearch') ? $('lSearch').value : '', h: location.hash })); } catch {} } }, true);
+  setTimeout(() => {
+    let pos = null; try { pos = JSON.parse(sessionStorage.getItem('marli-lib-pos') || 'null'); sessionStorage.removeItem('marli-lib-pos'); } catch {}
+    if (!pos || window.__marliNav !== 'back' || pos.h !== location.hash || !root.isConnected || !$('lSearch')) return;
+    if (pos.q) { $('lSearchRow').hidden = false; $('lSearchBtn').classList.add('on'); $('lSearch').value = pos.q; $('lSearch').dispatchEvent(new Event('input', { bubbles: true })); }
+    setTimeout(() => window.scrollTo(0, pos.y), pos.q ? 120 : 0);
+  }, 60);
   $('lSearchX').addEventListener('click', () => openSearch(false));
   $('lSortBtn').addEventListener('click', async () => {
     const cur = $('lSort').value;
@@ -1071,7 +1079,12 @@ let curFitChips = null, fitResizeOn = false;
 // v2.4.6: list „Podešavanja pesme“ pamti poslednji dodirnut red (do kraja sesije) i da li je „Samo u ⚙“ otvoreno
 const ssMem = { k: '', more: (() => { try { return localStorage.getItem('marli-ss-more') === '1'; } catch { return false; } })() };
 let chipPop = null; // v2.3: otvorena mala traka ispod čipa (jedna u isto vreme) // v2.1: red čipova se ponovo uklapa kad se promeni veličina ekrana
-export async function renderSong(root, id, nav = null) {
+export async function renderSong(root, id, nav = null, params = null) {
+  // v2.5.77 (navigacija): pesma otvorena iz „Od nastavnika“ (?od=n) vraća tamo; posle uvoza (?nova=1) pitanje „šta sad“
+  const q = (k) => (params && params.get ? params.get(k) : null);
+  if (!nav && q('od') === 'n') nav = { backHref: '#/od-nastavnika', backLabel: '‹ ' + t('tch.fromTeacher') };
+  const isNew = q('nova') === '1';
+  if (isNew) { try { history.replaceState(history.state, '', '#/pesma/' + encodeURIComponent(id) + (q('od') ? '?od=' + q('od') : '')); } catch {} }
   let stored = await db.get(id);
   import('./chords.js').then((C) => C.setSongGrips(stored)).catch(() => {}); // v2.5.5: hvatovi sa lista ove pesme
   if (!stored) {
@@ -1106,6 +1119,12 @@ export async function renderSong(root, id, nav = null) {
   };
   window.addEventListener('hashchange', () => { metro?.stop(); metro = null; }, { once: true });
   const backHref = nav ? nav.backHref : '#/pesme';
+  if (isNew) setTimeout(async () => { // posle uvoza: jedan jasan sledeći korak (bez ovoga pesma se samo otvori uz kratku poruku)
+    if (!root.isConnected || !location.hash.startsWith('#/pesma/' + encodeURIComponent(id))) return;
+    const v = await dialog({ title: t('nav.newT'), body: t('nav.newB', { title: stored.title || '' }), className: 'dlg-stack', buttons: [{ label: t('nav.newPlay'), value: 'play', kind: 'primary' }, { label: t('nav.newLearn'), value: 'learn' }, { label: t('nav.newLater'), value: null, kind: 'ghost' }] });
+    if (v === 'play') location.hash = '#/nastup/' + encodeURIComponent('pesma:' + id) + '?i=0';
+    else if (v === 'learn') location.hash = '#/vezbe/pesma/' + encodeURIComponent(id);
+  }, 500);
   root.innerHTML = `
   <section class="view song-view">
     <header class="topbar">

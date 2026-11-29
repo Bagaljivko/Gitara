@@ -712,6 +712,18 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
     ? [...(stats.clean ? [{ id: 'noWait', label: t('pr.wait.tryOff'), primary: true }] : []), ...extra.filter((b) => b.always), { id: 'again', label: t('pr.trk.again'), primary: !stats.clean }, { id: 'back', label: t('pr.trk.back') }]
     // uz „Sledeći deo“ / „Cela pesma“ (pravi tempo pesme je dostignut) nema „Brže“
     : [...extra, ...(extra.length ? [] : fasterBtn), { id: 'again', label: t('pr.trk.again'), primary: !extra.length && (stars < 2 || !fasterBtn.length) }, { id: 'back', label: t('pr.trk.back') }];
+  // v2.5.77 (navigacija): vežba iz pesme — jedan predlog šta dalje („Sledeći korak: … ›“ kad je ovaj korak pređen), i
+  // „Nazad“ kaže kuda vodi („Nazad na pesmu“ = put te pesme). Bez pesme: dugmad kao do sada.
+  let nextStep = null;
+  if (api.songCtx) {
+    const bk = buttons.find((b) => b.id === 'back'); if (bk) bk.label = t('nav.backSong');
+    try {
+      const { songs } = await import('./db.js'); const SP = await import('./songPath.js'); const song = await songs.get(api.songCtx.id);
+      const ps = song ? await SP.pathState(song) : null; const cur = Array.isArray(key) ? (/^\d+$/.test(String(key[1])) ? 'deo' : String(key[1])) : '';
+      const nx = ps && ps.on ? ps.steps.find((x) => x.id === ps.on) : null;
+      if (nx && stats.score >= SP.DONE_AT && nx.id !== cur) { nextStep = nx.id; for (const b of buttons) b.primary = false; buttons.unshift({ id: 'nextStep', label: t('nav.nextStep', { name: nx.game }), primary: true }); }
+    } catch {}
+  }
   // Zašto je rezultat ovakav: pogođeno, u ritmu / rano-kasno, promašeno, pogrešni pokušaji
   const lines = [{ label: t('pr.why.hit'), value: `${stats.hits}/${stats.n}` }];
   if (!stats.beginner) {
@@ -736,6 +748,7 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
   });
   if (ask) fb.bindAskRow(track.el);
   const choice = await pending;
+  if (choice === 'nextStep' && nextStep) { location.hash = '#/vezbe/pesma/' + encodeURIComponent(api.songCtx.id) + '?go=' + nextStep; return { choice: 'back', next }; }
   return { choice, next };
 }
 
