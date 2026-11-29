@@ -149,3 +149,11 @@ test('a note one or two frets away is still rejected (also when slightly detuned
     assert.equal(acc, 0, `played ${shift} fret(s) off (${c} c): ${acc} wrongly accepted`);
   }
 });
+// v2.5.78: nota kvintu iznad (npr. pogrešna žica, dva praga više) više ne prolazi kao tačna (Pauk je ranije prihvatao)
+test('a note a fifth (or an octave and a fifth) above the target is rejected', () => {
+  for (const shift of [7, 19]) {
+    const { seq, plucks } = fretted(0, shift);
+    const acc = plucks.filter((p, i) => matchNote(p.seg, p.sr, seq[i]).ok).length;
+    assert.ok(acc <= 1, `played ${shift} semitones above: ${acc}/${seq.length} wrongly accepted`);
+  }
+});

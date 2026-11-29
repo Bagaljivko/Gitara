@@ -60,9 +60,12 @@ export function matchNote(seg0, sr0, midi, a4 = 440) {
   if (!seg0) return { ok: false, score: 0, margin: 0 };
   const seg = half(seg0), sr = sr0 / 2;
   let best = 0, bestNb = 0;
+  // v2.5.78 (agenti za akustiku i QA): nota kvintu (ili oktavu i kvintu) iznad ima periodu koja se uklapa u periodu
+  // očekivane note (i one oktavu niže), pa je ranije prolazila kao tačna. Takva „suparnica“ mora da bude slabija.
+  const rival = Math.max(bestOf(seg, sr, midi + 7, a4, NB_TOL), bestOf(seg, sr, midi + 19, a4, NB_TOL));
   for (const m of [midi, midi + 12, midi - 12]) {
     const s = bestOf(seg, sr, m, a4, TOL);
-    let nb = -1;
+    let nb = rival;
     for (const d of [-2, -1, 1, 2]) nb = Math.max(nb, bestOf(seg, sr, m + d, a4, NB_TOL));
     if (s >= 0.45 && s >= nb + 0.02) return { ok: true, score: s, nb, margin: s - nb };
     if (s > best) { best = s; bestNb = nb; }
