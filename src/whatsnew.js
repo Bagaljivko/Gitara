@@ -5,6 +5,10 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.74', date: '2026-11-29', items: [
+    { i: '🔗', sr: ['Link za čas', 'Nastavnik u rasporedu dodirne čas (ili grupu), izabere listu pesama i dobije stalan link i QR kod za taj čas. Ko ga otvori vidi samo te pesme i svira kroz njih — bez prijave i bez instalacije; ništa se ne čuva dok ne dodirne „Sačuvaj u moje pesme“. Kad nastavnik promeni listu, link ostaje isti. Poslednji čas ostaje na vrhu Pesama kao „Tvoj čas“.'], en: ['Class link', 'In the schedule the teacher taps a lesson (or a group), picks a song list and gets a permanent link and QR code for that lesson. Whoever opens it sees only those songs and plays through them — no sign-in, no install; nothing is saved until they tap “Save to my songs”. When the teacher changes the list, the link stays the same. The last class stays at the top of Songs as “Your class”.'] },
+    { i: '☁', sr: ['Podeljeni linkovi ostaju', 'Link pesme ili liste podeljen sa jednog uređaja mogao je sutradan da prestane da radi kad se aplikacija otvori na drugom uređaju istog naloga. Sada svaki uređaj čisti samo ono što je sam napravio.'], en: ['Shared links stay', 'A song or list link shared from one device could stop working the next day when the app was opened on another device of the same account. Each device now cleans up only what it made itself.'] },
+  ] },
   { v: '2.5.73', date: '2026-11-29', items: [
     { i: '👥', sr: ['Grupni čas u rasporedu', 'Kad više učenika ima čas u isto vreme, na računaru je to sada jedna kartica sa brojem učenika i imenima — ranije su se kartice prekrivale i videlo se samo poslednje ime. Klik na karticu nudi izbor učenika. Nedelja takav čas broji kao jedan čas i jedan sat.'], en: ['Group lesson in the schedule', 'When several students have a lesson at the same time, the computer now shows one card with the number of students and their names — before, the cards covered each other and only the last name was visible. Clicking the card lets you pick a student. The week counts such a lesson as one lesson and one hour.'] },
   ] },

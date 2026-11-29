@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.72 · in testing: 2.5.73
+Last updated: 2026-11-29 · current release: 2.5.73 · in testing: 2.5.74
 
 ---
 
@@ -16,8 +16,7 @@ Last updated: 2026-11-29 · current release: 2.5.72 · in testing: 2.5.73
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **2.5.73 — group lesson in the schedule** | building (in testing) | S | owner, teacher agent (*verified*) | Several students at the same time = one card on computers, one time with students under it on phones; counted as one lesson. |
-| **Class link ("Link za čas")** | mockup next | M | owner; teacher, product-fit, sync, design agents | One permanent link per class, reached from the schedule; opens straight into playing; no invites, no sign-in; same room. See "Class link" below. |
+| **2.5.74 — Class link ("Link za čas")** | building (in testing) | M | owner; teacher, product-fit, sync, design, QA agents | One permanent link per class from the schedule (group or single lesson); visitor plays without sign-in in a temporary view; "Your class" remembered on the device only; link added to calendar events. Also fixes set-list links deleted by another device's cleanup. |
 
 ## Next (agreed direction, not started)
 
@@ -30,7 +29,6 @@ Last updated: 2026-11-29 · current release: 2.5.72 · in testing: 2.5.73
 | **Daily session from weak spots ("Today's 3")** | mockup | M | game-design + acoustics agents | Warm-up, weakest change, song part; feeds the streak. Store slowest changes and missed notes. |
 | **Teacher: "start the lesson here" card** | mockup | M | teacher agent | Weakest chord change, tempo reached, skipped steps, homework. The app already computes most of it but does not send it to the teacher. |
 | **Wording pass 2** | planned | M | wording agent | "folder" vs "lista", "set lista" spelling, gendered forms, "samo/by itself" (~250 strings). 30 most visible fixes shipped in 2.5.72. |
-| **Set-list sharing across the teacher's devices** | needs input (verify first) | S–M | sync agent | By code reading: the list of shared links is per device and daily cleanup may delete links made on another device. Verify, then fix. Also needed for the class link. |
 
 ## Later
 
@@ -90,6 +88,7 @@ Last updated: 2026-11-29 · current release: 2.5.72 · in testing: 2.5.73
 
 | Version | What |
 |---|---|
+| 2.5.73 | Group lesson in the schedule: one card on computers, one time with students under it on phones; counted as one lesson |
 | 2.5.72 | Safer sync (failed downloads retried, student list merged, repair fixes), hidden buttons on computers, game Start on phones, plurals and wording |
 | 2.5.71 | "Uz video" visible on computers; devices send what is missing after the move |
 | 2.5.70 | Songbook-style scanning, parallel second model, scan reports, one-time repair after the move |
