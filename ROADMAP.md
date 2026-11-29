@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.75
+Last updated: 2026-11-29 · current release: 2.5.75 · in testing: 2.5.76
 
 ---
 
@@ -16,9 +16,8 @@ Last updated: 2026-11-29 · current release: 2.5.75
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **2.5.75 — Rhythm by style** | shipped — needs a check on a real guitar | M | owner; acoustics, game-design, teacher, design agents | "Stil" row in the Ritam game: Um-pa, Dvojka, Rege, Rumba, Bosa nova (easy, strummed); style card, 4 steps, result per style; a strum in a rest costs points. Needs a check on a real guitar. |
-| **Student's plan from the teacher: visible where they practise** | approved by owner — build next (compact card on Vežbe, one homework line, "saw the plan" for the teacher) | M | Mile (screen recording), teacher + QA agents | Plan block at the top of Vežbe with the next task highlighted and one button; teacher's note per task and lesson homework in the same block; notification text that names what the student lands on; "saw the plan" line for the teacher. The dead-end notification itself was fixed in 2.5.74. |
-| **Rhythm styles: Valcer, 6/8 ballad, Šafl** | approved by owner — build next | M | owner; acoustics + game-design agents | The game track handles only 4/4: add 3/4, 6/8 and swing placement, then the three styles. Later: best result on the style card, teacher assigns a style, 7/8. |
+| **2.5.76 — plan card on Vežbe; Valcer, 6/8, Šafl** | building (in testing) | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
+| **Song → learn → back: one navigation model** | agents reviewing | L | owner; product, QA, design agents | Back targets are hard-coded and a song lives in two tabs (sheet under Pesme, learning under Škola). Proposal and mockups to the owner before any change. |
 
 ## Next (agreed direction, not started)
 
@@ -92,6 +91,7 @@ Last updated: 2026-11-29 · current release: 2.5.75
 
 | Version | What |
 |---|---|
+| 2.5.75 | Rhythm by style in the Ritam game: Um-pa, Dvojka, Rege, Rumba, Bosa nova; style card, 4 steps, result per style; a strum in a rest costs points |
 | 2.5.74 | Class link ("Link za čas"): one permanent link per class from the schedule, visitor plays without sign-in, "Your class" on the device; shared links no longer deleted by another device; teacher notifications (plan, tasks, exercise, goal) open School → Progress |
 | 2.5.73 | Group lesson in the schedule: one card on computers, one time with students under it on phones; counted as one lesson |
 | 2.5.72 | Safer sync (failed downloads retried, student list merged, repair fixes), hidden buttons on computers, game Start on phones, plurals and wording |

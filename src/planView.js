@@ -1,7 +1,7 @@
 // v1.83: ekrani za zadatke i plan učenja — kod učenika (kartica u Vežbama, „Moj plan“ u Od nastavnika)
 // i kod nastavnika („Predloži vežbu“, plan po nedeljama na stranici učenika; na računaru nedelje u kolonama,
 // zadaci se prevlače mišem). Logika je u plan.js.
-import { t, LANGS, countOf, ROUNDS } from './i18n.js';
+import { t, LANGS, countOf, ROUNDS, getLang } from './i18n.js';
 import { esc, dialog, toast } from './ui.js';
 import * as CS from './chordSeq.js';
 import { dn } from './naming.js';
@@ -35,7 +35,7 @@ function rowHTML(x, s, { lock = false, next = false, quiet = false } = {}) {
     : manual ? `<button class="btn small" data-mine="${esc(x.id)}">${t('plan.learned')}</button><button class="pl-go" data-go="${esc(x.id)}" aria-label="${esc(t('plan.open'))}">›</button>`
     : goBtn;
   return `<div class="pl-tk${s.done ? ' done' : ''}${lock ? ' lock' : ''}${next ? ' pl-nx' : ''}"><span class="pl-ck">${s.done ? CK : ''}</span>
-    <span class="pl-tb">${next ? `<span class="pl-k pl-nxk">${t('plan.nextK')}</span>` : ''}<b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${!s.done && !lock && x.note ? `<small class="pl-tn">„${esc(x.note)}“</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
+    <span class="pl-tb">${next ? `<span class="pl-k pl-nxk">${t('plan.nextK')}</span>` : ''}<b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${!s.done && !lock && x.note ? `<small class="pl-tn">${getLang() === 'en' ? '“' : '„'}${esc(x.note)}${getLang() === 'en' ? '”' : '“'}</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
 }
 function bindRows(el, r, redraw) {
   const all = [...r.loose, ...(r.plan ? r.plan.weeks.flatMap((w) => w.tasks) : [])];

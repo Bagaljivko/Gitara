@@ -689,5 +689,5 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .rt-card .rt-tip { margin: 8px 0 4px; }
 .rt-card .btn { margin-top: 8px; min-height: 44px; }
 .ts.bass path { stroke: var(--accent); stroke-width: 6; }
-.ts.bass svg { transform: scaleY(.55); transform-origin: 50% 100%; }
+.ts.bass svg { clip-path: inset(45% -20% -20% -20%); } /* kraća strelica (samo debele žice), vrh strelice ostaje ceo */
 .rt-card .pstep b { display: block; height: 1.9rem; line-height: 1.9rem; } /* ×, strelice i B iste visine — brojanje ispod u jednoj liniji */
