@@ -513,13 +513,13 @@ async function parseBackup(f) {
 /** v1.71: proverava i čisti sadržaj kopije (stari „gitara“ fajlovi i novi „marli“ — cela aplikacija ili samo pesme). */
 export function parseBackupData(data, modified = 0) {
   if (!data || (data.app !== 'gitara' && data.app !== 'marli') || !Array.isArray(data.songs)) throw new DriveError(t('drive.e.notBackup'), 'format');
-  const songs = [];
+  const songs = [], bad = []; // v2.5.72: pesme iz kopije koje ne mogu da se pročitaju (oštećene) — broje se i ne brišu lokalno
   for (const s of data.songs) {
     try {
       const n = normalizeSong(s);
       const folders = cleanSongFolders(s.folders);
       songs.push({ ...n, ...songMeta({ ...s, sections: n.sections }), ...teachTags(s), ...songKeep(s), ...(folders.length ? { folders } : {}), id: typeof s.id === 'string' ? s.id.slice(0, 80) : undefined, createdAt: Number(s.createdAt) || undefined, updatedAt: Number(s.updatedAt) || undefined });
-    } catch (e) { if (!(e instanceof SongFormatError)) throw e; }
+    } catch (e) { if (!(e instanceof SongFormatError)) throw e; bad.push(s && typeof s.id === 'string' ? s.id.slice(0, 80) : ''); }
   }
   const st = {};
   if (data.settings && typeof data.settings === 'object') {
@@ -557,7 +557,7 @@ export function parseBackupData(data, modified = 0) {
   }
   const deleted = {};
   if (data.deleted && typeof data.deleted === 'object') for (const [id, at] of Object.entries(data.deleted)) if (id.length <= 80 && Number(at) > 0) deleted[id] = Number(at);
-  return { songs, deleted, settings: st, modified: modified || Date.parse(data.exportedAt) || 0 };
+  return { songs, deleted, settings: st, modified: modified || Date.parse(data.exportedAt) || 0, ...(bad.length ? { bad } : {}) };
 }
 
 // ---------------- v1.71: „Cela aplikacija“ i „Samo pesme“ na Drive-u (folder „Gitara“) ----------------
@@ -645,10 +645,11 @@ export async function readOldNamed() { return readNamed(BACKUP_NAME); }
 const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
 // pesma ovde (u obliku kopije, provučena kroz isto čitanje kopije) = pesma iz kopije → ne upisuje se ponovo
 const sameSong = (cur, s) => { const k = (x) => JSON.stringify(canon({ ...x, updatedAt: 0, createdAt: 0 })); try { return k((parseBackupData({ app: 'marli', songs: [backupForm(cur)] }).songs || [])[0] || {}) === k(s); } catch { return false; } };
-export async function replaceSongs(list) {
+export async function replaceSongs(list, { spare = [] } = {}) {
   const keep = new Map((list || []).filter((s) => s && s.id).map((s) => [s.id, s]));
   const local = await db.all(); let added = 0;
-  for (const s of local) if (!keep.has(s.id)) await db.remove(s.id);
+  const safe = new Set(spare); // oštećena u kopiji: lokalna (ispravna) verzija ostaje
+  for (const s of local) if (!keep.has(s.id) && !safe.has(s.id)) await db.remove(s.id);
   const byId = new Map(local.map((s) => [s.id, s]));
   for (const s of keep.values()) {
     const cur = byId.get(s.id);
@@ -661,7 +662,8 @@ export async function replaceSongs(list) {
 }
 export async function applyRestore(backup, mode, { revive = false } = {}) {
   let added;
-  if (mode === 'replace') added = await replaceSongs(backup.songs);
+  if (mode === 'replace') added = await replaceSongs(backup.songs, { spare: backup.bad || [] });
+  if (backup.bad && backup.bad.length) setTimeout(() => toast(t('bk.badSongs', { n: backup.bad.length }), 'error'), 1200); // ne ćuti: toliko pesama iz kopije nije moglo da se pročita
   else { const r = await mergeSongs(backup.songs, revive ? { revive: true } : { deleted: backup.deleted || {} }); added = r.added + (mode === 'merge' ? r.updated : 0); }
   for (const [k, v] of Object.entries(backup.settings || {})) {
     if (k === 'lang') await setLang(v); // jezik se primenjuje odmah

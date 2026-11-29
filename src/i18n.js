@@ -970,6 +970,7 @@ const sr = {
   'common.undo': 'Poništi',
   'room.title': 'Soba',
   'scan.stepWriting': 'Gemini piše…',
+  'bk.badSongs': 'Iz kopije nije moglo da se pročita pesama: {n}. Ako ih imaš na ovom uređaju, ostale su kakve jesu.',
   'diag.method': 'Način čitanja',
   'scan.cancelLog': 'Otkazano posle {s} s (dugme „Otkaži“).',
   'scan.cutLog': 'Prekinuto — aplikacija je zatvorena ili isključena tokom skeniranja.',

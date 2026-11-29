@@ -108,7 +108,7 @@ function pollHandoff(cfg, stop) {
 const acctTag = async (id) => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('marli:' + id)); return 'nalog ' + [...new Uint8Array(b)].slice(0, 4).map((x) => x.toString(16).padStart(2, '0')).join(''); } catch { return ''; } };
 
 async function run() {
-  if (await migrationDone()) { const m = await get(); if (m.done && !m.fresh && (!m.healed || !m.healed2)) setTimeout(() => healAfterMove().catch(() => {}), globalThis.__marliTest?.healDelay ?? 20000); if (m.done && !m.fresh && !(m.linksDone && m.copyUp && m.oldFiles && m.cleaned)) background().catch(() => {}); if (m.done && !m.fresh && !m.handoff) leaveHandoff().catch(() => {}); return true; }
+  if (await migrationDone()) { const m = await get(); if (m.done && !m.fresh && (!m.healed || !m.healed3)) setTimeout(() => healAfterMove().catch(() => {}), globalThis.__marliTest?.healDelay ?? 20000); if (m.done && !m.fresh && !(m.linksDone && m.copyUp && m.oldFiles && m.cleaned)) background().catch(() => {}); if (m.done && !m.fresh && !m.handoff) leaveHandoff().catch(() => {}); return true; }
   const S = await import('./sync.js'); const D = await import('./drive.js'); const O = await import('./oldAuth.js');
   const cfg = (await settings.get('syncCfg', null)) || {}; const drv = (await settings.get('drive', null)) || {};
   const email = cfg.email || drv.email || '';
@@ -205,7 +205,14 @@ async function run() {
     // 5) veze sa drugima: treba li stari ključ (jedan dodir)?
     const L = await import('./migLinks.js');
     // v2.5.68: samo ako nijedan drugi uređaj ovog naloga još nije završio (njegova beleška u novoj vezi) — inače veze seli on
-    const otherDone = await newNotes(tk.token).then((x) => x.length > 0).catch(() => false);
+    // v2.5.72: jedan odgovor „previše zahteva“ odmah posle slanja više ne znači „niko nije završio“ (nepotreban ekran
+    // „Još jedan korak“): do 3 pokušaja; uređaj koji je preuzeo predaju / dugotrajnu dozvolu drugog uređaja zna da jeste
+    let otherDone = (await get()).via === 'auto';
+    for (let i = 0; i < 3 && !otherDone; i++) {
+      const r = await newNotes(tk.token).then((x) => x.length > 0).catch(() => null);
+      if (r !== null) { otherDone = r; break; }
+      await new Promise((res) => setTimeout(res, globalThis.__marliTest?.noteRetryMs ?? 2500));
+    }
     if (!otherDone && await L.linksNeeded() && !(await O.oldTokenSilent('file'))) {
       const teacher = (await ROLE()) === 'nastavnik';
       const a = await screen({ h: t(teacher ? 'mig.linkT' : 'mig.linkTs'), p: esc(t(teacher ? 'mig.linkP' : 'mig.linkPs')), btn: t('mig.confirm'), g: true });
@@ -333,13 +340,15 @@ let bgRun = null;
 export async function healAfterMove() {
   const m = await get();
   if (!m.done || m.fresh) return null;
-  if (m.healed && !m.healed2) return sendMissing(); // 2.5.70 je već uradio vraćanje — 2.5.71 dodaje slanje onoga što fali
-  if (m.healed) return null;
+  if (m.healed) return m.healed3 ? null : sendMissing(); // vraćanje je već urađeno — ostaje slanje / pun pregled dok ne uspe
   let yt = 0, ph = 0;
   const has = (o) => o && typeof o === 'object' && Object.values(o).some((v) => typeof v === 'string' && v);
   const giveYt = async (id, old) => {
     const cur = await db.get(id);
     if (!cur || cur.demo || has(cur.yt) || !has(old.yt)) return; // obrisana pesma ostaje obrisana; postojeći link se ne dira
+    // v2.5.72: samo kad je sadašnja pesma STARIJA od one sa linkom (pregazila ju je stara kopija). Ako je sadašnja novija,
+    // link je uklonjen namerno — ne vraća se.
+    if ((cur.updatedAt || 0) > (old.updatedAt || 0)) return;
     await db.save({ ...cur, yt: { ...old.yt }, ...(old.ytSync && !cur.ytSync ? { ytSync: old.ytSync } : {}) });
     yt++;
   };
@@ -363,7 +372,9 @@ export async function healAfterMove() {
         const studs = new Set(((await settings.get('students', [])) || []).filter((x) => x && x.id).map((x) => x.id));
         const curPh = ((await settings.get('studentPhotos', [])) || []).filter((x) => x && x.id && typeof x.u === 'string');
         const have = new Set(curPh.filter((x) => x.u).map((x) => x.id));
-        const add = [...oldPh].filter(([id]) => studs.has(id) && !have.has(id)).map(([id, u]) => ({ id, u, at: Date.now() }));
+        // v2.5.72: slika koju je neko namerno uklonio ima oznaku brisanja u sinhronizaciji — ta se ne vraća
+        const gone = new Set((await syncMeta.all().catch(() => [])).filter((x) => x && x.deleted && String(x.key).startsWith('sph:')).map((x) => String(x.key).slice(4)));
+        const add = [...oldPh].filter(([id]) => studs.has(id) && !have.has(id) && !gone.has(id)).map(([id, u]) => ({ id, u, at: Date.now() }));
         if (add.length) { await settings.set('studentPhotos', [...curPh.filter((x) => !add.some((a) => a.id === x.id)), ...add]); ph = add.length; }
       }
     }
@@ -376,15 +387,20 @@ export async function healAfterMove() {
 /** v2.5.71: sve što ovaj uređaj ima, a nema ga na novoj vezi (npr. slike učenika sa uređaja koji danima nije mogao da
  *  šalje), šalje se sada — ista verzija, ništa se ne prepisuje; zatim pun pregled nove veze. */
 async function sendMissing() {
-  let r = null;
-  try { const S = await import('./sync.js'); r = await S.ensureAll(); await S.fullPull(); } catch {}
-  await put({ healed2: Date.now() });
+  // v2.5.72: „urađeno“ se beleži tek kad su i provera i pun pregled zaista uspeli (ranije i posle greške / dok
+  // sinhronizacija nije bila spremna — uređaj je time potrošio jedinu popravku). Najviše 8 pokušaja (po otvaranju).
+  let r = null, pull = null;
+  try { const S = await import('./sync.js'); r = await S.ensureAll(); pull = await S.fullPull(); } catch {}
+  const ok = !!r && !r.error && !!pull && pull.ok;
+  const m = await get(), tries = (m.healTries || 0) + 1;
+  await put(ok || tries >= 8 ? { healed2: m.healed2 || Date.now(), healed3: Date.now(), healTries: tries } : { healTries: tries });
   const miss = (r && r.missing) || [];
   if (miss.length) {
     const n = (pre) => miss.filter((k) => k.startsWith(pre)).length;
     ev('poslato', true, { n: String(miss.length), note: `slike ${n('sph:')} · pesme ${n('song:')} · ostalo ${miss.length - n('sph:') - n('song:')}` });
-  } else if (r && r.error) ev('poslato', false, { note: r.error });
-  return { sent: miss.length };
+  } else if (!ok && tries >= 8) ev('poslato', false, { note: String((r && r.error) || (pull && pull.code) || 'nije uspelo') });
+  if (ok && pull.pulled) ev('preuzeto', true, { n: String(pull.pulled), note: 'pun pregled' });
+  return { sent: miss.length, ok };
 }
 
 function background(delay = globalThis.__marliTest?.bgDelay ?? 90000) {

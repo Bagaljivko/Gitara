@@ -507,7 +507,7 @@ export async function migImportOld() {
 /** v2.5.70: pun pregled nove veze (kao posle isteklog tokena): primenjuju se samo novije verzije, ništa se ne briše. */
 /** v2.5.71: pošalji sve što na Drive-u nedostaje (posle prelaska: uređaj koji danima nije mogao da šalje). */
 export async function ensureAll() { if (!st.on) return null; const r = (await call({ t: 'ensure' }, 'ensured')).value; if (r && r.missing && r.missing.length) syncNow(); return r; }
-export async function fullPull() { if (!st.on) return; await call({ t: 'refull' }, 'refulled'); syncNow(); }
+export async function fullPull() { if (!st.on) return null; await call({ t: 'refull' }, 'refulled'); const v = (await call({ t: 'syncOnce' }, 'once')).value; return v || null; }
 export async function migRebase() { await call({ t: 'rebase' }, 'rebased'); }
 /** Krugovi sa NOVOM vezom dok ništa ne čeka (najviše n). Vraća poslednji rezultat. */
 export async function migUpload(tk, n = 6) {

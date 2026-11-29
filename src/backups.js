@@ -13,7 +13,9 @@ import { APP_VERSION } from './version.js';
 const EXCL_SETTINGS = new Set(['driveToken', 'driveRT', 'driveToken2', 'driveRT2', 'drive', 'syncCfg', 'syncMigrated', 'syncOffered', 'geminiModels', 'shareFolder', 'shareFolder2', 'held:secret', 'mig', 'migCopy']); // v2.5.66: nove prijave i prelazak — samo ovaj uređaj
 const LOCAL_RE = /^(gitara-|marli-)/;
 const EXCL_LOCAL = new Set(['gitara-diag', 'gitara-boots', 'gitara-lastscan', 'gitara-scanrun', 'gitara-sync', 'gitara-echo-clean', 'marli-keycheck', 'marli-pdf-queue', 'marli-bk', 'marli-rp', 'marli-songbar',
-  'marli-autobk', 'marli-bk-pending', 'marli-seed', 'marli-drive-cool', 'marli-def1701', 'marli-def-test', 'marli-dev', 'marli-intro', 'marli-intro-gate', 'marli-invite-test', 'marli-fb-q', 'marli-fb-url-test', 'marli-last-tab']); // v2.0: poslednja kartica je samo navigacija na ovom uređaju — ne u kopiju
+  'marli-autobk', 'marli-bk-pending', 'marli-seed', 'marli-drive-cool', 'marli-def1701', 'marli-def-test', 'marli-dev', 'marli-intro', 'marli-intro-gate', 'marli-invite-test', 'marli-fb-q', 'marli-fb-url-test', 'marli-last-tab',
+  // v2.5.72: vrednosti ovog uređaja — identitet sinhronizacije, kalibracija mikrofona, dozvole, osobine modela, imejl za utiske
+  'gitara-node', 'gitara-hlc', 'gitara-practice-latency', 'gitara-mic', 'gitara-pcmic', 'gitara-fp-sens2', 'marli-notify-os', 'gitara-think', 'gitara-nomedia', 'marli-fb-email']); // v2.0: poslednja kartica je samo navigacija na ovom uređaju — ne u kopiju
 // v2.5.63: „marli-last-…“ = kada je pozadinski posao poslednji put rađen na ovom uređaju — samo ovde, ne u kopiju
 const keepLocal = (k) => LOCAL_RE.test(k) && !EXCL_LOCAL.has(k) && !k.startsWith('marli-last-');
 // v2.5.64: oblik poznatih podešavanja pri vraćanju kopije (spisak = niz, zapis = objekat)
