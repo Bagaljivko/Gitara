@@ -26,4 +26,19 @@ export async function run(ctx) {
   await d.screenshot({ path: '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/sch-grp.png' });
   expect(!d.errs.length, 'greške', d.errs);
   await d.close();
+  // telefon: jedno vreme, učenici ispod njega; dan i nedelja broje grupni čas kao jedan
+  const p = await open(ctx, 'phone'); await boot(p, ctx, '#/pesme', 900);
+  await p.evaluate(async () => {
+    const M = await import('./src/teach.js'); await M.setTeacher({ on: true, name: 'Mile' });
+    const day = new Date(); day.setHours(0, 0, 0, 0); const dow = (day.getDay() + 6) % 7;
+    for (const n of ['Ana', 'Marko', 'Iva']) { const a = await M.addStudent({ name: n }); await M.updateStudent(a.id, { slot: { dow, hm: '23:30', dur: 30, every: 1, from: day.getTime() - 14 * 864e5, off: {}, moved: {} } }); }
+  });
+  await p.goto(ctx.base + '#/raspored'); await p.waitForTimeout(1500);
+  const q = await p.evaluate(() => ({ sub: document.querySelector('.sch-sub')?.textContent.trim() || '', day: document.querySelector('.sch-h.today span:last-child')?.textContent.trim() || '', rows: document.querySelectorAll('.sch-l').length, cards: document.querySelectorAll('.sch-l .sch-c').length, tag: document.querySelector('.sch-tg')?.textContent.trim() || '' }));
+  expect(/^1 /.test(q.sub) && /^1 /.test(q.day), 'telefon: nedelja i dan se ne slažu oko broja časova', q);
+  eq([q.rows, q.cards], [1, 3], 'telefon: jedan red sa tri učenika');
+  expect(/3/.test(q.tag), 'telefon: nema oznake grupe', q);
+  await p.screenshot({ path: '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/sch-grp-phone.png' });
+  expect(!p.errs.length, 'greške (telefon)', p.errs);
+  await p.close();
 }

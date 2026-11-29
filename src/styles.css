@@ -3475,6 +3475,7 @@ img.tch-av.tch-ph { object-fit: cover; background: #222; padding: 0; }
 .sch-gc { position: relative; min-height: 46px; border-left: 1px solid #1f2228; border-top: 1px solid #1f2228; cursor: copy; }
 .sch-ev { position: absolute; left: 3px; right: 3px; z-index: 1; border: 0; border-left: 3px solid var(--c); border-radius: 9px; padding: 4px 7px; text-align: left; background: color-mix(in srgb, var(--c) 22%, #15171c); color: var(--text); font: 700 .8rem var(--sans); cursor: pointer; overflow: hidden; }
 .sch-ev small { display: block; font-weight: 500; color: var(--muted); font-size: .7rem; }
+.sch-lg { display: grid; gap: 6px; flex: 1; min-width: 0; } .sch-t .sch-tg { color: var(--accent); font-weight: 700; }
 .sch-ev.sch-evg small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* v2.5.73: grupni čas — imena u jednom redu */
 .sch-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .sch-days button, .sch-seg button { padding: 9px 0; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font: 700 .82rem var(--sans); cursor: pointer; }
