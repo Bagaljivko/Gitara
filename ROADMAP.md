@@ -49,7 +49,6 @@ Last updated: 2026-11-29 · current release: 2.5.78
 
 ## Ideas (not decided)
 
-- **"Proveri pesmu" (song check).** Owner: "good for now" (2026-11-29). Best first step: compare the song's text with LRCLIB (already used by "Pronađi tekst") and flag differences, plus in-app checks (chords vs key, repeated parts that differ, chord on a space, capo/key match). Later: title/tempo/key from open music data (MusicBrainz, GetSongBPM — check terms), a Gemini second opinion on the scan, play-along check, "Provereno od nastavnika". Not doing: Ultimate Guitar/Chordify/song sites (no open API, terms, copyright), chords from YouTube audio, shipping a chord database.
 
 - New games: One-minute changes (S), Play-it-back melody (M), Riff of the day (M), Strum-along groove (M), teacher/class weekly challenge — completion only, no ranking of children (L). *Game-design agent.*
 - Shared warm-up on the teacher's device only; anonymous class goal ("5 of 8 parts ready for Sunday"). *Game-design agent.*
