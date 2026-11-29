@@ -67,9 +67,10 @@ export async function refreshNext({ only = null } = {}) {
 const icsDate = (ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`; };
 const icsEsc = (s) => String(s || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
 /** Jedan događaj (sa ponavljanjem ako every ≥ 1). */
-export function icsFor({ title, start, dur, every = 0, uid }) {
+export function icsFor({ title, start, dur, every = 0, uid, details = '' }) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MARLI//Gitara//SR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${uid}@marli`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(start + dur * 60000)}`, `SUMMARY:${icsEsc(title)}`];
   if (every) L.push(`RRULE:FREQ=WEEKLY;INTERVAL=${every}`);
+  if (details) L.push(`DESCRIPTION:${icsEsc(details)}`); // v2.5.74: link za čas
   L.push('BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
   return L.join('\r\n');
 }
@@ -89,10 +90,12 @@ export function gcalUrl({ title, start, dur, every = 0, details = '' }) {
   return 'https://calendar.google.com/calendar/render?' + q.toString();
 }
 /** Izbor kalendara za jedan čas (ev: { title, start, dur, every, uid }, file: ime .ics fajla). */
+/** v2.5.74: ako čas ima link — ide u opis događaja u kalendaru. */
+const clsDetails = async (cid) => { try { const u = await (await import('./classDialog.js')).classUrl(cid); return u ? t('cls.cal', { link: u }) : ''; } catch { return ''; } };
 export async function calFlow(ev, file) {
   const L = await import('./lessons.js');
   const when = [L.lessonWhen(ev.start), ev.dur + ' min', ev.every === 2 ? t('sch.r2') : ev.every === 1 ? t('sch.r1') : ''].filter(Boolean).join(' · ');
-  const url = gcalUrl({ ...ev, details: t('sch.calDetails') });
+  const url = gcalUrl({ ...ev, details: [ev.details, t('sch.calDetails')].filter(Boolean).join('\n') });
   const row = (k, ic, b, sub, href) => `<${href ? `a href="${esc(href)}" target="_blank" rel="noopener"` : 'button type="button"'} class="tch-row" data-cal="${k}"><span class="sr-ic" aria-hidden="true">${ic}</span><span><b>${esc(b)}</b><small>${esc(sub)}</small></span><span class="chev" aria-hidden="true">›</span></${href ? 'a' : 'button'}>`;
   const p = dialog({ title: t('sch.calT'), html: true, className: 'tch-dlg cal-dlg', buttons: [], body: `<p class="small muted">${esc(ev.title)}<br>${esc(when)}</p>
     <div class="set-grp">${row('g', '📅', t('sch.gcal'), t('sch.gcalSub'), url)}${row('ics', '📥', t('sch.icsOpt'), t('sch.icsOptSub'))}</div>` });
@@ -149,7 +152,7 @@ export async function extraFlow(sid, at = 0) {
   await T.updateStudent(sid, { extra: cleanExtra([...(st.extra || []).filter((x) => x && x.ts > Date.now() - 120 * DAY), { ts, dur }]) });
   await refreshNext({ only: sid });
   toast(t('sch.extraSaved', { name: st.name, w: L.lessonWhen(ts) }));
-  if (box.querySelector('#schXcal').checked) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: ts, dur, every: 0, uid: 'les-x-' + sid + '-' + ts }, t('sch.icsName', { name: st.name }));
+  if (box.querySelector('#schXcal').checked) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: ts, dur, every: 0, uid: 'les-x-' + sid + '-' + ts, details: await clsDetails(`c${(new Date(ts).getDay() + 6) % 7}-${hmOf(ts).replace(':', '').padStart(4, '0')}`) }, t('sch.icsName', { name: st.name }));
   return true;
 }
 /** Stalni termin. si: 0 = glavni, 1… = drugi (slots2), 'new' = novi drugi termin. at: dan/sat iz dodira u rasporedu. */
@@ -192,7 +195,7 @@ export async function slotFlow(sid, { si = 0, at = 0 } = {}) {
   const nx = nextOf(await T.getStudent(sid));
   const L = await import('./lessons.js');
   toast(nx ? t('sch.saved', { name: st.name, w: L.lessonWhen(nx) }) : t('sch.savedNone'));
-  if (q('schCal').checked && nx) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: nx, dur: slot.dur, every: slot.every, uid: 'les-' + sid }, t('sch.icsName', { name: st.name }));
+  if (q('schCal').checked && nx) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: nx, dur: slot.dur, every: slot.every, uid: 'les-' + sid, details: await clsDetails(`c${slot.dow}-${String(slot.hm).replace(':', '')}`) }, t('sch.icsName', { name: st.name }));
   return true;
 }
 
@@ -201,13 +204,17 @@ async function setSlotPart(T, st, si, fn) {
   if (!si) { const s = cleanSlot(st.slot); fn(s); return T.updateStudent(st.id, { slot: s }); }
   const rest = (st.slots2 || []).slice(); const s = cleanSlot(rest[si - 1]); if (!s) return null; fn(s); rest[si - 1] = s; return T.updateStudent(st.id, { slots2: rest });
 }
+// v2.5.74: čas = dan u nedelji + vreme redovnog termina (pomeren čas ostaje isti čas); vanredni: svoje vreme
+const clsIdOf = (o, st) => { const sl = o.slot && !o.extra ? slotsOf(st).find((x) => x.si === (o.si || 0)) : null; return sl ? `c${sl.dow}-${String(sl.hm).replace(':', '')}` : `c${(new Date(o.ts).getDay() + 6) % 7}-${hmOf(o.ts).replace(':', '').padStart(4, '0')}`; };
 async function occFlow(o, st, redraw) {
   const T = await import('./teach.js'); const L = await import('./lessons.js');
   const past = o.ts + (o.dur || 45) * 60000 <= Date.now(); // v2.4.32: prošao čas — da li je bio
+  const CD = await import('./classDialog.js'); const cid = clsIdOf(o, st);
   const v = await dialog({ title: `${st.name} · ${L.lessonWhen(o.ts)}`, className: 'dlg-stack', buttons: [
     ...(past ? [{ label: '✓ ' + t('att.y1'), value: 'att:y', kind: 'primary' }, { label: '✗ ' + t('att.n1'), value: 'att:n' }] : []),
-    { label: t('sch.openSt'), value: 'open' }, ...(past ? [] : [{ label: t('sch.move'), value: 'mv' }, { label: t('sch.cancelOne'), value: 'x', kind: 'danger' }]), { label: t('common.close'), value: null, kind: 'ghost' }] });
+    { label: t('sch.openSt'), value: 'open' }, { label: await CD.classLabel(cid), value: 'cls' }, ...(past ? [] : [{ label: t('sch.move'), value: 'mv' }, { label: t('sch.cancelOne'), value: 'x', kind: 'danger' }]), { label: t('common.close'), value: null, kind: 'ghost' }] });
   if (v === 'open') { location.hash = '#/ucenik/' + encodeURIComponent(st.id); return; }
+  if (v === 'cls') { await CD.openClassDialog(cid); return; }
   if (v && v.startsWith('att:')) { await (await import('./attendance.js')).setMark(st.id, o.key, v.slice(4), o.slot && !o.si ? 0 : o.ts); toast(t('att.saved')); redraw(); return; }
   if (v === 'mv') {
     const loc = (ms) => { const d = new Date(ms); const p2 = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -300,7 +307,18 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
     if (gq) {
       const items = gq.dataset.grp.split(',').map((x) => x.split('|'));
       const sts = await Promise.all(items.map(([sid]) => T.getStudent(sid)));
-      const pick = await dialog({ title: t('sch.grpT', { n: items.length }), body: t('sch.grpB'), className: 'dlg-stack', buttons: [...items.map((it, i) => ({ label: (sts[i] && sts[i].name) || '?', value: i })), { label: t('common.cancel'), value: null, kind: 'ghost' }] });
+      // v2.5.74: prozor grupnog časa — „Link za čas“ iznad učenika
+      const CD = await import('./classDialog.js'); const L2 = await import('./lessons.js');
+      const o0 = sts[0] ? occurrences(sts[0], Number(items[0][2]) - 1, Number(items[0][2]) + 1)[0] || { ts: Number(items[0][2]) } : { ts: Number(items[0][2]) };
+      const cid = sts[0] ? clsIdOf(o0, sts[0]) : '';
+      const pp = dialog({ title: t('sch.grpT', { n: items.length }), html: true, className: 'tch-dlg', buttons: [], body: `<p class="small muted">${esc(L2.lessonWhen(Number(items[0][2])))}</p>${cid ? `<div class="set-grp">${await CD.classRowHTML(cid)}</div>` : ''}
+        <p class="tch-sec">${esc(t('tch.students'))}</p><div class="set-grp">${items.map((it, i) => `<button type="button" class="tch-row" data-gi="${i}">${sts[i] ? T.avatarHTML(sts[i], 36) : ''}<span><b>${esc((sts[i] && sts[i].name) || '?')}</b></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
+        <p class="muted small">${esc(t('sch.grpB'))}</p>` });
+      const gb = [...document.querySelectorAll('.modal-backdrop')].pop();
+      let pick = null;
+      gb.addEventListener('click', (ev) => { const r = ev.target.closest('[data-gi],[data-cls]'); if (!r) return; pick = r.dataset.cls ? 'cls' : Number(r.dataset.gi); gb.__close && gb.__close(); });
+      await pp;
+      if (pick === 'cls') { await CD.openClassDialog(cid); return; }
       if (pick == null) return;
       const [sid, key, ts] = items[pick]; const st = sts[pick]; if (!st) return;
       const oc = occurrences(st, Number(ts) - 1, Number(ts) + 1)[0] || { ts: Number(ts), key, slot: !!st.slot, dur: 45 };

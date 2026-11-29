@@ -48,19 +48,21 @@ function firstChord(s) {
 }
 
 let aaOff = null;
-export async function renderStage(root, setlistId, params) {
+export async function renderStage(root, setlistId, params, guest = null) {
+  // v2.5.74: guest = posetilac linka za čas ({ name, songs, base, exit }) — pesme iz linka (ne iz biblioteke), ništa se ne čuva,
+  // bez metronoma i automatskog pomeranja, veliki brojač i kapo; adresa ostaje link časa
   // v2.4.7: „Sviraj“ jedne pesme — #/nastup/pesma:<id> (isti ekran, bez set liste)
   const one = String(setlistId).startsWith('pesma:') ? String(setlistId).slice(6) : '';
-  const sl = one ? { id: setlistId, name: '', songIds: [one] } : await getSetlist(setlistId);
+  const sl = guest ? { id: setlistId, name: guest.name, songIds: guest.songs.map((x) => x.id) } : one ? { id: setlistId, name: '', songIds: [one] } : await getSetlist(setlistId);
   if (!sl) { location.hash = '#/pesme?tab=sl'; return; }
   // samo pesme ove set liste (ne cela biblioteka)
-  const all = new Map((await Promise.all(sl.songIds.map((id) => db.get(id).catch(() => null)))).filter(Boolean).map((s) => [s.id, s]));
+  const all = guest ? new Map(guest.songs.map((s) => [s.id, s])) : new Map((await Promise.all(sl.songIds.map((id) => db.get(id).catch(() => null)))).filter(Boolean).map((s) => [s.id, s]));
   const ids = sl.songIds.filter((x) => all.has(x));
   if (!ids.length) { location.hash = one ? '#/pesme' : '#/setlista/' + encodeURIComponent(setlistId); return; }
   let i = Math.max(0, Math.min(ids.length - 1, Number(params.get('i')) || 0));
   let zoom = getZoom();
   // izbor pre početka (pamti se uz set listu); dugmad gore ga menjaju dok svira
-  const play = { pause: 5, scroll: false, ...getMode(), ...(sl.play || {}) };
+  const play = guest ? { pause: -1, scroll: false } : { pause: 5, scroll: false, ...getMode(), ...(sl.play || {}) };
   const mode = { scroll: !!play.scroll };
   const pause = Number(play.pause ?? 5); // sekunde; 0 = odmah; -1 = čekaj mene
   const metBpm = Number(await settings.get('metBpm', 90)) || 90;
@@ -68,7 +70,7 @@ export async function renderStage(root, setlistId, params) {
   document.body.classList.add('stage-mode');
   keepAwake('stage');
   root.innerHTML = `
-  <section class="stage" aria-label="${esc(t('stage.title'))}">
+  <section class="stage${guest ? ' st-guest' : ''}" aria-label="${esc(t('stage.title'))}">
     <header class="stage-bar" id="stBar">
       <button class="icon-btn" id="stExit" aria-label="${t('stage.exit')}" title="${t('stage.exit')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
       <button class="stage-info" id="stJump" aria-label="${t('stage.jump')}"><b id="stTitle"></b><span><span class="st-counter" id="stCounter"></span><span id="stMeta"></span></span></button>
@@ -97,9 +99,10 @@ export async function renderStage(root, setlistId, params) {
     const tuning = cleanTuning(s.tuning);
     const shapes = s.type === 'tab' ? s : transposeSong(s, (s.transpose || 0) - capo);
     $('stTitle').textContent = s.title;
-    $('stMeta').textContent = [s.artist, capo ? t('pdf.capo', { n: capo }) : '', tuning !== 'standard' ? t('tuning.' + tuning) : ''].filter(Boolean).join(' · ');
+    $('stMeta').textContent = [s.artist, guest ? '' : capo ? t('pdf.capo', { n: capo }) : '', tuning !== 'standard' ? t('tuning.' + tuning) : ''].filter(Boolean).join(' · ');
+    if (guest) { const c = document.createElement('span'); c.className = 'st-capo'; c.textContent = [capo ? t('cls.capo', { n: capo }) : t('cls.noCapo'), s.key && !(s.transpose || 0) ? dn(s.key) : ''].filter(Boolean).join(' · '); $('stMeta').prepend(c); }
 
-    $('stCounter').textContent = `${i + 1}/${ids.length}`;
+    $('stCounter').textContent = guest ? `${i + 1} / ${ids.length}` : `${i + 1}/${ids.length}`;
     $('stCounter').setAttribute('aria-label', t('stage.counter', { i: i + 1, n: ids.length }));
     const next = ids[i + 1] ? all.get(ids[i + 1]) : null;
     $('stNextUp').innerHTML = next ? `<small>${esc(t('stage.nextUp', { title: '' }).replace(/[:\s]+$/, ''))}</small><b>${esc(next.title)}</b>${firstChord(next) ? `<span class="st-ch">${esc(firstChord(next))}</span>` : ''}` : `<small>${esc(t('stage.lastSong'))}</small>`;
@@ -123,8 +126,8 @@ export async function renderStage(root, setlistId, params) {
     }
     metSong(s);
     window.scrollTo(0, 0);
-    try { localStorage.setItem(POS_KEY(setlistId), String(i)); } catch {}
-    history.replaceState(null, '', `#/nastup/${encodeURIComponent(setlistId)}?i=${i}`);
+    if (!guest) { try { localStorage.setItem(POS_KEY(setlistId), String(i)); } catch {} }
+    history.replaceState(null, '', guest ? `${guest.base}?i=${i}` : `#/nastup/${encodeURIComponent(setlistId)}?i=${i}`);
     if (mode.scroll) startFlow(2000);
     padFoot();
   }
@@ -265,7 +268,7 @@ export async function renderStage(root, setlistId, params) {
   };
   $('stScroll').addEventListener('click', () => {
     mode.scroll = !mode.scroll; setMode(mode);
-    if (!one) import('./collections.js').then((c) => c.updateSetlist(setlistId, { play: { pause, scroll: mode.scroll } })).catch(() => {});
+    if (!one && !guest) import('./collections.js').then((c) => c.updateSetlist(setlistId, { play: { pause, scroll: mode.scroll } })).catch(() => {});
     showScroll();
     if (mode.scroll) startFlow(300); else stopFlow();
   });
@@ -279,7 +282,7 @@ export async function renderStage(root, setlistId, params) {
   document.addEventListener('pointerdown', aaOff, { capture: true });
   $('stDown').addEventListener('click', () => setZoom(-0.1));
   $('stUp').addEventListener('click', () => setZoom(0.1));
-  $('stExit').addEventListener('click', () => { location.hash = one ? '#/pesma/' + encodeURIComponent(one) : '#/setlista/' + encodeURIComponent(setlistId); });
+  $('stExit').addEventListener('click', () => { if (guest) { guest.exit(); return; } location.hash = one ? '#/pesma/' + encodeURIComponent(one) : '#/setlista/' + encodeURIComponent(setlistId); });
   $('stJump').addEventListener('click', async () => {
     const p = dialog({
       title: t('stage.jump'), html: true,
@@ -325,7 +328,7 @@ export async function renderStage(root, setlistId, params) {
   };
   document.addEventListener('keydown', onKey);
   const onHash = () => {
-    if (location.hash.startsWith('#/nastup/')) return;
+    if (location.hash.startsWith(guest ? guest.base + '?i=' : '#/nastup/')) return;
     stopFlow();
     met?.stop(); met = null; removeEventListener('scroll', railTick); removeEventListener('resize', onResize);
     document.removeEventListener('keydown', onKey);

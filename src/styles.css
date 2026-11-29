@@ -3699,3 +3699,28 @@ body.mig-open { overflow: hidden; }
 /* v2.5.68: traka „Nova verzija — Osveži“ mora da se vidi i preko ekrana prelaska (inače se zaglavljen ne može ažurirati) */
 body.mig-open .modal-backdrop { z-index: 10002; } /* v2.5.69: pitanje nikad ispod ekrana prelaska */
 body.mig-open .update-bar { z-index: 10001; bottom: calc(env(safe-area-inset-bottom) + 12px); }
+
+/* v2.5.74: Link za čas — posetilac vidi samo pesme časa (bez menija, pretrage i prijave); stranica u običnoj širini */
+body.class-mode .nav, body.class-mode .update-bar { display: none; }
+body.class-mode { padding-left: 0; padding-bottom: env(safe-area-inset-bottom); }
+@media (min-width: 1000px) { body.desk-shell.class-mode { --side-w: 0px; --top-h: 0px; } body.desk-shell.class-mode .dsh-bar { display: none; } }
+.cls-view { max-width: 640px; margin: 0 auto; }
+.cls-view h1 { margin-bottom: 2px; }
+.cls-view .sch-sub { margin: 0 0 16px; }
+.cls-view .cls-save { margin-top: 16px; }
+.cls-view .cls-save + .small { margin-top: 10px; }
+.cls-view .sr-ic b { font: 700 .95rem var(--sans); }
+.cls-open { text-align: center; margin-top: 18px; }
+.cls-new { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+.cls-new .btn { flex: none; min-height: 44px; }
+.cls-dlg .cls-acts { margin: 14px 0 0; display: grid; gap: 8px; }
+.cls-dlg .cls-2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.cls-dlg .cls-note { margin: 14px 0; }
+.cls-dlg .tch-row .linkish { flex: none; font-style: normal; }
+.cls-mine { margin-bottom: 12px; }
+/* posetilac svira: veliki brojač i kapo, čitljivi sa stalka; bez metronoma i automatskog pomeranja */
+.st-guest #stScroll, .st-guest .st-met-w { display: none; }
+.st-guest .st-counter { font-size: 1.15rem; padding: 3px 12px; background: var(--accent); border-color: transparent; color: var(--accent-ink, #1a1300); }
+.st-guest .st-capo { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 700 1rem var(--sans); }
+.st-guest .stage-info > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-top: 4px; }
+@media (min-width: 1000px) { .st-guest .st-counter { font-size: 1.5rem; padding: 4px 16px; } .st-guest .st-capo { font-size: 1.2rem; } }

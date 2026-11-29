@@ -19,11 +19,9 @@ export async function run(ctx) {
   expect(r.ev.some((x) => /4 učenika/.test(x) && /Ana/.test(x) && /Luka/.test(x)), 'grupna kartica bez broja / imena', r.ev);
   expect(/^2 /.test(r.sub.trim()) && /1 h 45|1:45|105/.test(r.sub), 'nedelja ne broji grupni čas kao jedan', r.sub);
   await d.click('.sch-evg'); await d.waitForSelector('.modal-backdrop');
-  const names = await d.evaluate(() => [...document.querySelectorAll('.modal-backdrop .btn')].map((b) => b.textContent.trim()));
+  const names = await d.evaluate(() => [...document.querySelectorAll('.modal-backdrop [data-gi] b')].map((b) => b.textContent.trim()));
   expect(['Ana', 'Marko', 'Iva', 'Luka'].every((n) => names.includes(n)), 'izbor učenika iz grupe', names);
-  await d.screenshot({ path: '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/sch-grp-dialog.png' });
   await d.keyboard.press('Escape'); await d.waitForTimeout(400);
-  await d.screenshot({ path: '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/sch-grp.png' });
   expect(!d.errs.length, 'greške', d.errs);
   await d.close();
   // telefon: jedno vreme, učenici ispod njega; dan i nedelja broje grupni čas kao jedan
@@ -38,7 +36,6 @@ export async function run(ctx) {
   expect(/^1 /.test(q.sub) && /^1 /.test(q.day), 'telefon: nedelja i dan se ne slažu oko broja časova', q);
   eq([q.rows, q.cards], [1, 3], 'telefon: jedan red sa tri učenika');
   expect(/3/.test(q.tag), 'telefon: nema oznake grupe', q);
-  await p.screenshot({ path: '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/sch-grp-phone.png' });
   expect(!p.errs.length, 'greške (telefon)', p.errs);
   await p.close();
 }

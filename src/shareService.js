@@ -26,6 +26,10 @@ const devId = () => { try { let d = localStorage.getItem('marli-dev'); if (!d) {
 /** Ima li telefon sistemski meni za deljenje. */
 export const canShareNative = () => !!navigator.share;
 export const shareLinkOf = (fileId) => `${SHARE_BASE}#d/${fileId}`;
+/** v2.5.74: tekst kroz meni telefona (link za čas). false = nema menija / otkazano. */
+export async function shareText(text) { if (!navigator.share) return false; try { await navigator.share({ text }); return true; } catch { return false; } }
+/** v2.5.74: adresa za obično uvoženje deljenog fajla („Sačuvaj u moje pesme“ kod linka za čas). */
+export const importHashOf = (fileId) => '#d/' + fileId;
 export const getShares = async () => (await settings.get(REG, [])) || [];
 const saveShares = (list) => { try { localStorage.setItem('gitara-shares', String(list.length)); } catch {} return settings.set(REG, list); };
 
@@ -394,6 +398,18 @@ export async function cleanupOrphans() {
 // Fajl je u istom folderu, ali bez oznake „gitaraShare“ (čišćenje ga ne dira) i nije u spisku „Deljeno“.
 // Čita ga samo onaj ko ima link (nastavnik) — samo brojevi, bez pesama i snimaka.
 const DATA_MIME = 'application/json';
+/** v2.5.74: prijava za deljenje — tiho, ili (interactive) uz pitanje „Poveži“. Vraća drive modul ili null. */
+export async function shareAuth(interactive = false) {
+  if (navigator.onLine === false) return null;
+  const drive = await import('./drive.js');
+  try { await drive.shareToken({ interactive: false }); return drive; }
+  catch {
+    if (!interactive) return null;
+    const ok = await dialog({ title: t('share.needTitle'), body: t('share.needBody'), buttons: [{ label: t('common.cancel'), value: null }, { label: t('share.connect'), value: 'go', kind: 'primary' }] });
+    if (ok !== 'go') return null;
+    try { await drive.shareToken({ interactive: true }); return drive; } catch { toast(t('share.failed'), 'error'); return null; }
+  }
+}
 /** Upiši (ili napravi) javni fajl za čitanje sa linkom. Vraća id fajla ili '' (bez mreže / bez Google naloga). */
 export async function putData(fileId, text, { interactive = false, name = 'MARLI.json' } = {}) {
   if (globalThis.__marliTest?.putData) return globalThis.__marliTest.putData(fileId, text); // samo testovi

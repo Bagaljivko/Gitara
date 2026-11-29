@@ -70,7 +70,7 @@ export async function packageFrom(text) {
 // Primalac ga tretira kao nepoznat ulaz: veličina, tačan oblik, verzija, hash, pa ista provera pesama kao uvoz.
 export const SHARE_SCHEMA = 1;
 export const SHARE_MAX_BYTES = 2 * 1024 * 1024;
-const SHARE_KEYS = ['app', 'share', 'v', 'kind', 'name', 'n', 'hash', 'code'];
+const SHARE_KEYS = ['app', 'share', 'v', 'kind', 'name', 'n', 'hash', 'code', 'by']; // v2.5.74: by = ime nastavnika (link za čas), neobavezno
 export class ShareFileError extends Error { constructor(code) { super(code); this.code = code; } } // CORRUPT | NEWER | TOO_BIG
 
 async function sha256hex(str) {
@@ -96,6 +96,7 @@ export async function parseShareFile(text) {
   if (Object.keys(o).some((k) => !SHARE_KEYS.includes(k))) throw new ShareFileError('CORRUPT');
   if (!['song', 'set'].includes(o.kind) || typeof o.name !== 'string' || o.name.length > 120 || !Number.isInteger(o.n) || o.n < 1 || o.n > 300) throw new ShareFileError('CORRUPT');
   if (typeof o.hash !== 'string' || !/^[0-9a-f]{64}$/.test(o.hash) || typeof o.code !== 'string' || !/^[dl][A-Za-z0-9_\-+$]+$/.test(o.code)) throw new ShareFileError('CORRUPT');
+  if (o.by !== undefined && (typeof o.by !== 'string' || o.by.length > 40)) throw new ShareFileError('CORRUPT');
   if ((await sha256hex(o.code)) !== o.hash) throw new ShareFileError('CORRUPT');
   let pkg;
   try { pkg = readPackage(await decode(o.code)); } catch { throw new ShareFileError('CORRUPT'); }

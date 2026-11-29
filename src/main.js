@@ -41,7 +41,7 @@ const loadPractice = lazy(() => import('./practice.js')); // Vežbe: učitava se
 // Novi korisnik: još nijedan zapis aplikacije u pregledaču → posle prvog ekrana kratak obilazak (v1.60)
 // (ne i u automatizovanom pregledaču — testovi ekrana ne smeju da dobiju panel preko ekrana)
 const FIRST_RUN = (() => { try { return !navigator.webdriver && !Object.keys(localStorage).some((k) => k.startsWith('gitara-')); } catch { return false; } })();
-const hasSharedSong = () => location.hash.startsWith('#pesma=') || location.hash.startsWith('#g=') || location.hash.startsWith('#d/') || /[?&]d=/.test(location.search);
+const hasSharedSong = () => location.hash.startsWith('#pesma=') || location.hash.startsWith('#g=') || location.hash.startsWith('#d/') || location.hash.startsWith('#c/') || /[?&]d=/.test(location.search);
 
 // Osećaj prave aplikacije: dugi pritisak ne otvara meni pregledača („Kopiraj / Potraži / Sačuvaj sliku“), ništa se ne
 // označava i ne prevlači — osim u poljima za unos (gde se kuca i lepi tekst).
@@ -134,6 +134,7 @@ async function routeInner() {
   if (location.hash.startsWith('#odgovor/')) { const h = location.hash; history.replaceState(null, '', location.pathname + '#/od-nastavnika'); await (await import('./teach.js')).receiveAnswer(h).catch(() => {}); }
   setWakeZone(null); // ekrani koji računaju aktivnost (pesma, setlista, rečnik) je ponovo uključe
   const shared = hasSharedSong();
+  document.body.classList.toggle('class-mode', location.hash.startsWith('#c/')); // v2.5.74: link za čas — posetilac vidi samo pesme časa (bez menija, pretrage i prijave)
   const hash = shared ? '#/primljena' : location.hash || '#/tuner';
   const [, page, arg] = hash.match(/^#\/([^/?]*)\/?(.*)$/) || [, 'tuner', ''];
   const tab = { tuner: 'tuner', akordi: 'akordi', pesme: 'pesme', pesma: 'pesme', uredi: 'pesme', setlista: 'pesme', kurs: 'pesme', nastup: 'pesme', primljena: 'pesme', podesavanja: 'podesavanja', provera: 'podesavanja', vezbe: 'vezbe', ucenici: 'podesavanja', ucenik: 'podesavanja', raspored: 'podesavanja', 'od-nastavnika': 'pesme', vezbanje: 'vezbanje' }[page] || 'tuner'; // v2.4.22: „vezbanje“ = obična stranica (traka: Vežbe/Nastava)
@@ -286,7 +287,7 @@ if ('launchQueue' in window) {
     try {
       if (!params || !params.targetURL) return;
       const u = new URL(params.targetURL);
-      const shared = /^#(pesma=|g=|d\/)/.test(u.hash) || /[?&]d=/.test(u.search);
+      const shared = /^#(pesma=|g=|d\/|c\/)/.test(u.hash) || /[?&]d=/.test(u.search);
       if (!shared && !(u.hash && u.hash.startsWith('#/'))) return; // obična ikonica: ostani gde si bio
       if (u.search === location.search && u.hash === location.hash) return; // prvo otvaranje — već prikazano
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
@@ -454,9 +455,9 @@ idle(() => import('./installNudge.js').then((m) => m.initInstallNudge()).catch((
   const sharedSomething = () => { try { return Number(localStorage.getItem('gitara-shares')) > 0; } catch { return false; } };
   const onEdit = (e) => {
     if (e.type === 'settings-changed' && e.detail !== 'setlists') return;
-    if (!sharedSomething()) return;
     clearTimeout(shareT);
-    shareT = setTimeout(() => import('./shareService.js').then((m) => m.refreshShared()).catch(() => {}), 20000);
+    // v2.5.74: i „Link za čas“ (zapis je sinhronizovan — proverava se i na uređaju koji sam ništa nije delio; bez linkova: samo čitanje podešavanja)
+    shareT = setTimeout(() => { if (sharedSomething()) import('./shareService.js').then((m) => m.refreshShared()).catch(() => {}); import('./classLink.js').then((m) => m.refreshAll()).catch(() => {}); }, 20000);
   };
   dbEvents.addEventListener('songs-changed', onEdit);
   dbEvents.addEventListener('settings-changed', onEdit);
