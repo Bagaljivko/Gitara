@@ -212,7 +212,7 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
         d.style.transform = `translate3d(0,${(y(s) - G.padY - G.r * 0.82).toFixed(1)}px,0)`;
       }
     } else if (it.kind === 'strum') {
-      e.className = `ts ${it.dir === 'U' ? 'up' : 'down'}${it.muted ? ' muted' : ''}`;
+      e.className = `ts ${it.dir === 'U' ? 'up' : 'down'}${it.muted ? ' muted' : ''}${it.bass ? ' bass' : ''}`;
     } else if (it.kind === 'barre') {
       // barre: blaga traka preko žica koje prvi prst pritiska (samo prikaz)
       e.style.width = Math.max(G.r * 2, it.dur * G.ppb).toFixed(0) + 'px';
@@ -488,7 +488,8 @@ export const starsOf = (score) => (score >= 92 ? 3 : score >= 75 ? 2 : score >= 
  * demo: { play(it), early?(i) → true za jednu notu „rano“, captions: { [index]: tekst } }
  * Vraća { input(at, check), stop() }; check(it) → { ok, text? } (text = poruka za pogrešno).
  */
-export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'normal', lagMs = 180, hintOf, fingersOf, demo = null, onEnd }) {
+export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'normal', lagMs = 180, hintOf, fingersOf, demo = null, strict = false, onEnd }) {
+  let extras = 0, lastExtra = -1e9; // v2.5.75 (stilovi ritma): udarci u pauzi — pauze su ono što čini stil
   const beg = (wait ?? mode === 'beg') && !demo; // „Čekaj me“
   const beatMs = beg ? 60000 / 66 : 60000 / bpm; // Čekaj me: stalan, spor razmak između nota (bez tempa)
   const judged = items.filter((it) => !it.deco && !it.follow); // follow = ista nota napada kao prethodna (bas uz melodiju)
@@ -595,12 +596,12 @@ export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'norma
     off();
     for (const it of judged) if (!it.state) { it.score = 0; it.state = 'miss'; }
     const n = judged.length;
-    const score = (judged.reduce((a, it) => a + (it.score || 0), 0) / n) * 100;
+    const score = Math.max(0, (judged.reduce((a, it) => a + (it.score || 0), 0) / n) * 100 - Math.min(30, extras * 3)); // udarac u pauzi: −3 (najviše −30)
     const hits = judged.filter((it) => (it.score || 0) > 0).length;
     const wrongs = judged.reduce((a, it) => a + (it.wrong || 0), 0);
     const onTime = judged.filter((it) => it.kindHit === 'hit').length, offTime = judged.filter((it) => it.kindHit === 'early' || it.kindHit === 'late').length;
     track.caption(''); track.handLight([]); track.clearGhost();
-    onEnd?.({ score, accuracy: hits / n, maxCombo: track.maxCombo, wrongs, n, hits, onTime, offTime, misses: n - hits, clean: beg ? wrongs <= Math.max(1, Math.round(n * 0.1)) : hits / n >= 0.85, tempo: bpm, beginner: beg, waited: beg });
+    onEnd?.({ score, accuracy: hits / n, maxCombo: track.maxCombo, wrongs, n, hits, onTime, offTime, misses: n - hits, extras, clean: beg ? wrongs <= Math.max(1, Math.round(n * 0.1)) : hits / n >= 0.85, tempo: bpm, beginner: beg, waited: beg });
   }
   // Ulaz igre (trzaj / udarac): nota najbliža trenutku „at“ (Početnik: nota koja čeka)
   function input(at, check) {
@@ -617,7 +618,11 @@ export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'norma
     }
     let best = null;
     for (const it of judged) if (!it.state && Math.abs(at - it.at) <= win(it) && (!best || Math.abs(at - it.at) < Math.abs(at - best.at))) best = it;
-    if (!best) return;
+    if (!best) {
+      // udarac koji ne pripada nijednom udarcu obrasca (ni prigušenom, ni već ocenjenom — dupli odjek se ne broji)
+      if (strict && !items.some((it) => it.kind === 'strum' && Math.abs(at - it.at) <= win(it)) && at - lastExtra > beatMs * 0.2 && at >= (items[0]?.at ?? 0) - beatMs * 0.25) { extras++; lastExtra = at; }
+      return;
+    }
     const r = check(best);
     if (r.pending) return;
     if (!r.ok) { best.wrong = (best.wrong || 0) + 1; track.wrong(best, r.text || t('pr.trk.notClear'), r.heard ?? null); return; }
@@ -707,6 +712,7 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
     lines.push({ label: t('pr.why.onTime'), value: String(stats.onTime) });
     if (stats.offTime) lines.push({ label: t('pr.why.offTime'), value: String(stats.offTime) });
     if (stats.misses) lines.push({ label: t('pr.why.missed'), value: String(stats.misses) });
+    if (stats.extras) lines.push({ label: t('pr.why.extras'), value: String(stats.extras) });
   }
   lines.push({ label: t('pr.why.wrong'), value: String(stats.wrongs) });
   lines.push({ label: t('pr.trk.maxCombo'), value: String(stats.maxCombo) });
@@ -787,7 +793,7 @@ export function trackGame(api, cfg) {
     track.relayout(); // raspored se meri jednom, na početku runde
     runner = runTrack({
       api, track, t, items: round.items, bpm: round.bpm || bpm, wait: round.wait ?? api.wait,
-      lagMs: round.lagMs ?? 180, hintOf: round.hintOf, fingersOf: round.fingersOf,
+      lagMs: round.lagMs ?? 180, hintOf: round.hintOf, fingersOf: round.fingersOf, strict: !!round.strict,
       onEnd: (stats) => my === gen && ended(stats, round),
     });
   }

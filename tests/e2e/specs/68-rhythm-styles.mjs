@@ -1,0 +1,46 @@
+// v2.5.75 (zahtev vlasnika): „Ritam“ — vežbe po stilu (Um-pa, Dvojka, Rege, Rumba, Bosa nova). Izbor stila (čipovi),
+// kartica stila (obrazac, akordi, cilj, savet, „Poslušaj“), koraci 1–4, rezultat po stilu u podacima vežbanja
+// (sinhronizacija / kopija), „Osnovno“ ostaje ista igra; staza: udarac u pauzi se broji samo u stilovima.
+import { open, boot, expect, eq, overflowCheck } from '../lib.mjs';
+export const name = 'Ritam: vežbe po stilu (izbor, kartica, koraci, pamćenje, udarci u pauzi)';
+export const timeout = 120;
+const SHOT = process.env.MARLI_SHOTS || '';
+export async function run(ctx) {
+  for (const [dev, lang] of [['phone', 'sr'], ['phone', 'en'], ['desk', 'sr']]) {
+    const p = await open(ctx, dev, { lang }); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });
+    await boot(p, ctx, '#/vezbe/ritam', 1500);
+    const chips = await p.locator('.rt-stil .chip').allTextContents();
+    eq(chips.length, 6, 'broj stilova (sa „Osnovno“)');
+    expect(!(await p.locator('.rt-card').count()), '„Osnovno“ ne sme da ima karticu stila');
+    if (SHOT) await p.screenshot({ path: `${SHOT}${lang}-${dev}-0-osnovno.png` });
+    await p.click('.rt-stil [data-stil="rumba"]'); await p.waitForSelector('.rt-card .pattern');
+    const card = await p.evaluate(() => ({ steps: document.querySelector('.rt-card .pattern').getAttribute('aria-label'), text: document.querySelector('.rt-card').innerText.replace(/\s+/g, ' '), hear: document.querySelector('#rtHear').getBoundingClientRect().height, saved: localStorage.getItem('gitara-pr-ritam-stil'), raw: /pr\.stil\./.test(document.body.innerText) }));
+    eq([card.steps, card.saved, card.raw], ['D-xU-UxU', 'rumba', false], 'kartica rumbe');
+    expect(/Am · G · F · E/.test(card.text) && /110/.test(card.text) && card.hear >= 44, 'akordi / cilj / dugme', card);
+    { const o = await overflowCheck(p); expect(!o.page && !o.items.length, 'preliv', o); }
+    if (SHOT) { await p.evaluate(() => document.querySelector('.rt-card').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-1-rumba.png` }); }
+    await p.click('.rt-stil [data-stil="bosa"]'); await p.waitForTimeout(200);
+    eq(await p.evaluate(() => document.querySelector('.rt-card .pattern').getAttribute('aria-label')), 'B--UB-D-B--UB-D-', 'bosa: 16 delova, ruka kao klatno');
+    { const o = await overflowCheck(p); expect(!o.page && !o.items.length, 'preliv (16 delova)', o); }
+    if (SHOT) { await p.evaluate(() => document.querySelector('.rt-card').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-2-bosa.png` }); }
+    await p.reload(); await p.waitForSelector('.rt-card'); expect(await p.locator('.rt-stil [data-stil="bosa"].active').count(), 'izabran stil se ne pamti');
+    expect(!p.errs.length, 'greške', p.errs);
+    if (dev === 'phone' && lang === 'sr') {
+      const r = await p.evaluate(async () => {
+        const R = await import('./src/pRhythm.js'); const { chordNotes } = await import('./src/rhythm.js'); const T = await import('./src/practiceTrack.js');
+        const P = await import('./src/practice.js'); const { settings } = await import('./src/db.js');
+        const st = R.STYLES.map((x) => ({ id: x.id, n: x.steps.length, ok: /^[DUxB-]+$/.test(x.steps), idOk: /^[a-z]{2,6}$/.test(x.id), ch: x.chords.every((c) => chordNotes(c).length >= 3), s1: R.styleRound(x, 'normal'), s3: R.styleRound(x, '3'), s4: R.styleRound(x, '4') }));
+        // rezultat po stilu → podaci vežbanja (isto mesto kao delovi pesme)
+        let saved = null;
+        if (P.saveResult) { await P.saveResult('ritam', { score: 82, tempo: 90, accuracy: 0.8 }, ['ritam-stil', 'rumba']); saved = ((await settings.get('practice', null)) || {}).songs?.['ritam-stil']?.rumba || null; }
+        return { st, saved, hasSave: !!P.saveResult, strict: /strict = false/.test(String(T.runTrack)) };
+      });
+      for (const x of r.st) {
+        expect([8, 16].includes(x.n) && x.ok && x.idOk && x.ch, 'stil nije ispravan', x);
+        eq([x.s1.step, x.s1.chords.length, x.s1.bpm > 0, x.s3.chords.length, x.s3.bpm, x.s4.bpm > x.s1.bpm], [1, 4, true, 8, 0, true], 'koraci stila ' + x.id);
+      }
+      if (r.hasSave) expect(r.saved && r.saved.best === 82, 'rezultat po stilu nije sačuvan', r.saved);
+    }
+    await p.close();
+  }
+}

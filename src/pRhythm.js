@@ -2,7 +2,7 @@
 // Početnik / Normalno: prazna debela E tačno na udarac (četvrtine, osmine, pauze) — note klize do linije.
 // Nivoi 2–4: udaranje akorda po obrascima iz aplikacije (rhythm.js): strelice dole/gore preko bloka akorda.
 // Ocenjuje se ritam (rano/kasno); akord se ovde ne proverava. Dugme „Podesi kašnjenje“ važi za sve igre.
-import { Metronome, PATTERNS, chordNotes } from './rhythm.js';
+import { Metronome, PATTERNS, chordNotes, patternHTML } from './rhythm.js';
 import { pluck, strum } from './synth.js';
 import { getLatency, setLatency } from './practiceListen.js';
 import { trackGame, chordItem } from './practiceTrack.js';
@@ -15,6 +15,26 @@ const LEVELS = {
   3: { pattern: pat('folk'), chords: ['G', 'G', 'C', 'C', 'G', 'G', 'C', 'G'] },
   4: { pattern: pat('rock'), chords: ['Am', 'Am', 'F', 'F', 'Am', 'Am', 'F', 'Am'] },
 };
+
+// v2.5.75: vežbe po stilu ritma (zahtev vlasnika; obrasci i tempa: agent za akustiku, redosled: agent nastavnik).
+// Samo 4/4 (staza zasad ne ume 3/4, 6/8 i šafl). Koraci 1–4 unutar stila: polako → jedan akord → sa promenama → ciljni tempo.
+// Rumba i bosa su ovde ispravljene u odnosu na obrasce za pesme (rhythm.js se ne menja — pesme čuvaju svoj obrazac):
+// rumba: udar dlanom na 2 i 4 + udarac „i“ posle 2; bosa („laka“, udarana): bas palcem na svaku dobu, ruka kao klatno.
+export const STYLES = [
+  { id: 'umpa', steps: 'B-D-B-D-', chords: ['G', 'C', 'D7', 'G'], start: 70, target: 110 },
+  { id: 'dvojka', steps: 'B-DUB-DU', chords: ['Am', 'Dm', 'E7', 'Am'], start: 70, target: 120 },
+  { id: 'rege', steps: '-U-U-U-U', chords: ['A', 'D', 'A', 'E'], start: 65, target: 90 },
+  { id: 'rumba', steps: 'D-xU-UxU', chords: ['Am', 'G', 'F', 'E'], start: 70, target: 110 },
+  { id: 'bosa', steps: 'B--UB-D-B--UB-D-', chords: ['Am7', 'Dm7', 'G7', 'Cmaj7'], start: 54, target: 76 },
+].map((x) => ({ ...x, pattern: { sig: '4/4', steps: x.steps } }));
+const STYLE_KEY = 'gitara-pr-ritam-stil';
+const getStyle = () => { try { const v = localStorage.getItem(STYLE_KEY) || ''; return STYLES.some((x) => x.id === v) ? v : ''; } catch { return ''; } };
+/** Runda jednog stila po koraku (nivou): 1 polako (4 takta, početni tempo), 2 jedan akord, 3 promene, 4 promene u ciljnom tempu. */
+export function styleRound(st, level) {
+  const step = level === '4' ? 4 : level === '3' ? 3 : level === '2' ? 2 : 1;
+  const chords = step >= 3 ? [...st.chords, ...st.chords] : Array(step === 1 ? 4 : 8).fill(st.chords[0]);
+  return { step, chords, bpm: step === 1 ? st.start : step === 4 ? st.target : 0 };
+}
 
 /** Note na praznoj E po taktovima u osminama. */
 function barNotes(bars) {
@@ -31,6 +51,7 @@ function strumItems({ pattern, chords }, bars = chords.length) {
       if (s === '-') return;
       const it = { kind: 'strum', beat: b * 4 + i * slot, dir: s === 'U' ? 'U' : 'D', winBeats: Math.min(0.5, slot / 2), winCap: 160 };
       if (s === 'x') { it.muted = true; it.deco = true; } // prigušeni udarac: vidi se, ne ocenjuje se
+      if (s === 'B') it.bass = true; // v2.5.75: bas (jedna debela žica) — drugačiji znak na stazi
       out.push(it);
     });
   }
@@ -39,8 +60,32 @@ function strumItems({ pattern, chords }, bars = chords.length) {
 
 export function createGame(api) {
   const { t } = api;
-  api.opts.innerHTML = `<button class="btn small pr-calib" id="rtCalib">${t('pr.calib.btn')}</button>`;
-  api.opts.addEventListener('click', (e) => { if (e.target.closest('#rtCalib')) calibrate(); });
+  let style = getStyle(), demoMet = null;
+  const stopDemo = () => { if (demoMet) { demoMet.stop(); demoMet = null; const b = api.opts.querySelector('#rtHear'); if (b) b.textContent = '▶ ' + t('pr.stil.hear'); } };
+  const drawOpts = () => {
+    const st = STYLES.find((x) => x.id === style);
+    api.opts.innerHTML = `<div class="pr-optlabel">${t('pr.stil.label')}</div>
+      <div class="rx-tabs rt-stil" role="radiogroup" aria-label="${t('pr.stil.label')}">${[{ id: '' }, ...STYLES].map((x) => `<button type="button" role="radio" class="chip${x.id === style ? ' active' : ''}" data-stil="${x.id}" aria-checked="${x.id === style}">${t('pr.stil.' + (x.id || 'osn'))}</button>`).join('')}</div>
+      ${st ? `<div class="card rt-card"><div class="rt-h"><b>${t('pr.stil.' + st.id)}</b><small>${st.chords.join(' · ')} · ${t('pr.stil.goal', { bpm: st.target })}</small></div>
+        ${patternHTML(st.pattern)}
+        <p class="small rt-tip">${t('pr.stil.tip.' + st.id)}</p>
+        <p class="small muted">${t('pr.stil.steps', { a: st.start, b: st.target })}</p>
+        <button type="button" class="btn small" id="rtHear">▶ ${t('pr.stil.hear')}</button></div>` : ''}
+      <button class="btn small pr-calib" id="rtCalib">${t('pr.calib.btn')}</button>`;
+  };
+  drawOpts();
+  api.onCleanup?.(stopDemo);
+  api.opts.addEventListener('click', (e) => {
+    if (e.target.closest('#rtCalib')) { stopDemo(); calibrate(); return; }
+    const c = e.target.closest('[data-stil]');
+    if (c && !api.running) { stopDemo(); style = c.dataset.stil; try { localStorage.setItem(STYLE_KEY, style); } catch {} drawOpts(); return; }
+    if (e.target.closest('#rtHear')) {
+      if (demoMet) { stopDemo(); return; }
+      const st = STYLES.find((x) => x.id === style); if (!st || api.running) return;
+      demoMet = new Metronome(); demoMet.bpm = st.start + 10; demoMet.sig = '4/4'; demoMet.pattern = st.pattern; demoMet.chords = st.chords; demoMet.maxBars = 4; demoMet.onEnd = stopDemo;
+      demoMet.start(); e.target.closest('#rtHear').textContent = '■ ' + t('pr.stil.stop');
+    }
+  });
   api.stage.hidden = true;
 
   // ---------------- Podešavanje kašnjenja zvuka (uspravno, 2 takta uz klik) ----------------
@@ -82,8 +127,14 @@ export function createGame(api) {
     bpm: { start: 70, min: 40, max: 200, step: 5 },
     firstBpm: 60,
     round(level) {
-      if (level === 'beg') return { items: barNotes(L1_BARS.slice(0, 4)), hintOf: () => t('pr.ritam.hintE') };
-      if (level === 'normal') return { items: barNotes(L1_BARS) };
+      if (!STYLES.some((x) => x.id === style) && level === 'beg') return { items: barNotes(L1_BARS.slice(0, 4)), hintOf: () => t('pr.ritam.hintE') };
+      if (!STYLES.some((x) => x.id === style) && level === 'normal') return { items: barNotes(L1_BARS) };
+      const st = STYLES.find((x) => x.id === style);
+      if (st) { // v2.5.75: stil — rezultat i najbolji tempo se pamte po stilu (practice.songs['ritam-stil'][stil] — sinhronizacija i kopija kao i ostalo)
+        stopDemo();
+        const r = styleRound(st, level);
+        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, ...(r.bpm ? { bpm: r.bpm } : {}), hintOf: () => t('pr.stil.tip.' + st.id) };
+      }
       const L = LEVELS[level] || LEVELS[2];
       return { items: strumItems(L), fingersOf: () => [] };
     },

@@ -674,3 +674,13 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .pr-ready-seg { display: flex; }
 .pr-ready-seg > button { flex: 1; }
 .trk-rot-ready { display: block; margin-top: 14px; padding: 10px 14px; color: var(--muted); font-size: .9rem; }
+
+/* v2.5.75: stilovi ritma (Ritam) — izbor stila, kartica stila; bas na stazi = kraća, deblja strelica boje akcenta */
+.rt-stil { justify-content: flex-start; margin-top: 6px; }
+.rt-card { padding: 12px 14px; margin: 0 0 12px; text-align: left; }
+.rt-card .rt-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.rt-card .rt-h small { color: var(--muted); }
+.rt-card .rt-tip { margin: 8px 0 4px; }
+.rt-card .btn { margin-top: 8px; min-height: 44px; }
+.ts.bass path { stroke: var(--accent); stroke-width: 6; }
+.ts.bass svg { transform: scaleY(.55); transform-origin: 50% 100%; }
