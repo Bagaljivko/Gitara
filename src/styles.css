@@ -3744,3 +3744,7 @@ body.class-mode { padding-left: 0; padding-bottom: env(safe-area-inset-bottom); 
 @keyframes plFlash { 0%, 60% { box-shadow: 0 0 0 3px rgba(245, 165, 36, .55); } 100% { box-shadow: 0 0 0 3px rgba(245, 165, 36, 0); } }
 @media (prefers-reduced-motion: reduce) { .pl-flash { animation: none; outline: 2px solid var(--accent); } }
 @media (max-width: 999px) { .pl-go { min-height: 44px; } }
+
+/* v2.5.78: „Za početak časa“ na stranici učenika */
+.sc-card { padding: 10px 14px 12px; margin: 0 0 14px; }
+.sc-card .set-grp { margin: 0; }

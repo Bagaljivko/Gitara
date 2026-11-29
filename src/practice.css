@@ -708,3 +708,10 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .pr-quick-row { margin: 0 0 12px; }
 .pr-game.pr-quick .pr-setup, .pr-game.pr-quick .pr-ready, .pr-game.pr-quick .pr-explain { display: none !important; }
 .pr-game.running .pr-quick-go, .pr-game.running .pr-quick-row { opacity: .45; pointer-events: none; }
+
+/* v2.5.78: „Danas · 3 vežbe“ — ista kartica kao „Danas“, sa tri reda i jednim dugmetom */
+.pr-d3 .set-grp { margin: 8px 0 10px; }
+.pr-d3 .d3-done b { color: var(--muted); text-decoration: line-through; }
+.pr-d3 .d3-done .sr-ic { color: #7ee08a; }
+.pr-d3 .btn.wide { display: flex; justify-content: center; }
+.pr-d3 .d3-all { margin: 0; text-align: center; color: var(--muted); }

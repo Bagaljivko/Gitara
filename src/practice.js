@@ -193,6 +193,34 @@ async function todaySuggestion(st) {
   const fresh = GAMES.find((g) => g.id !== 'pesma' && !(st.games[g.id]?.plays)) || GAMES[0];
   return { href: `#/vezbe/${fresh.id}`, title: t('pr.g.' + fresh.id), sub: t(fresh.id === 'pauk' ? 'pr.today.warm' : 'pr.today.new'), g: fresh };
 }
+/** v2.5.78 (agenti za igre i akustiku): „Danas · 3 vežbe“ iz slabih mesta — zagrevanje, igra koja ti najslabije ide,
+ *  deo pesme sa najslabijim rezultatom. Svaka urađena danas dobija ✓; sve iz postojećih rezultata (ništa novo se ne čuva). */
+async function todayThree(st) {
+  const day = today(), out = [];
+  const g = (id) => GAMES.find((x) => x.id === id);
+  out.push({ href: '#/vezbe/pauk', title: t('d3.warm', { g: t('pr.g.pauk') }), sub: t('d3.warmSub'), done: st.games.pauk?.lastDay === day, g: g('pauk') });
+  const played = GAMES.filter((x) => !['pauk', 'pesma', 'lovac', 'sluh'].includes(x.id) && st.games[x.id]?.plays);
+  const weak = played.sort((a, b) => (st.games[a.id].best || 0) - (st.games[b.id].best || 0))[0] || g('promena');
+  const wr = st.games[weak.id] || {};
+  out.push({ href: `#/vezbe/${weak.id}`, title: t('d3.weak', { g: t('pr.g.' + weak.id) }), sub: wr.plays ? t('d3.weakSub', { n: wr.best || 0, bpm: wr.cleanBpm || wr.lastTempo || '' }).replace(/ · $/, '') : t('pr.today.new'), done: wr.lastDay === day, g: weak });
+  let part = null;
+  try {
+    const { songs } = await import('./db.js');
+    for (const [id, parts] of Object.entries(st.songs || {})) {
+      if (id === 'ritam-stil') continue;
+      for (const [k, r] of Object.entries(parts || {})) if (/^\d+$/.test(k) && r && (r.best || 0) < 80 && (!part || (r.best || 0) < part.best)) part = { id, k, best: r.best || 0, day: r.lastDay };
+    }
+    if (part) { const s = await songs.get(part.id); if (!s || s.deleted) part = null; else part.title = s.title || t('common.untitled'); }
+  } catch { part = null; }
+  if (part) out.push({ href: `#/vezbe/pesma/${encodeURIComponent(part.id)}`, title: t('d3.part', { s: part.title }), sub: t('d3.partSub', { n: part.best }), done: part.day === day, g: g('pesma') });
+  return out.length >= 3 ? out : null;
+}
+function todayThreeHTML(items, streak) {
+  const nx = items.findIndex((x) => !x.done);
+  return `<div class="pr-today pr-d3" id="prToday"><span class="td-top"><span class="td-k">${t('d3.k')}</span><span class="td-streak${streak ? ' on' : ''}">${FLAME}${streak ? `${t('pr.streak')}: ${daysText(streak)}` : t('pr.today.startStreak')}</span></span>
+    <div class="set-grp">${items.map((x, i) => `<a class="tch-row${x.done ? ' d3-done' : ''}" href="${x.href}"><span class="sr-ic" aria-hidden="true">${x.done ? '✓' : i + 1}</span><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
+    ${nx >= 0 ? `<a class="btn primary wide" href="${items[nx].href}">▶ ${esc(t('d3.go', { n: nx + 1 }))}</a>` : `<p class="small d3-all">${esc(t('d3.allDone'))}</p>`}</div>`;
+}
 function todayCardHTML(sug, streak, doneToday) {
   return `<a class="pr-today" href="${sug.href}" id="prToday">
     <span class="td-top"><span class="td-k">${t('pr.today.k')}</span><span class="td-streak${streak ? ' on' : ''}" title="${esc(t('pr.streakTitle'))}">${FLAME}${streak ? `${t('pr.streak')}: ${daysText(streak)}` : t('pr.today.startStreak')}${doneToday ? ` · ${t('pr.today.done')}` : ''}</span></span>
@@ -219,6 +247,7 @@ async function renderHub(root, params = null) {
   let streak = Math.max(0, ...GAMES.map((g) => currentStreak(st.games[g.id]))), doneToday = GAMES.some((g) => st.games[g.id]?.lastDay === today());
   try { const [A, S] = await Promise.all([import('./activity.js'), import('./streak.js')]); const r = S.streakOf(S.daysMs((await A.loadTotals()).days), A.dayNum()); streak = r.streak; doneToday = doneToday || r.todayDone; } catch {}
   const sug = await todaySuggestion(st);
+  const three = await todayThree(st).catch(() => null);
   const hubTab = (() => { const q = params && params.get && params.get('t'); if (['n', 'v', 'k'].includes(q)) return q; try { const v = localStorage.getItem('marli-pr-tab'); return ['n', 'v', 'k'].includes(v) ? v : 'n'; } catch { return 'n'; } })();
   root.innerHTML = `
   <section class="view practice-view">
@@ -226,7 +255,7 @@ async function renderHub(root, params = null) {
     <p class="muted pr-intro" hidden>${t('pr.intro')}</p>
     <div class="seg-tabs pr-tabs" role="tablist">${['n', 'v', 'k'].map((k) => `<button type="button" role="tab" data-pt="${k}" class="${hubTab === k ? 'active' : ''}" aria-selected="${hubTab === k}">${t('pr.tab.' + k)}</button>`).join('')}</div>
     <div class="pr-pane" data-pane="n"${hubTab === 'n' ? '' : ' hidden'}>
-    ${todayCardHTML(sug, streak, doneToday)}
+    ${three ? todayThreeHTML(three, streak) : todayCardHTML(sug, streak, doneToday)}
     <div id="prFirst"></div>
     <div id="stWeekBox"></div>
     <div id="prTeach"></div>
