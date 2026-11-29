@@ -293,7 +293,7 @@ window.addEventListener('hashchange', route);
   // ranije nije radio ništa — sada ponovo prikaže taj ekran
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
-    if (a.getAttribute('href') === location.hash && !document.querySelector('.view.lib-view, .view.practice-view:not(.pr-game)')) { e.preventDefault(); route(); }
+    if (a.getAttribute('href') === location.hash && (!a.closest('.nav') || document.querySelector('.shared-view, .view > .card:only-child'))) { e.preventDefault(); route(); }
   });
 }
 // Otvaranje aplikacije dok već radi (ikonica, deljeni link): pregledač samo vrati otvorenu aplikaciju (launch_handler
