@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.74
+Last updated: 2026-11-29 · current release: 2.5.74 · in testing: 2.5.75
 
 ---
 
@@ -16,7 +16,9 @@ Last updated: 2026-11-29 · current release: 2.5.74
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **Student's plan from the teacher: visible where they practise** | mockup next | M | Mile (screen recording), teacher + QA agents | Plan block at the top of Vežbe with the next task highlighted and one button; teacher's note per task and lesson homework in the same block; notification text that names what the student lands on; "saw the plan" line for the teacher. The dead-end notification itself was fixed in 2.5.74. |
+| **2.5.75 — Rhythm by style** | building (in testing) | M | owner; acoustics, game-design, teacher, design agents | "Stil" row in the Ritam game: Um-pa, Dvojka, Rege, Rumba, Bosa nova (easy, strummed); style card, 4 steps, result per style; a strum in a rest costs points. Needs a check on a real guitar. |
+| **Student's plan from the teacher: visible where they practise** | approved by owner — build next (compact card on Vežbe, one homework line, "saw the plan" for the teacher) | M | Mile (screen recording), teacher + QA agents | Plan block at the top of Vežbe with the next task highlighted and one button; teacher's note per task and lesson homework in the same block; notification text that names what the student lands on; "saw the plan" line for the teacher. The dead-end notification itself was fixed in 2.5.74. |
+| **Rhythm styles: Valcer, 6/8 ballad, Šafl** | approved by owner — build next | M | owner; acoustics + game-design agents | The game track handles only 4/4: add 3/4, 6/8 and swing placement, then the three styles. Later: best result on the style card, teacher assigns a style, 7/8. |
 
 ## Next (agreed direction, not started)
 
