@@ -528,6 +528,10 @@ body.trk-open { overflow: hidden; }
 /* v1.77: omotači podešavanja igre — na telefonu ne postoje u rasporedu (display: contents), sve je kao pre */
 .pr-setup, .pr-cfg, .pr-bar { display: contents; }
 .pr-sum { display: none; }
+/* v2.5.72 (telefon): „Počni“ / „Zaustavi“ je uvek na dohvat — lepi se iznad donje trake umesto da bude ispod podešavanja */
+@media (max-width: 1099px) {
+  #prGo:not([hidden]) { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); z-index: 6; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+}
 
 /* ================= v1.77: računar — Vežbe i podešavanje igre ================= */
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {

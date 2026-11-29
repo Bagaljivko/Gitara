@@ -2211,7 +2211,7 @@ a.ds-it { text-decoration: none; }
   .song-tb .stb-tog.on { border-color: var(--accent); color: var(--accent); }
   .song-tb .stb-tog.on i { background: var(--accent-soft); border-color: var(--accent); }
   .song-tb .stb-tog.on i::after { left: 14px; background: var(--accent); }
-  #sMore, #tMore { display: none; }
+  #sMore, .icon-btn#tMore { display: none; } /* v2.5.72: samo „⋯“ pesme / TAB-a — isti id ima i dugme na strani učenika (bilo je sakriveno na računaru) */
   .pa-row { display: none; }
   #sLyrics .ch { cursor: pointer; }
   #sLyrics .ch:hover { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -2243,6 +2243,7 @@ a.ds-it { text-decoration: none; }
   .editor-view.ed-desk .form { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(200px, 1.4fr) 110px minmax(180px, 1fr); gap: 12px; align-items: end; }
   .editor-view.ed-desk .form .row { display: contents; }
   .editor-view.ed-desk .seg-tabs { display: none; }
+  .editor-view.ed-desk .tab-type .seg-tabs { display: grid; max-width: 420px; } /* v2.5.72: izbor „Akordi i tekst / TAB“ posle skeniranja ostaje i na računaru */
   .ed-tools { display: flex; gap: 8px; align-items: center; padding: 10px 0; margin-top: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .ed-tools .btn { min-height: 32px; }
   .ed-grp { display: inline-flex; gap: 5px; align-items: center; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
