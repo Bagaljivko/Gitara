@@ -20,6 +20,11 @@ function crumbs() {
   const h1 = [...document.querySelectorAll('#app h1:not(.lib-h1)')].filter((h) => h.offsetParent !== null && !h.closest('[hidden]')).map((h) => h.textContent.trim()).filter(Boolean).pop() || ''; // samo vidljiv naslov (tuner ostaje u pozadini)
   if (pg === 'setlista') { const nm = h1 || ''; lastSet.id = location.hash.split('/')[2] || ''; lastSet.name = nm; out.push({ label: t('lib.tabSetlists'), href: '#/pesme?tab=sl' }); if (nm) out.push({ label: nm }); }
   else if (pg === 'pesma') { if (lastSet.name && /[?&]set=/.test(location.hash) === false && history.state?.fromSet) out.push({ label: lastSet.name, href: '#/setlista/' + lastSet.id }); if (h1) out.push({ label: h1 }); }
+  else if (pg === 'vezbe' && document.querySelector('.pr-songback')) { // v2.5.77: učenje pesme — Pesme › ime pesme › Nauči ovu pesmu › korak
+    const a = document.querySelector('.pr-songback'), g = location.hash.split('/')[2].split('?')[0], sid = (/[?&]song=([^&]+)/.exec(location.hash) || [])[1] || (g === 'pesma' ? (location.hash.split('/')[3] || '').split('?')[0] : '');
+    out[0] = { label: t('nav.songs'), href: '#/pesme' }; out.push({ label: a.textContent.replace(/^‹\s*/, ''), href: '#/pesma/' + sid });
+    if (g === 'pesma' && !/[?&]m=sing/.test(location.hash)) out.push({ label: t('lp.entry') }); else { out.push({ label: t('lp.entry'), href: '#/vezbe/pesma/' + sid }); out.push({ label: t('pr.g.' + g) }); }
+  }
   else if (pg === 'vezbe' && location.hash.split('/')[2]) { const g = location.hash.split('/')[2].split('?')[0]; out.push({ label: t('pr.g.' + g) !== 'pr.g.' + g ? t('pr.g.' + g) : (h1 || g) }); }
   else if (['ucenik', 'od-nastavnika', 'uredi'].includes(pg) && h1) out.push({ label: h1 });
   return out;

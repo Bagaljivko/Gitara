@@ -11,6 +11,7 @@ export async function run(ctx) {
     await boot(p, ctx, '#/vezbe/ritam', 1500);
     const chips = await p.locator('.rt-stil .chip').allTextContents();
     eq(chips.length, 9, 'broj stilova (sa „Osnovno“)');
+    expect(!(await p.evaluate(() => { const x = document.querySelector('#prStage'); return x && x.offsetParent !== null && /Učitavanje|Loading/.test(x.textContent); })), '„Učitavanje…“ je ostalo na ekranu igre');
     expect(!(await p.locator('.rt-card').count()), '„Osnovno“ ne sme da ima karticu stila');
     if (SHOT) await p.screenshot({ path: `${SHOT}${lang}-${dev}-0-osnovno.png` });
     await p.click('.rt-stil [data-stil="rumba"]'); await p.waitForSelector('.rt-card .pattern');

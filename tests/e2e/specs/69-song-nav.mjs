@@ -26,6 +26,7 @@ export async function run(ctx) {
     s = await st();
     expect(/^‹ Lane moje/.test(s.back) && s.href === '#/vezbe/pesma/' + E && s.tab === 'pesme' && /Lane moje/.test(s.ctx), dev + ': korak (nazad = put, pesma u redu, kartica Pesme)', s);
     expect(!(await p.locator('.cs-fromsong').count()), dev + ': stara traka „Iz pesme“ je ostala');
+    if (dev === 'desk') eq(await p.evaluate(() => document.querySelector('.dsh-crumb').innerText.replace(/\s+/g, ' ').trim()), 'Pesme › Lane moje › Nauči ovu pesmu › Promena akorda', 'putanja na računaru');
     await shot('2-korak');
     await p.go('#/vezbe/rp?song=' + E, 1800);
     s = await st(); expect(/Lane moje/.test(s.ctx) && /^‹ Lane moje/.test(s.back), dev + ': ritam pesme pokazuje pesmu', s);

@@ -65,6 +65,7 @@ function strumItems({ pattern, chords }, bars = chords.length) {
 
 export function createGame(api) {
   const { t } = api;
+  api.stage.hidden = true; // igra nema svoj uspravni ekran (staza je položena) — bez ovoga ostaje natpis „Učitavanje…“
   let style = getStyle(), demoMet = null;
   // Stil je prvi izbor: na telefonu stoji iznad „Čekaj me / Korak / Brzina“ (na računaru u desnoj tabli, kao ostale opcije igara)
   const WIDE = '(min-width: 1100px) and (hover: hover) and (pointer: fine)';
