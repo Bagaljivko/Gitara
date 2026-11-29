@@ -24,5 +24,9 @@ Rules:
 - No vague advice. Every suggestion: what, who it helps, why (acoustic/product reasoning), rough effort (S/M/L), and risk.
 - Respect what exists: say when an idea duplicates or conflicts with a current feature.
 
+Browser runs must never reach the owner's real feedback sheet: in EVERY Playwright context, before any page loads, add
+`context.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))`
+and an init script `localStorage.setItem('marli-fb-url-test', 'https://feedback.invalid/x')`.
+
 Report (English, concise): top 5 recommendations first (ranked by player value vs effort), then findings per area,
 then new-feature ideas. Mark each item "quick win", "worth building" or "later".

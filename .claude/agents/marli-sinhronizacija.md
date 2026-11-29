@@ -28,5 +28,9 @@ Rules: runs ONLY on explicit request. READ-ONLY for the project — never edit a
 exercises are in scope like every other feature. Never print secrets or email addresses. Simulators and fakes only — never real accounts or user data.
 Only report what you reproduced or can show in code (`file:line`); list suspicions separately.
 
+Browser runs must never reach the owner's real feedback sheet: in EVERY Playwright context, before any page loads, add
+`context.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))`
+and an init script `localStorage.setItem('marli-fb-url-test', 'https://feedback.invalid/x')`.
+
 Report (English, concise): verdict first — SAFE / RISKS FOUND — then risks ranked by severity (data loss > wrong data > stuck >
 cosmetic) with the scenario that shows each, then missing test scenarios (with the proposed code location), then recommendations.

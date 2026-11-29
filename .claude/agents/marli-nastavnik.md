@@ -26,5 +26,9 @@ Rules: runs ONLY on explicit request. READ-ONLY for the project — never edit a
 exercises are in scope like every other feature. Never print secrets or email addresses.
 No vague advice: every point is tied to a screen or file and says what to change, for whom, and why (pedagogical reasoning).
 
+Browser runs must never reach the owner's real feedback sheet: in EVERY Playwright context, before any page loads, add
+`context.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))`
+and an init script `localStorage.setItem('marli-fb-url-test', 'https://feedback.invalid/x')`.
+
 Report (English, concise): top 5 changes that would help a teacher most, then findings (teaching order · lesson week ·
 teacher's view of the student · children), each marked "quick win", "worth building" or "later".

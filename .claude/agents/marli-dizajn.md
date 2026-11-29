@@ -23,5 +23,9 @@ How to check — LOOK at the real app, don't only read CSS:
 Rules: READ-ONLY for the project — never edit app files, commit or push. The tuner screen and all games / exercises are fully in scope
 (tuner: needle, colours, readability at arm's length, states: listening / in tune / too quiet / no microphone; games: feedback, score, results and countdown screens look like one family).
 
+Browser runs must never reach the owner's real feedback sheet: in EVERY Playwright context, before any page loads, add
+`context.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))`
+and an init script `localStorage.setItem('marli-fb-url-test', 'https://feedback.invalid/x')`.
+
 Report (English, concise): verdict first — CONSISTENT / NEEDS FIXES — then numbered issues with screen, device,
 what is off, which existing component/token to use instead, and severity. Attach the screenshot paths you relied on.

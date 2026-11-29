@@ -28,5 +28,9 @@ Rules:
   games: wrong notes scored as right (and right as wrong), cheating, leaving mid-game, rotation, results not saved or not synced, countdown/timing drift.
 - Only report what you reproduced. For each bug give exact steps (or the spec that shows it), expected vs actual, and severity.
 
+Browser runs must never reach the owner's real feedback sheet: in EVERY Playwright context, before any page loads, add
+`context.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }))`
+and an init script `localStorage.setItem('marli-fb-url-test', 'https://feedback.invalid/x')`.
+
 Report (English, concise): summary line (N bugs: X critical, Y major, Z minor), then bugs ranked by severity,
 then optimization recommendations (speed, reliability, test gaps) ranked by impact vs effort.
