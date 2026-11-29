@@ -38,7 +38,7 @@ export async function run(ctx) {
   expect(seen.seen && seen.clean && seen.sum !== false, '„plan otvoren“ nije zabeleženo / ne stiže nastavniku', seen);
   await p.click('[data-pt="n"]'); await p.waitForSelector('#plCard .pl-tk');
   const f = await p.evaluate(() => { const k = document.querySelector('#plCard'); return { rows: k.querySelectorAll('.pl-tk').length, orange: k.querySelectorAll('.pl-go').length, quiet: k.querySelectorAll('.pl-tk:not(.pl-nx) .btn.small[data-go]').length, hw: !!k.querySelector('.pl-hw') }; });
-  eq([f.rows, f.orange, f.quiet, f.hw], [2, 1, 1, true], 'cela kartica na Progresu');
+  eq([f.rows, f.orange, f.quiet, f.hw], [2, 1, 1, false], 'cela kartica na Progresu (domaći je već u kartici „Sa časa“ iznad)');
   expect(!p.errs.length, 'greške', p.errs);
   await p.close();
 }

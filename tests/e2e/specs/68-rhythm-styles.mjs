@@ -1,7 +1,7 @@
 // v2.5.75 (zahtev vlasnika): „Ritam“ — vežbe po stilu (Um-pa, Dvojka, Rege, Rumba, Bosa nova). Izbor stila (čipovi),
 // kartica stila (obrazac, akordi, cilj, savet, „Poslušaj“), koraci 1–4, rezultat po stilu u podacima vežbanja
 // (sinhronizacija / kopija), „Osnovno“ ostaje ista igra; staza: udarac u pauzi se broji samo u stilovima.
-import { open, boot, expect, eq, overflowCheck } from '../lib.mjs';
+import { open, boot, expect, eq, overflowCheck, fakeMic } from '../lib.mjs';
 export const name = 'Ritam: vežbe po stilu (izbor, kartica, koraci, pamćenje, udarci u pauzi)';
 export const timeout = 120;
 const SHOT = process.env.MARLI_SHOTS || '';
@@ -54,4 +54,25 @@ export async function run(ctx) {
     }
     await p.close();
   }
+  // v2.5.76: cela runda u 3/4 na stazi (položen telefon): odbrojavanje jednog takta (2 · 1 · Kreni), runda stiže do rezultata
+  const q = await open(ctx, 'phoneLand', { init: fakeMic }); await q.context().grantPermissions(['microphone']);
+  await q.addInitScript(() => { localStorage.setItem('gitara-pr-ritam-stil', 'valcer'); localStorage.setItem('marli-ready-secs', '3'); });
+  await boot(q, ctx, '#/vezbe/ritam', 2000);
+  await q.evaluate(() => document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove()));
+  await q.click('#prLevel [data-lv="normal"]'); eq(await q.textContent('#prBpm'), '80', 'valcer, korak 1: tempo 80');
+  await q.click('#prGo'); await q.waitForTimeout(400);
+  await q.evaluate(() => document.querySelectorAll('.modal-backdrop .btn.primary').forEach((b) => b.click()));
+  const seen = new Set(); let strums = 0, bass = 0;
+  for (let i = 0; i < 80; i++) {
+    await q.waitForTimeout(250);
+    const r = await q.evaluate(() => ({ b: document.querySelector('.trk-big')?.textContent || '', n: document.querySelectorAll('.ts').length, bs: document.querySelectorAll('.ts.bass').length, res: (() => { const x = document.querySelector('.trk-res'); return !!x && !x.hidden; })() }));
+    if (r.b) seen.add(r.b); strums = Math.max(strums, r.n); bass = Math.max(bass, r.bs);
+    if (i === 14 && SHOT) await q.screenshot({ path: `${SHOT}staza-valcer.png` });
+    if (r.res) break;
+  }
+  expect(seen.has('2') && seen.has('1') && !seen.has('3'), 'odbrojavanje u 3/4 (2 · 1 · Kreni)', [...seen]);
+  expect(strums >= 3 && bass >= 1, 'udarci / bas na stazi', { strums, bass });
+  expect(await q.evaluate(() => { const x = document.querySelector('.trk-res'); return !!x && !x.hidden; }), 'runda u 3/4 nije stigla do rezultata');
+  expect(!q.errs.length, 'greške (staza)', q.errs);
+  await q.close();
 }

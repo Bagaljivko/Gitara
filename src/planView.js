@@ -71,7 +71,7 @@ export async function drawHubCard(el, { compact = false } = {}) {
     <div class="pl-h"><span class="pl-k">${t('plan.fromT')} · ${esc(head)}</span><small>${list.length ? t('plan.nOf', { d: done, n: list.length }) : ''}</small></div>
     <div class="pl-from">${(await import('./teach.js')).avatarHTML({ name: r.name || '?', color: '#f5a524' }, 22)}<span>${esc(r.name || t('tch.teacher'))}${r.plan ? ` · ${esc(r.plan.title)}` : ''}</span><a href="#/od-nastavnika" class="pl-all">${t('plan.all')} ›</a></div>
     ${rows || `<p class="${r.plan && r.cw < 0 ? '' : 'muted small '}pl-none">${r.plan && r.cw < 0 ? '🎉 ' + t('plan.finishedBody') : t('plan.allDone')}</p>`}
-    ${hw ? `<div class="pl-note pl-hw"><b>${esc(t('les.hw'))}</b><span>${esc(hw)}</span></div>` : ''}
+    ${hw && compact ? `<div class="pl-note pl-hw"><b>${esc(t('les.hw'))}</b><span>${esc(hw)}</span></div>` : ''}
   </div>`;
   bindRows(el.firstElementChild, r, () => drawHubCard(el, { compact }));
   // „video plan“ za nastavnika: jednom po poslatom planu, kad je kartica zaista na ekranu (ide uz sažetak napretka)
