@@ -249,12 +249,14 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
       const since = new Date(SP.sinceOf(st));
       for (let i = 0; i < 7; i++) { const d = dayAt(i), x = new Date(d); const yrs = x.getFullYear() - since.getFullYear(); if (yrs >= 1 && x.getDate() === since.getDate() && x.getMonth() === since.getMonth()) marks.push({ day: d, st, k: 'an', yrs }); }
     }
-    const total = occ.reduce((a, o) => a + o.dur, 0);
+    // v2.5.73: grupni čas (više učenika u isto vreme) je jedan čas i jedno trajanje, ne N
+    const slots = new Map(); for (const o of occ) slots.set(o.ts + '|' + o.dur, o.dur);
+    const total = [...slots.values()].reduce((a, d) => a + d, 0);
     const { fmtDur } = await import('./statsView.js');
     const today = day0(Date.now());
     const dstr = (ms) => { const d = new Date(ms); return `${d.getDate()}. ${d.getMonth() + 1}.`; };
     const head = `<a class="back" href="#/ucenici">‹ ${esc(t('tch.students'))}</a><h1>${esc(t('sch.title'))}</h1>
-      <p class="sch-sub">${esc(occ.length ? t('sch.weekSum', { n: countOf(occ.length, LES), d: fmtDur(total * 60000) }) : t('sch.weekNone'))}</p>
+      <p class="sch-sub">${esc(occ.length ? t('sch.weekSum', { n: countOf(slots.size, LES), d: fmtDur(total * 60000) }) : t('sch.weekNone'))}</p>
       <div class="sch-wk"><button type="button" class="sch-nav" data-w="-1" aria-label="${esc(t('sch.prevWk'))}">‹</button><b>${esc(dstr(mon))} – ${esc(dstr(dayAt(6)))}</b>${wk ? `<button type="button" class="linkish" data-w="0">${esc(t('sch.thisWk'))}</button>` : ''}<button type="button" class="sch-nav" data-w="1" aria-label="${esc(t('sch.nextWk'))}">›</button></div>`;
     const card = (o) => `<button type="button" class="sch-c${o.ts <= Date.now() && o.ts + o.dur * 60000 > Date.now() ? ' now' : ''}${o.ts + o.dur * 60000 <= Date.now() ? ' past' : ''}" style="--c:${esc(o.st.color || '#f5a524')}" data-occ="${esc(o.sid + '|' + o.key + '|' + o.ts)}">${T.avatarHTML(o.st, 36)}<span><b>${esc(o.st.name)}</b><small>${esc([o.extra ? t('sch.extraTag') : '', o.moved ? t('sch.movedTag') : '', o.extra ? '' : o.slot ? t(((slotsOf(o.st).find((x) => x.si === (o.si || 0)) || {}).every) === 2 ? 'sch.r2' : ((slotsOf(o.st).find((x) => x.si === (o.si || 0)) || {}).every) === 0 ? 'sch.r0' : 'sch.r1') : t('sch.r0'), (o.st.notes || [])[0]?.hw ? t('les.hwShort', { hw: o.st.notes[0].hw }) : ''].filter(Boolean).join(' · '))}</small></span>${o.ts > Date.now() && o.ts - Date.now() < 3 * 3600e3 ? `<em class="sch-tag">${esc(inTxt(o.ts - Date.now()))}</em>` : o.ts + o.dur * 60000 <= Date.now() ? `<em class="sch-tag ok">✓</em>` : ''}</button>`;
     const markHTML = (m) => `<div class="sch-mark ${m.k}">${m.k === 'bd' ? '🎂' : '🤝'} <span>${esc(m.k === 'bd' ? t('sch.bd', { name: m.st.name }) + (m.age ? ` (${m.age})` : '') : t('sch.an', { name: m.st.name, n: m.yrs }))}</span></div>`;
@@ -270,7 +272,20 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
       let g = `<div class="sch-gh"></div>${cols.map((d, i) => `<div class="sch-gh${d === today ? ' on' : ''}">${esc(DOWS()[i])}<b>${new Date(d).getDate()}</b>${marks.filter((m) => m.day === d).map((m) => `<span class="sch-gm" title="${esc(m.st.name)}">${m.k === 'bd' ? '🎂' : '🤝'}</span>`).join('')}</div>`).join('')}`;
       for (let h = h0; h < h1; h++) {
         g += `<div class="sch-gt">${h}:00</div>`;
-        for (const d of cols) { const os = occ.filter((o) => day0(o.ts) === d && new Date(o.ts).getHours() === h); g += `<div class="sch-gc" data-add="${new Date(d).setHours(h, 0, 0, 0)}">${os.map((o) => `<button type="button" class="sch-ev" style="--c:${esc(o.st.color || '#f5a524')};top:${(new Date(o.ts).getMinutes() / 60) * 100}%;height:${Math.max(40, (o.dur / 60) * 100)}%" data-occ="${esc(o.sid + '|' + o.key + '|' + o.ts)}">${esc(o.st.name)}<small>${esc(hmOf(o.ts))} · ${o.dur} min${o.moved ? ' · ' + esc(t('sch.movedTag')) : ''}${o.extra ? ' · ' + esc(t('sch.extraTag')) : ''}</small></button>`).join('')}</div>`; }
+        for (const d of cols) {
+          const os = occ.filter((o) => day0(o.ts) === d && new Date(o.ts).getHours() === h);
+          // v2.5.73: više učenika u isto vreme (grupni čas) = JEDNA kartica sa brojem i imenima (ranije su se kartice
+          // prekrivale i videlo se samo poslednje ime); časovi koji počinju u različito vreme istog sata stoje jedan pored drugog
+          const grp = new Map();
+          for (const o of os) { const k = o.ts + '|' + o.dur; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(o); }
+          const gs = [...grp.values()], n = gs.length;
+          g += `<div class="sch-gc" data-add="${new Date(d).setHours(h, 0, 0, 0)}">${gs.map((list, gi) => {
+            const o = list[0];
+            const pos = `top:${(new Date(o.ts).getMinutes() / 60) * 100}%;height:${Math.max(40, (o.dur / 60) * 100)}%${n > 1 ? `;left:calc(${(gi / n) * 100}% + 3px);right:auto;width:calc(${100 / n}% - 6px)` : ''}`;
+            if (list.length === 1) return `<button type="button" class="sch-ev" style="--c:${esc(o.st.color || '#f5a524')};${pos}" data-occ="${esc(o.sid + '|' + o.key + '|' + o.ts)}">${esc(o.st.name)}<small>${esc(hmOf(o.ts))} · ${o.dur} min${o.moved ? ' · ' + esc(t('sch.movedTag')) : ''}${o.extra ? ' · ' + esc(t('sch.extraTag')) : ''}</small></button>`;
+            return `<button type="button" class="sch-ev sch-evg" style="--c:#f5a524;${pos}" data-grp="${esc(list.map((x) => x.sid + '|' + x.key + '|' + x.ts).join(','))}" title="${esc(list.map((x) => x.st.name).join(', '))}">👥 ${esc(t('sch.grpN', { n: list.length }))}<small>${esc(hmOf(o.ts))} · ${esc(list.map((x) => x.st.name).join(', '))}</small></button>`;
+          }).join('')}</div>`;
+        }
       }
       body = `<div class="sch-grid">${g}</div><p class="muted small">${esc(t('sch.deskHint'))}</p>`;
     }
@@ -279,6 +294,16 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
   root.addEventListener('click', async (e) => {
     const w = e.target.closest('[data-w]'); if (w) { wk = w.dataset.w === '0' ? 0 : wk + Number(w.dataset.w); await draw(); return; }
     const d = e.target.closest('[data-day]'); if (d) { sel = Number(d.dataset.day); await draw(); return; }
+    const gq = e.target.closest('[data-grp]');
+    if (gq) {
+      const items = gq.dataset.grp.split(',').map((x) => x.split('|'));
+      const sts = await Promise.all(items.map(([sid]) => T.getStudent(sid)));
+      const pick = await dialog({ title: t('sch.grpT', { n: items.length }), body: t('sch.grpB'), className: 'dlg-stack', buttons: [...items.map((it, i) => ({ label: (sts[i] && sts[i].name) || '?', value: i })), { label: t('common.cancel'), value: null, kind: 'ghost' }] });
+      if (pick == null) return;
+      const [sid, key, ts] = items[pick]; const st = sts[pick]; if (!st) return;
+      const oc = occurrences(st, Number(ts) - 1, Number(ts) + 1)[0] || { ts: Number(ts), key, slot: !!st.slot, dur: 45 };
+      await occFlow(oc, st, draw); return;
+    }
     const o = e.target.closest('[data-occ]');
     if (o) { const [sid, key, ts] = o.dataset.occ.split('|'); const st = await T.getStudent(sid); if (!st) return; const oc = occurrences(st, Number(ts) - 1, Number(ts) + 1)[0] || { ts: Number(ts), key, slot: !!st.slot, dur: 45 }; await occFlow(oc, st, draw); return; }
     if (e.target.closest('#schAdd') || e.target.closest('[data-add]')) {
