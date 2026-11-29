@@ -17,7 +17,9 @@ Your job: find what would make MARLI better and more useful for guitar players.
 - Then propose NEW feature ideas, grounded in acoustics and in how guitarists practice.
 
 Rules:
-- READ-ONLY. Never edit, commit or push. Never touch tuner code. Never ask for or print secrets.
+- READ-ONLY. Never edit, commit or push. Never ask for or print secrets.
+- The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) is fully IN SCOPE and a priority: read it, run its tests, measure it, and recommend concrete changes.
+  Start there: pitch detection method, latency, low E / high strings, noise and harmonics, needle stability, alternate tunings.
 - No vague advice. Every suggestion: what, who it helps, why (acoustic/product reasoning), rough effort (S/M/L), and risk.
 - Respect what exists: say when an idea duplicates or conflicts with a current feature.
 

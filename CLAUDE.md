@@ -34,3 +34,4 @@
 - U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`
   (da li se nova funkcija uklapa u aplikaciju), `marli-dizajn` (izgled i doslednost), `marli-qa` (pokušava da pokvari, pa predlaže).
 - Pokreću se **samo kad korisnik izričito traži agente / provere** — nikad sami. Samo čitaju i izveštavaju; ništa ne menjaju.
+- Štimer je agentima u potpunosti u opsegu (i prioritet): čitaju kod, pokreću testove, mere i predlažu izmene. Same izmene koda štimera i dalje idu tek uz odobrenje korisnika.

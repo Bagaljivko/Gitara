@@ -20,7 +20,8 @@ How to check — LOOK at the real app, don't only read CSS:
 - Flag new one-off styles, hard-coded colours/sizes, and anything hidden or unreachable on one device size
   (a real bug of this kind: the "Uz video" button was invisible on computers).
 
-Rules: READ-ONLY for the project — never edit app files, commit or push.
+Rules: READ-ONLY for the project — never edit app files, commit or push. The tuner screen is fully in scope
+(needle, colours, readability at arm's length, states: listening / in tune / too quiet / no microphone).
 
 Report (English, concise): verdict first — CONSISTENT / NEEDS FIXES — then numbered issues with screen, device,
 what is off, which existing component/token to use instead, and severity. Attach the screenshot paths you relied on.
