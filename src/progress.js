@@ -38,7 +38,8 @@ export async function buildSummary() {
   songs.sort((a, b) => b.n - a.n);
   const tasks = await (await import('./plan.js')).summaryTasks().catch(() => null); // v1.83: stanje zadataka od nastavnika (samo brojevi)
   const ov = await (await import('./overview.js')).myOverviewData().catch(() => null); // v2.4.22: pregled vežbanja (za nastavnika)
-  return { v: 1, ...(tasks ? { tasks } : {}), ...(ov ? { ov } : {}), start, today, days, total: days.reduce((a, b) => a + b, 0), lastWeek, streak, lastDay, rounds: games.reduce((s, g) => s + g.n, 0), games: games.slice(0, 6), songs: songs.slice(0, 4) };
+  const planSeen = Number((((await (await import('./db.js')).settings.get('myTeacher', null)) || {}).planSeen)) || 0; // v2.5.76: kada je učenik video plan
+  return { v: 1, ...(tasks ? { tasks } : {}), ...(planSeen ? { planSeen } : {}), ...(ov ? { ov } : {}), start, today, days, total: days.reduce((a, b) => a + b, 0), lastWeek, streak, lastDay, rounds: games.reduce((s, g) => s + g.n, 0), games: games.slice(0, 6), songs: songs.slice(0, 4) };
 }
 
 const hashOf = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h >>> 0); };
@@ -178,7 +179,7 @@ export function cleanSummary(d) {
   return { type: 'progress', via: 'msg', start: n(d.start), today: n(d.today), days: Array.from({ length: 7 }, (_, i) => n((d.days || [])[i], 864e5)), total: n(d.total, 7 * 864e5), lastWeek: n(d.lastWeek, 7 * 864e5), streak: n(d.streak, 3650), lastDay: n(d.lastDay), rounds: n(d.rounds, 1e5),
     games: (Array.isArray(d.games) ? d.games : []).slice(0, 6).filter((g) => g && /^[a-z]{2,12}$/.test(g.id)).map((g) => ({ id: g.id, n: n(g.n, 1e5), best: n(g.best, 100) })),
     songs: (Array.isArray(d.songs) ? d.songs : []).slice(0, 4).map((x) => ({ title: str(x && x.title, 80), n: n(x && x.n, 1e5), from: n(x && x.from, 100), to: n(x && x.to, 100) })),
-    ...(Object.keys(tasks).length ? { tasks } : {}) };
+    ...(Object.keys(tasks).length ? { tasks } : {}), ...(n(d.planSeen, 9e15) ? { planSeen: n(d.planSeen, 9e15) } : {}) };
 }
 
 // ---------------- nastavnik ----------------
