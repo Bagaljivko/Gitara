@@ -26,6 +26,19 @@ export async function run(ctx) {
   let s = await vis(); expect(s.card && /Prvi akordi/.test(s.text), 'posle dodira na obaveštenje plan se ne vidi', s);
   await p.click('[data-pt="v"]'); await p.go('#/pesme', 900); await tap();
   s = await vis(); expect(s.card, 'sa druge kartice: plan se ne vidi', s);
+  // v2.5.76: plan i tamo gde se vežba — sažeta kartica na vrhu „Vežbe“ (sledeći zadatak, „još N“, domaći u jednom redu),
+  // cela na „Progres“ (narandžasto dugme samo uz „Sledeće“, beleška uz svoj zadatak); „plan otvoren“ ide nastavniku
+  await p.evaluate(async () => { const tm = await import('./src/teach.js'); const m = await tm.getMyTeacher(); await tm.setMyTeacher({ ...m, planSeen: 0, notes: [{ id: 'n1', at: Date.now(), did: '', hw: 'Tiha noć — prva strofa napamet, polako i bez gledanja u papir.' }] }); });
+  await p.goto(ctx.base + '#/vezbe?t=v&plan=1'); await p.reload(); await p.waitForSelector('#plCardV');
+  const c = await p.evaluate(() => { const k = document.querySelector('#plCardV'); const hw = k.querySelector('.pl-hw span'); return { rows: k.querySelectorAll('.pl-tk').length, nx: !!k.querySelector('.pl-tk.pl-nx .pl-go'), more: k.querySelector('.pl-more')?.textContent || '', hwOne: hw && hw.scrollWidth > hw.clientWidth && hw.getBoundingClientRect().height < 30, top: k.getBoundingClientRect().top < document.querySelector('.pr-cards').getBoundingClientRect().top, go: k.querySelector('.pl-go').getBoundingClientRect().height, h: k.getBoundingClientRect().height }; });
+  expect(c.rows === 1 && c.nx && /još 1 zadatak/.test(c.more) && c.top, 'sažeta kartica na Vežbama', c);
+  expect(c.hwOne && c.go >= 44 && c.h < 420, 'domaći u jednom redu / dugme 44 px / visina', c);
+  await p.waitForTimeout(600);
+  const seen = await p.evaluate(async () => { const tm = await import('./src/teach.js'); const P = await import('./src/progress.js'); const m = await tm.getMyTeacher(); const sum = P.buildSummary ? await P.buildSummary() : null; return { seen: m.planSeen > 0, clean: P.cleanSummary({ planSeen: m.planSeen, days: [] }).planSeen === m.planSeen, sum: sum ? sum.planSeen === m.planSeen : null }; });
+  expect(seen.seen && seen.clean && seen.sum !== false, '„plan otvoren“ nije zabeleženo / ne stiže nastavniku', seen);
+  await p.click('[data-pt="n"]'); await p.waitForSelector('#plCard .pl-tk');
+  const f = await p.evaluate(() => { const k = document.querySelector('#plCard'); return { rows: k.querySelectorAll('.pl-tk').length, orange: k.querySelectorAll('.pl-go').length, quiet: k.querySelectorAll('.pl-tk:not(.pl-nx) .btn.small[data-go]').length, hw: !!k.querySelector('.pl-hw') }; });
+  eq([f.rows, f.orange, f.quiet, f.hw], [2, 1, 1, true], 'cela kartica na Progresu');
   expect(!p.errs.length, 'greške', p.errs);
   await p.close();
 }

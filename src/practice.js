@@ -233,6 +233,7 @@ async function renderHub(root, params = null) {
     <div id="prMyEx"></div>
     </div>
     <div class="pr-pane" data-pane="v"${hubTab === 'v' ? '' : ' hidden'}>
+    <div id="prPlanV"></div>
     <div class="pr-cards">
       ${GAMES.map((g) => {
         const rec = st.games[g.id] || {};
@@ -279,8 +280,13 @@ async function renderHub(root, params = null) {
     if (m && m.prog && m.prog.mode === 'msg') import('./planView.js').then((V) => V.drawNudge(root.querySelector('#prNudge'))).catch(() => {}); // v1.84
     if (!m || !m.planFile) return;
     const V = await import('./planView.js');
-    const draw = async () => { const b = root.querySelector('#prPlan'); if (b && b.isConnected) await V.drawHubCard(b); };
+    const draw = async () => { const b = root.querySelector('#prPlan'), c = root.querySelector('#prPlanV'); if (b && b.isConnected) await V.drawHubCard(b); if (c && c.isConnected) await V.drawHubCard(c, { compact: true }); };
+    root.querySelector('.pr-tabs')?.addEventListener('click', () => setTimeout(draw, 0)); // druga kartica: plan je tek sada na ekranu („video plan“)
     await draw();
+    if (params && params.get && params.get('plan')) { // v2.5.76: iz obaveštenja — pokaži karticu plana i kratko je istakni
+      const c = root.querySelector(hubTab === 'v' ? '#plCardV' : '#plCard');
+      if (c) { c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); c.classList.add('pl-flash'); setTimeout(() => c.classList.remove('pl-flash'), 1800); }
+    }
     const P = await import('./plan.js'); P.watchTasks();
     if (await P.refreshPlan().catch(() => false)) draw();
   }).catch(() => {});

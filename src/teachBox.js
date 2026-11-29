@@ -251,7 +251,12 @@ export function checkBox({ force = false } = {}) {
       for (const x of notes.filter((y) => y.kind === 'rp')) await N.add({ id: 'rp:' + x.key + x.at, who, c: '#f5a524', t: t('nt.rp', { t: tn, name: x.name || '' }), s: t('nt.rpSub'), href: '#/vezbe/rp?ex=' + encodeURIComponent((x.rp && x.rp.id) || '') });
       for (const { it: x, r } of les) await N.add({ id: 'les:' + x.key + ':' + x.at, who, c: '#f5a524', t: r.t, s: r.s || '', href: r.href || '#/od-nastavnika' }); // v2.4.2
       for (const x of notes.filter((y) => y.kind === 'rcv')) await N.add({ id: 'rcv:' + x.key, who, c: '#3dd68c', t: t('nt.rcv', { t: tn }), s: x.name || '', href: '#/od-nastavnika' }); // v2.4.21
-      for (const x of notes.filter((y) => y.kind === 'plan')) await N.add({ id: 'plan:' + x.at, who, c: '#f5a524', t: t('nt.plan', { t: tn }), s: t('nt.planSub'), href: '#/vezbe?t=n' });
+      for (const x of notes.filter((y) => y.kind === 'plan')) {
+        // v2.5.76: tekst kaže šta učenik zatiče (naslov plana, nedelja, broj zadataka) i vodi na Vežbe, gde je kartica plana na vrhu
+        const pl = ((await (await import('./teach.js')).getMyTeacher()) || {}).plan || null; const title = pl && pl.plan && pl.plan.title, w0 = pl && pl.plan && pl.plan.weeks && pl.plan.weeks[0];
+        const nT = (w0 ? w0.tasks.length : 0) + ((pl && pl.tasks) || []).length;
+        await N.add({ id: 'plan:' + x.at, who, c: '#f5a524', t: title ? t('nt.plan2', { t: tn, title }) : t('nt.plan', { t: tn }), s: nT ? t('nt.planSub2', { n: nT }) : t('nt.planSub'), href: '#/vezbe?t=v&plan=1' });
+      }
     }
     return n;
   })().finally(() => { checking = null; });

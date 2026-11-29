@@ -26,14 +26,16 @@ function progText(x, s) {
   if (g.t === 'm') return t('plan.st.m', { v: Math.min(s.v, g.n), n: g.n });
   return x.k === 'n' ? t('plan.st.learn') : '';
 }
-function rowHTML(x, s, { lock = false } = {}) {
+function rowHTML(x, s, { lock = false, next = false, quiet = false } = {}) {
   const sub = [x.k === 'p' || x.k === 'n' ? t('plan.kind.' + x.k) : '', progText(x, s)].filter(Boolean).join(' · ');
   const manual = x.k === 'n' && (!x.goal || x.goal.t === 'x');
+  // v2.5.76 (mišljenje o dizajnu): narandžasto dugme samo uz „Sledeće“; ostali neurađeni zadaci imaju neutralno dugme
+  const goBtn = quiet ? `<button class="btn small" data-go="${esc(x.id)}">${t('plan.practice')} ›</button>` : `<button class="pl-go" data-go="${esc(x.id)}">${t('plan.practice')} ›</button>`;
   const btn = lock ? '' : s.done ? (manual && !x.done ? `<button class="btn small pl-undo" data-undo="${esc(x.id)}">${t('plan.undo')}</button>` : '')
     : manual ? `<button class="btn small" data-mine="${esc(x.id)}">${t('plan.learned')}</button><button class="pl-go" data-go="${esc(x.id)}" aria-label="${esc(t('plan.open'))}">›</button>`
-    : `<button class="pl-go" data-go="${esc(x.id)}">${t('plan.practice')} ›</button>`;
-  return `<div class="pl-tk${s.done ? ' done' : ''}${lock ? ' lock' : ''}"><span class="pl-ck">${s.done ? CK : ''}</span>
-    <span class="pl-tb"><b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
+    : goBtn;
+  return `<div class="pl-tk${s.done ? ' done' : ''}${lock ? ' lock' : ''}${next ? ' pl-nx' : ''}"><span class="pl-ck">${s.done ? CK : ''}</span>
+    <span class="pl-tb">${next ? `<span class="pl-k pl-nxk">${t('plan.nextK')}</span>` : ''}<b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${!s.done && !lock && x.note ? `<small class="pl-tn">„${esc(x.note)}“</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
 }
 function bindRows(el, r, redraw) {
   const all = [...r.loose, ...(r.plan ? r.plan.weeks.flatMap((w) => w.tasks) : [])];
@@ -52,22 +54,29 @@ function weekTasks(r) {
   const wk = r.plan && r.cw >= 0 ? r.plan.weeks[r.cw].tasks : [];
   return [...wk, ...loose];
 }
-/** Vežbe: kartica „Od nastavnika · ove nedelje“. */
-export async function drawHubCard(el) {
+/** Škola: kartica „Od nastavnika · ove nedelje“. Progres: cela (svi zadaci nedelje, beleška uz svoj zadatak, domaći).
+ *  v2.5.76 (Mile): i na vrhu „Vežbe“, sažeta (compact) — sledeći zadatak, „još N“, domaći u jednom redu, „Ceo plan ›“. */
+export async function drawHubCard(el, { compact = false } = {}) {
   await texts();
   const r = await P.myTasks(); if (!r) { el.innerHTML = ''; return; }
   const list = weekTasks(r);
   if (!list.length && !(r.plan && r.cw < 0)) { el.innerHTML = ''; return; }
   const done = list.filter((x) => r.status.get(x.id).done).length;
-  const note = [...list].reverse().find((x) => x.note && !r.status.get(x.id).done)?.note;
+  const undone = list.filter((x) => !r.status.get(x.id).done), nx = undone[0] || null;
+  const hw = String(((r.m.notes || [])[0] || {}).hw || '').trim();
   const head = r.plan && r.cw >= 0 ? t('plan.weekOf', { n: r.cw + 1, of: r.plan.weeks.length }) : t('plan.thisWeek');
-  el.innerHTML = `<div class="pl-card" id="plCard">
+  const rows = compact ? (nx ? rowHTML(nx, r.status.get(nx.id), { next: true }) + (undone.length > 1 ? `<p class="muted small pl-more">${t('plan.more', { n: undone.length - 1 })}</p>` : '') : '')
+    : list.map((x) => rowHTML(x, r.status.get(x.id), { next: x === nx, quiet: x !== nx })).join('');
+  el.innerHTML = `<div class="pl-card${compact ? ' pl-compact' : ''}" id="${compact ? 'plCardV' : 'plCard'}">
     <div class="pl-h"><span class="pl-k">${t('plan.fromT')} · ${esc(head)}</span><small>${list.length ? t('plan.nOf', { d: done, n: list.length }) : ''}</small></div>
     <div class="pl-from">${(await import('./teach.js')).avatarHTML({ name: r.name || '?', color: '#f5a524' }, 22)}<span>${esc(r.name || t('tch.teacher'))}${r.plan ? ` · ${esc(r.plan.title)}` : ''}</span><a href="#/od-nastavnika" class="pl-all">${t('plan.all')} ›</a></div>
-    ${list.length ? list.map((x) => rowHTML(x, r.status.get(x.id))).join('') : `<p class="muted small pl-none">${t('plan.allDone')}</p>`}
-    ${note ? `<div class="pl-note">„${esc(note)}“</div>` : ''}
+    ${rows || `<p class="${r.plan && r.cw < 0 ? '' : 'muted small '}pl-none">${r.plan && r.cw < 0 ? '🎉 ' + t('plan.finishedBody') : t('plan.allDone')}</p>`}
+    ${hw ? `<div class="pl-note pl-hw"><b>${esc(t('les.hw'))}</b><span>${esc(hw)}</span></div>` : ''}
   </div>`;
-  bindRows(el.firstElementChild, r, () => drawHubCard(el));
+  bindRows(el.firstElementChild, r, () => drawHubCard(el, { compact }));
+  // „video plan“ za nastavnika: jednom po poslatom planu, kad je kartica zaista na ekranu (ide uz sažetak napretka)
+  const at = Number((r.m.plan || {}).at) || 0;
+  if (at && el.offsetParent !== null && !(Number(r.m.planSeen) >= at)) P.markPlanSeen().catch(() => {});
 }
 /** Od nastavnika: ceo plan (tekuća nedelja, sledeća, urađene) + pojedinačni zadaci. */
 export async function drawMyPlan(el) {
@@ -178,6 +187,10 @@ export async function drawTeacherPlan(el, sid, prog = null) {
   const isDone = (x) => !!P.teacherStatus(x, prog)?.done;
   const cw = P.currentWeek(plan, isDone);
   const big = matchMedia('(min-width: 1000px)').matches;
+  // v2.5.76: da li je učenik otvorio plan (stiže uz sažetak napretka; bez sažetka se ne zna — ne piše se ništa)
+  const sentAt = Number(s.planAt) || 0, seenAt = prog ? Number(prog.planSeen) || 0 : 0;
+  const dayTxt = (ms) => { const d0 = new Date().setHours(0, 0, 0, 0), n = Math.round((d0 - new Date(ms).setHours(0, 0, 0, 0)) / 864e5); const d = new Date(ms); return n <= 0 ? t('plan.d0') : n === 1 ? t('plan.d1') : `${d.getDate()}. ${d.getMonth() + 1}.`; };
+  const seenLine = (plan || tasks.length) && prog ? `<p class="muted small pl-seen">${esc(seenAt && seenAt >= sentAt - 60000 ? t('plan.seen', { d: dayTxt(seenAt) }) : t('plan.notSeen'))}</p>` : '';
   const looseOpen = tasks.filter((x) => !isDone(x) || Date.now() - x.at < 7 * 864e5);
   const item = (x, where, wi = -1) => `<div class="pl-it" draggable="${big && where === 'plan' ? 'true' : 'false'}" data-it="${esc(x.id)}" data-w="${wi}" tabindex="0">
       ${tchChip(x, prog)}<b>${ICON[x.k]} ${esc(P.taskTitle(x))}</b><small>${esc(P.goalText(x.goal))}${x.note ? ' · „' + esc(x.note) + '“' : ''}</small></div>`;
@@ -195,7 +208,7 @@ export async function drawTeacherPlan(el, sid, prog = null) {
   const linkInfo = !s.planFile ? (tasks.length || plan ? `<div class="pl-link"><span>${esc(t('plan.noLink', { name: s.name }))}</span><button class="btn small primary" id="plSendLink">${t('plan.sendLink')}</button></div>` : '')
     : !prog ? `<p class="tch-lock">${esc(t('plan.noProg', { name: s.name }))}</p>` : '';
   el.innerHTML = `<div class="tch-sec"><span>${t('plan.tasksAndPlan')}</span><button class="linkish" id="plSuggest">+ ${t('plan.suggest')}</button></div>
-    ${linkInfo}
+    ${linkInfo}${seenLine}
     ${looseOpen.length ? `<div class="pl-loose">${looseOpen.map((x) => item(x, 'loose')).join('')}</div>` : ''}
     ${plan ? `<div class="pl-ph"><b>${esc(plan.title)}</b><span class="pl-st mid">${cw < 0 ? t('plan.finished') : t('plan.weekOf', { n: cw + 1, of: plan.weeks.length })}</span><span class="pl-sp"></span><button class="btn small" id="plMenu" aria-label="${esc(t('tch.more'))}">⋯</button></div>
       <div class="pl-weeks${big ? ' big' : ''}">${weeksHTML}<button class="pl-addwk" id="plAddWeek">+ ${t('plan.addWeekBtn')}</button></div>

@@ -227,6 +227,7 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
   const setX = (e, tx) => { if (e._tx !== tx) { e._tx = tx; e.style.transform = tx; } };
 
   // ---- Jedna petlja: samo transform (i klase kad se nešto promeni) ----
+  let barN = 4, barAcc = [0];
   const gridEls = [];
   function frame() {
     if (!alive || sleeping) { raf = 0; return; }
@@ -242,7 +243,7 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
         const x = xOf(grid.t0 + b * beatMs);
         if (x < G.gutter || x > G.W) continue;
         const e = gridEls[gi] || (gridEls[gi] = take('grid'));
-        const cls = ((b % 4) + 4) % 4 === 0 ? 'tgl acc' : 'tgl';
+        const cls = barAcc.includes(((b % barN) + barN) % barN) ? 'tgl acc' : 'tgl'; // v2.5.76: takt 3/4, 6/8 (naglasak na 1 i 4)
         if (e._cls !== cls) { e._cls = cls; e.className = cls; } // klasa samo kad se promeni (inače stil svake sličice ispočetka)
         setX(e, `translate3d(${x.toFixed(1)}px,0,0)`);
         gi++;
@@ -389,6 +390,8 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
     setLyricMode(on) { el.classList.toggle('with-lyric', !!on); },
     /** Traka za ime akorda iznad vrata (samo kad runda ima akorde; Pauk i Skale ne). */
     setNameMode(on) { el.classList.toggle('with-name', !!on); },
+    /** v2.5.76: dužina takta u dobama staze i naglašene dobe (linije takta na stazi). */
+    setBar(n = 4, acc = [0]) { barN = Math.max(1, n | 0); barAcc = acc; },
     progress(frac) { progI.style.transform = `scaleX(${Math.max(0, Math.min(1, frac)).toFixed(3)})`; },
     level(lv, note) {
       const now = performance.now();
@@ -488,7 +491,10 @@ export const starsOf = (score) => (score >= 92 ? 3 : score >= 75 ? 2 : score >= 
  * demo: { play(it), early?(i) → true za jednu notu „rano“, captions: { [index]: tekst } }
  * Vraća { input(at, check), stop() }; check(it) → { ok, text? } (text = poruka za pogrešno).
  */
-export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'normal', lagMs = 180, hintOf, fingersOf, demo = null, strict = false, onEnd }) {
+export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'normal', lagMs = 180, hintOf, fingersOf, demo = null, strict = false, sig = '4/4', onEnd }) {
+  // v2.5.76: takt runde — 3/4 (3 dobe), 6/8 (doba = osmina, 6 po taktu, naglasak na 1 i 4); ostalo 4/4 kao do sada
+  const BAR = sig === '3/4' ? 3 : sig === '6/8' ? 6 : 4;
+  track.setBar(BAR, sig === '6/8' ? [0, 3] : [0]);
   let extras = 0, lastExtra = -1e9; // v2.5.75 (stilovi ritma): udarci u pauzi — pauze su ono što čini stil
   const beg = (wait ?? mode === 'beg') && !demo; // „Čekaj me“
   const beatMs = beg ? 60000 / 66 : 60000 / bpm; // Čekaj me: stalan, spor razmak između nota (bez tempa)
@@ -531,15 +537,15 @@ export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'norma
   function startMetronome(first) {
     const my = ++gen;
     met = new Metronome();
-    met.bpm = bpm; met.sig = '4/4'; met.countIn = 1;
+    met.bpm = bpm; met.sig = BAR === 4 ? '4/4' : sig; met.countIn = 1;
     let k = 0;
     met.onStep = (slot, beat, accent, info) => {
       if (beat == null || my !== gen) return;
-      api.pulse?.(beat, 4, beat === 0);
+      api.pulse?.(beat, BAR, beat === 0);
       if (info.countIn) {
-        if (info.countBeat === 0) { retime(info.at + 4 * beatMs - resumeBeat * beatMs); if (first) track.handPulse(); }
-        track.big(info.countBeat < 3 ? String(3 - info.countBeat) : t('pr.trk.go'));
-        if (info.countBeat === 3) counting = false;
+        if (info.countBeat === 0) { retime(info.at + BAR * beatMs - resumeBeat * beatMs); if (first) track.handPulse(); }
+        track.big(info.countBeat < BAR - 1 ? String(BAR - 1 - info.countBeat) : t('pr.trk.go'));
+        if (info.countBeat === BAR - 1) counting = false;
         return;
       }
       if (k === 0) track.big('');
@@ -793,7 +799,7 @@ export function trackGame(api, cfg) {
     track.relayout(); // raspored se meri jednom, na početku runde
     runner = runTrack({
       api, track, t, items: round.items, bpm: round.bpm || bpm, wait: round.wait ?? api.wait,
-      lagMs: round.lagMs ?? 180, hintOf: round.hintOf, fingersOf: round.fingersOf, strict: !!round.strict,
+      lagMs: round.lagMs ?? 180, hintOf: round.hintOf, fingersOf: round.fingersOf, strict: !!round.strict, sig: round.sig || '4/4',
       onEnd: (stats) => my === gen && ended(stats, round),
     });
   }

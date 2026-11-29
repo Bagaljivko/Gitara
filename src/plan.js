@@ -201,7 +201,7 @@ export async function refreshPlan({ force = false } = {}) {
     const nu = [...plan.tasks, ...((plan.plan?.weeks) || []).flatMap((w) => w.tasks)].filter((x) => !before.has(x.id)).length;
     await tm.setMyTeacher({ ...cur, plan });
     if (nu && cur.plan) toast(t('plan.newTasks', { n: nu, t: cur.name || t('tch.teacher') }));
-    if (nu && cur.plan) (await import('./notify.js')).add({ id: 'tasks:' + plan.at, who: ((cur.name || 'M')[0] || 'M').toUpperCase(), c: '#f5a524', t: t('nt.tasks', { n: nu, t: cur.name || t('tch.teacher') }), s: plan.name || '', href: '#/vezbe?t=n' }).catch(() => {}); // v1.95: 🔔
+    if (nu && cur.plan) (await import('./notify.js')).add({ id: 'tasks:' + plan.at, who: ((cur.name || 'M')[0] || 'M').toUpperCase(), c: '#f5a524', t: t('nt.tasks', { n: nu, t: cur.name || t('tch.teacher') }), s: plan.name || '', href: '#/vezbe?t=v&plan=1' }).catch(() => {}); // v1.95: 🔔
     try { dispatchEvent(new Event('marli-plan')); } catch {}
   }
   return changed;
@@ -249,6 +249,11 @@ export async function openTask(x) {
   location.hash = x.k === 'n' && (!x.goal || x.goal.t === 'x') ? '#/pesma/' + encodeURIComponent(s.id) : '#/vezbe/pesma/' + encodeURIComponent(s.id);
 }
 /** Učenik: ručno „Naučio/la sam“ (nova pesma bez cilja). */
+/** v2.5.76: učenik je video karticu plana (ide nastavniku uz sažetak napretka — samo vreme). */
+export async function markPlanSeen() {
+  const tm = await TM(); const m = await tm.getMyTeacher(); if (!m || !m.plan) return;
+  await tm.setMyTeacher({ ...m, planSeen: Date.now() });
+}
 export async function markMine(id, on = true) {
   const tm = await TM(); const m = await tm.getMyTeacher(); if (!m) return;
   const map = { ...(m.planDone || {}) }; if (on) map[id] = Date.now(); else delete map[id];
@@ -268,7 +273,7 @@ export async function saveStudentPlan(sid, { tasks, plan }) {
   const tm = await TM();
   const old = Date.now() - 30 * 864e5;
   const keep = (tasks || []).filter((x) => !(x.done && x.done < Date.now() - 14 * 864e5) && x.at > old);
-  const s = await tm.updateStudent(sid, { tasks: keep, plan: plan || null });
+  const s = await tm.updateStudent(sid, { tasks: keep, plan: plan || null, planAt: Date.now() }); // planAt: kada je plan poslednji put menjan (za „video plan“)
   if (s && s.planFile) { clearTimeout(timers.get(sid)); timers.set(sid, setTimeout(() => publishPlan(sid).catch(() => {}), 1500)); }
   return s;
 }

@@ -3729,3 +3729,17 @@ body.class-mode { padding-left: 0; padding-bottom: env(safe-area-inset-bottom); 
 @media (max-width: 999px) { .st-guest .st-artist { display: none; } }
 .cls-open .linkish { display: inline-block; padding: 13px 16px; }
 @media (min-width: 1000px) { .cls-mine { max-width: 560px; } .cls-view .add-card { margin-top: 12vh; } }
+
+/* v2.5.76: plan od nastavnika — „Sledeće“ (isti ton kao kartica „Danas“), beleška uz zadatak, domaći, sažeta kartica na Vežbama */
+.pl-tk.pl-nx { border: 1px solid rgba(245, 158, 11, .32); background: linear-gradient(135deg, rgba(245, 158, 11, .10), transparent); border-radius: var(--radius); padding: 10px 12px; margin: 4px -12px; }
+.pl-tk.pl-nx + .pl-tk { border-top: 0; }
+.pl-nxk { display: block; margin-bottom: 2px; }
+.pl-tn { display: block; margin-top: 3px; color: var(--muted); }
+.pl-hw b { display: block; font-size: .78rem; color: var(--muted); }
+.pl-compact .pl-hw span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-more { margin: 6px 0 0; }
+.pl-seen { margin: 4px 0 8px; }
+.pl-flash { animation: plFlash 1.6s ease-out 1; }
+@keyframes plFlash { 0%, 60% { box-shadow: 0 0 0 3px rgba(245, 165, 36, .55); } 100% { box-shadow: 0 0 0 3px rgba(245, 165, 36, 0); } }
+@media (prefers-reduced-motion: reduce) { .pl-flash { animation: none; outline: 2px solid var(--accent); } }
+@media (max-width: 999px) { .pl-go { min-height: 44px; } }
