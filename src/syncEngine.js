@@ -58,6 +58,17 @@ const MERGE = {
 };
 const unionList = (a, b, max) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].filter((x) => typeof x === 'string'))].slice(-max);
 const mergeFor = (key) => MERGE[key] || null;
+/** v2.5.72: spiskovi zapisa sa id (učenici…) — kad su dva uređaja menjala isti spisak a nijedan nije video izmenu drugog,
+ *  spiskovi se SPAJAJU po id (isti id: uzima se iz novijeg spiska) umesto da noviji spisak zameni ceo drugi (uređaj koji
+ *  dve nedelje nije sinhronizovao je jednom sitnom izmenom mogao da izbriše 19 učenika). Ne važi kad je druga strana
+ *  tačno verzija od koje je izmena napravljena (obično brisanje ostaje brisanje). */
+const ID_LISTS = new Set(['students', 'requests', 'myRequests', 'myEx', 'freeplayRecs']);
+const isIdList = (v) => Array.isArray(v) && v.every((x) => x && typeof x === 'object' && x.id != null);
+export function uniteById(older, newer) {
+  if (!isIdList(older) || !isIdList(newer)) return newer;
+  const ids = new Set(newer.map((x) => x.id));
+  return [...newer, ...older.filter((x) => !ids.has(x.id))];
+}
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let wLast = 0;
@@ -118,6 +129,12 @@ export function createEngine(local, remote, { node, ask = async () => true, onSt
         await local.write(key, merged, { hlc: clock.tick(), dirty: true, deleted: false, fileId: fileId || m.fileId });
         return true;
       }
+      if (ID_LISTS.has(key) && remoteData && !m.deleted && m.base !== p.h && p.h < m.hlc) {
+        // moj spisak je noviji, ali nije nastao od ove verzije sa drugog uređaja: zadrži i njene zapise kojih ovde nema
+        const mine = await local.read(key);
+        const merged = uniteById(remoteData, mine);
+        if (!same(merged, mine)) { await local.write(key, merged, { hlc: clock.tick(), dirty: true, deleted: false, fileId: fileId || m.fileId }); return true; }
+      }
       if (p.h > m.hlc) { // druga strana je novija: moja izmena ostaje kao „Prethodna verzija“
         const mine = m.deleted ? null : await local.read(key);
         if (mine && !same(mine, remoteData)) await local.saveVersion(key, mine, 'conflict', m.hlc);
@@ -132,6 +149,11 @@ export function createEngine(local, remote, { node, ask = async () => true, onSt
       // već imam noviju; ako je ta stara izmena nastala istovremeno sa mojom (nije videla moju), čuva se kao „Prethodna verzija“
       if (p.h < m.hlc && concurrent(m, p) && remoteData && !mergeFor(key) && !same(remoteData, await local.read(key))) await local.saveVersion(key, remoteData, 'conflict', p.h);
       return false;
+    }
+    if (ID_LISTS.has(key) && m && !m.deleted && remoteData && concurrent(m, p)) {
+      // moj poslati spisak zamenjuje noviji spisak koji moj nije video: ono što imam samo ja ostaje (i šalje se dalje)
+      const merged = uniteById(await local.read(key), remoteData);
+      if (!same(merged, remoteData)) { await local.write(key, merged, { hlc: clock.tick(), dirty: true, deleted: false, fileId: fileId || m.fileId, ...drop(m) }); return true; }
     }
     if (m && !m.deleted && concurrent(m, p) && !mergeFor(key)) {
       // moja poslata izmena je zamenjena izmenom koja je nije videla: moja ostaje kao „Prethodna verzija“
@@ -214,17 +236,28 @@ export function createEngine(local, remote, { node, ask = async () => true, onSt
     // svaki se preuzima samo kad je noviji od već viđenog (i nikad svoj)
     const mine = new Set([await local.state('snapFile'), ...((await local.state('snapFiles')) || [])].filter(Boolean)); // v2.5.66: snapshot u delovima
     const seen = (await local.state('snapsSeen')) || {};
-    const snaps = files.filter((f) => f.props && f.props.k === SNAPSHOT && !f.removed && !mine.has(f.fileId) && (f.props.h || '') > (seen[f.fileId] || ''))
+    // v2.5.72: deo snapshot-a koji nije mogao da se preuzme (ograničenje, mreža, oštećen) se PAMTI i traži ponovo u svakom
+    // sledećem krugu — ranije je bio preskočen zauvek (lista izmena ga više ne pominje), pa stavke koje postoje samo u njemu
+    // (npr. slike učenika posle prelaska) nikad nisu stigle na ovaj uređaj.
+    const pend = { ...((await local.state('snapPending')) || {}) };
+    const had = Object.keys(pend).length;
+    const listed = new Set(files.map((f) => f.fileId));
+    for (const f of files) if (f.removed && pend[f.fileId]) delete pend[f.fileId]; // obrisan na Drive-u — nema šta da se čeka
+    const again = Object.entries(pend).filter(([id]) => !listed.has(id) && !mine.has(id)).map(([id, h]) => ({ fileId: id, props: { k: SNAPSHOT, h, s: String(SCHEMA) } }));
+    const snaps = [...files, ...again].filter((f) => f.props && f.props.k === SNAPSHOT && !f.removed && !mine.has(f.fileId) && (f.props.h || '') > (seen[f.fileId] || ''))
       .sort((a, b) => ((a.props.h || '') > (b.props.h || '') ? 1 : -1));
     const fromSnap = [];
     for (const f of snaps) {
       if ((Number(f.props.s) || 0) > SCHEMA) { newer = true; continue; }
-      const snap = await fetchPayload(f).catch(() => null);
-      if (!snap || !snap.v || !snap.v.items) continue; // oštećen: pokušaće se ponovo (nije označen kao viđen)
+      let gone = false;
+      const snap = await fetchPayload(f).catch((e) => { gone = !!e && e.code === 'NOTFOUND'; return null; });
+      if (!snap || !snap.v || !snap.v.items) { if (gone) delete pend[f.fileId]; else pend[f.fileId] = f.props.h || ''; continue; } // sledeći krug ponovo
       for (const p of Object.values(snap.v.items)) if (await apply(p, null)) fromSnap.push(p.k);
       seen[f.fileId] = f.props.h;
+      delete pend[f.fileId];
     }
     if (snaps.length) await local.setState('snapsSeen', seen);
+    if (had || Object.keys(pend).length) await local.setState('snapPending', pend);
     const res = await fetchApplyNext(files);
     if (fromSnap.length) onApplied([...new Set(fromSnap)]);
     return [...new Set([...fromSnap, ...res])];
@@ -346,12 +379,13 @@ export function createEngine(local, remote, { node, ask = async () => true, onSt
   async function verify() {
     const files = await remote.list();
     const have = new Map();
+    let unreadable = 0;
     const bump = (k, h) => { if (k && (!have.has(k) || h > have.get(k))) have.set(k, h); };
     for (const f of files) {
       if (!f.props || f.removed) continue;
       if (f.props.k === SNAPSHOT) {
         const snap = await fetchPayload(f).catch(() => null);
-        if (!snap || !snap.v || !snap.v.items) continue;
+        if (!snap || !snap.v || !snap.v.items) { unreadable++; continue; } // v2.5.72: nečitljiv deo ≠ „stavke nedostaju“
         for (const it of Object.values(snap.v.items)) bump(it.k, it.h || '');
       } else bump(f.props.k, f.props.h || '');
     }
@@ -362,6 +396,7 @@ export function createEngine(local, remote, { node, ask = async () => true, onSt
       total++;
       if (!(have.get(k) >= m.hlc)) missing.push(k);
     }
+    if (unreadable) return { total, ok: 0, missing: [], error: 'unreadable', unreadable }; // ne zna se šta fali — ništa se ne šalje ponovo
     return { total, ok: total - missing.length, missing };
   }
 

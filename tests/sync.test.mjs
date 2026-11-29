@@ -351,3 +351,22 @@ test('v2.5.71: an item this device has but Drive lacks (never uploaded) is found
   await B.sync(); assert.equal(B.data.get('sph:u1').u, 'data:image/jpeg;base64,AAAA');
   assert.deepEqual((await A.engine.verify()).missing, []);
 });
+
+test('v2.5.72: student list — a normal delete stays deleted; two devices adding students at once keep both', async () => {
+  const drive = memDrive();
+  let t = 1000; const now = () => t;
+  const A = dev('A', drive, { now }), B = dev('B', drive, { now });
+  A.edit('students', [{ id: 'u1', name: 'Ana' }, { id: 'u2', name: 'Marko' }]); await A.sync(); await B.sync();
+  // obično brisanje (B nije ništa menjao): ostaje obrisano svuda
+  t = 2000; A.edit('students', [{ id: 'u1', name: 'Ana' }]);
+  await A.sync(); await B.sync(); await A.sync();
+  assert.deepEqual(A.data.get('students').map((x) => x.id), ['u1']);
+  assert.deepEqual(B.data.get('students').map((x) => x.id), ['u1']);
+  // oba dodaju po učenika a da nisu videli izmenu drugog: oba ostaju
+  t = 3000; A.edit('students', [{ id: 'u1', name: 'Ana' }, { id: 'u3', name: 'Iva' }]);
+  t = 4000; B.edit('students', [{ id: 'u1', name: 'Ana', note: 'B' }, { id: 'u4', name: 'Luka' }]);
+  await A.sync(); await B.sync(); await A.sync(); await B.sync(); await A.sync();
+  for (const d of [A, B]) assert.deepEqual(d.data.get('students').map((x) => x.id).sort(), ['u1', 'u3', 'u4']);
+  assert.equal(A.data.get('students').find((x) => x.id === 'u1').note, 'B'); // isti id: noviji zapis
+  assert.equal(A.pending() + B.pending(), 0);
+});
