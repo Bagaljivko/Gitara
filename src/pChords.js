@@ -74,7 +74,7 @@ export async function createGame(api) {
   function drawOpts() {
     const h = CS.hardest(seq);
     const allLen = seq.every((x) => x.b === seq[0].b) ? seq[0].b : 0;
-    api.opts.innerHTML = `${fromSong0 ? `<a class="cs-fromsong" href="#/vezbe/pesma/${encodeURIComponent(fromSong0.id)}">♪ ${esc(t('cs.fromSongT', { title: fromSong0.title }))}</a>` : ''}<div class="pr-optlabel cs-head"><span>${t('cs.order')}</span><span class="muted small">${t('cs.tapToEdit')}</span></div>
+    api.opts.innerHTML = `<div class="pr-optlabel cs-head"><span>${t('cs.order')}</span><span class="muted small">${t('cs.tapToEdit')}</span></div>
       <div class="cs-seq">${seq.map((x, i) => `<button type="button" class="cs-cb dl-it${h && x.c === h.b && seq[(i - 1 + seq.length) % seq.length].c === h.a ? ' hard' : ''}" data-i="${i}">${gripHTML(esc(t('dl.drag')))}<b>${esc(dn(x.c))}</b><small>${esc(CS.lenLabel(x.b))}</small></button>`).join('')}${seq.length < CS.MAX_SEQ ? `<button type="button" class="cs-cb add" data-add="1">+ ${t('cs.chord')}</button>` : ''}</div>
       ${seq.length <= 4 ? `<div class="pc-pair cs-dg">${[...new Set(seq.map((x) => x.c))].slice(0, 4).map((c) => `<div class="pc-ch target"><div class="chord-big">${chordSVG(c, { colorFingers: true })}</div></div>`).join('')}</div>` : ''}
       <div class="pr-optlabel">${t('cs.ready')}</div>

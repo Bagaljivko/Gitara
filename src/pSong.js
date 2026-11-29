@@ -94,6 +94,10 @@ export async function createGame(api) {
     else if (id === 'deo') { const nx = parts.find((p) => ((stats()[String(p.i)] || {}).best || 0) < SP.DONE_AT) || parts[0]; listening?.stop(); listening = null; listenId = null; choose(nx); api.restart(); }
     else if (id === 'all') { listening?.stop(); listening = null; listenId = null; choose(whole); api.restart(); }
   };
+  { // v2.5.77: put pesme otvoren sa ?go=<korak> (posle rezultata „Sledeći korak“) — adresa se prvo očisti, pa korak
+    const go = api.params && api.params.get && api.params.get('go');
+    if (go && pathSt && pathSt.steps.some((x) => x.id === go)) { try { history.replaceState(history.state, '', '#/vezbe/pesma/' + enc(songId)); } catch {} if (!['deo', 'all', 'tut'].includes(go)) setTimeout(() => openStep(go), 0); }
+  }
   let ui = null;
   ui = songPracticeUI({
     api,

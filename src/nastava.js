@@ -53,7 +53,7 @@ async function drawStudent(box) {
   const fresh = [];
   for (const id of (m.boxNew || []).slice(-6).reverse()) { const s = await songs.get(id).catch(() => null); if (s && !s.deleted) fresh.push(s); }
   box.innerHTML = `<div class="nas-card"><div class="nas-top">${T.avatarHTML({ name: tn, color: '#f5a524' }, 42)}<span><b>${esc(tn)}</b><small>${esc(t('tch.yourTeacher'))}${m.boxAt ? ' · ' + esc(t('nas.last', { d: ago(m.boxAt) })) : ''}</small></span><a href="#/od-nastavnika" class="nas-all">${esc(t('nas.all'))} ›</a></div>
-    ${fresh.length ? `<div class="nas-lbl">${esc(t('nas.newFrom', { t: tn, n: fresh.length }))}</div>${fresh.map((s) => `<a class="nas-row" href="#/pesma/${encodeURIComponent(s.id)}"><span class="nas-ic">♪</span><span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span><em>${esc(t('nas.new'))}</em></a>`).join('')}`
+    ${fresh.length ? `<div class="nas-lbl">${esc(t('nas.newFrom', { t: tn, n: fresh.length }))}</div>${fresh.map((s) => `<a class="nas-row" href="#/pesma/${encodeURIComponent(s.id)}?od=n"><span class="nas-ic">♪</span><span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></span><em>${esc(t('nas.new'))}</em></a>`).join('')}`
       : `<p class="nas-none">${esc(t('nas.nothingNew', { t: tn }))}</p>`}
     <div id="nasLes"></div>
     <div class="nas-btns"><button type="button" class="btn" data-nas="ask">❓ ${esc(t('nas.ask'))}</button><button type="button" class="btn" data-nas="rec">🎙 ${esc(t('nas.sendRec'))}</button></div></div>`;

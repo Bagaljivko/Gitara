@@ -313,12 +313,23 @@ async function renderHub(root, params = null) {
  * { start(bpm), stop(), bpm: { start, min, max, step } , onTempo?(bpm) }.
  */
 async function renderGame(root, game, args, params) {
+  // v2.5.77 (navigacija): vežba koja pripada pesmi (put pesme ili korak sa ?song=) — „‹“ nosi ime pesme i vraća korak unazad
+  // (korak → put pesme → pesma), a pesma se vidi na svakom koraku; ostale igre: „‹ Škola“ kao do sada
+  const songId = game.id === 'pesma' ? (args && args[0]) || '' : (params && params.get && params.get('song')) || '';
+  let songCtx = null;
+  if (songId) { try { const s = await (await import('./db.js')).songs.get(songId); if (s && !s.deleted) songCtx = { id: s.id, title: s.title || t('common.untitled') }; } catch {} }
+  const isStep = !!songCtx && (game.id !== 'pesma' || (params && params.get && params.get('m') === 'sing'));
+  const hubHref = songCtx ? '#/vezbe/pesma/' + encodeURIComponent(songCtx.id) : '';
+  const backHTML = songCtx
+    ? `<a href="${isStep ? hubHref : '#/pesma/' + encodeURIComponent(songCtx.id)}" class="back pr-songback">‹ ${esc(songCtx.title)}</a>`
+    : `<a href="#/vezbe" class="back">‹ ${document.body.classList.contains('nastava-on') ? t('nav.teaching') : t('pr.title')}</a>`;
   root.innerHTML = `
   <section class="view practice-view pr-game" data-game="${game.id}" style="--gc:${game.color}">
     <header class="topbar">
-      <a href="#/vezbe" class="back">‹ ${document.body.classList.contains('nastava-on') ? t('nav.teaching') : t('pr.title')}</a>
+      ${backHTML}
       <span class="pr-gtitle">${ico(game)}<b>${t('pr.g.' + game.id)}</b></span>
     </header>
+    ${isStep ? `<div class="set-grp pr-songctx"><a class="tch-row" href="${hubHref}"><span class="sr-ic" aria-hidden="true">🎓</span><span><b>${esc(songCtx.title)}</b><small>${t('nav.learnOf')}</small></span><span class="chev" aria-hidden="true">›</span></a></div>` : ''}
     <div class="pr-explain" id="prExplain" hidden></div>
     <div class="pr-pulse" id="prPulse" aria-hidden="true"></div>
     <div class="pr-meter" id="prMeter" aria-hidden="true"><span class="pr-lvl"><i></i></span><span class="pr-heard" id="prHeard">${t('pr.meter.idle')}</span></div>
@@ -428,6 +439,7 @@ async function renderGame(root, game, args, params) {
 
   const api = {
     gameId: game.id,
+    songCtx, // { id, title } kad vežba pripada pesmi
     stage: $('prStage'),
     opts: $('prOpts'),
     head: $('prHead'),

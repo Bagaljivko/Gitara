@@ -138,7 +138,9 @@ async function routeInner() {
   const hash = shared ? '#/primljena' : location.hash || '#/tuner';
   const [, page, arg] = hash.match(/^#\/([^/?]*)\/?(.*)$/) || [, 'tuner', ''];
   const tab = { tuner: 'tuner', akordi: 'akordi', pesme: 'pesme', pesma: 'pesme', uredi: 'pesme', setlista: 'pesme', kurs: 'pesme', nastup: 'pesme', primljena: 'pesme', podesavanja: 'podesavanja', provera: 'podesavanja', vezbe: 'vezbe', ucenici: 'podesavanja', ucenik: 'podesavanja', raspored: 'podesavanja', 'od-nastavnika': 'pesme', vezbanje: 'vezbanje' }[page] || 'tuner'; // v2.4.22: „vezbanje“ = obična stranica (traka: Vežbe/Nastava)
-  const tabT = page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
+  // v2.5.77 (navigacija): učenje pesme (#/vezbe/pesma/<id> i koraci sa ?song=) pripada pesmi — kartica „Pesme“ ostaje istaknuta
+  const songPr = page === 'vezbe' && (/^pesma\//.test(arg || '') || /[?&]song=/.test(arg || ''));
+  const tabT = songPr ? 'pesme' : page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
     : (page === 'ucenici' || page === 'ucenik' || page === 'raspored') && document.body.classList.contains('teach-nav') && DESK_NAV.matches ? 'ucenici' : tab; // v1.81
   if (!shared && tab !== 'vezbanje') { try { localStorage.setItem('marli-last-tab', '#/' + tab); } catch {} } // v2.0: sledeći put otvori ovde
   refreshTeachNav();
@@ -213,7 +215,7 @@ async function routeInner() {
       tp.querySelector('.pane-song').replaceWith(right);
       right.className = 'pane-song';
       D.setSongPane(right);
-      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params));
+      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params), params);
       return;
     }
     if (twoPane) {
@@ -233,7 +235,7 @@ async function routeInner() {
       const right = document.createElement('div');
       tp.querySelector('.pane-song').replaceWith(right);
       right.className = 'pane-song';
-      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params));
+      if (page === 'pesma') await renderSong(right, dec, await setlistNav(params), params);
       else right.innerHTML = `<div class="pane-empty muted">${t('lib.selectSong')}</div>`;
       return;
     }
@@ -242,7 +244,7 @@ async function routeInner() {
     el.className = 'page';
     app.appendChild(el);
     if (page === 'pesme') await renderLibrary(el, params);
-    else if (page === 'pesma') await renderSong(el, dec, await setlistNav(params));
+    else if (page === 'pesma') await renderSong(el, dec, await setlistNav(params), params);
     else if (page === 'setlista') await renderSetlist(el, dec);
     else if (page === 'kurs') await (await import('./coursesView.js')).renderCourse(el, dec); // v2.4.37
     else if (page === 'nastup') await renderStage(el, dec, params);

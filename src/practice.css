@@ -691,3 +691,7 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .ts.bass path { stroke: var(--accent); stroke-width: 6; }
 .ts.bass svg { clip-path: inset(45% -20% -20% -20%); } /* kraća strelica (samo debele žice), vrh strelice ostaje ceo */
 .rt-card .pstep b { display: block; height: 1.9rem; line-height: 1.9rem; } /* ×, strelice i B iste visine — brojanje ispod u jednoj liniji */
+
+/* v2.5.77 (navigacija): vežba iz pesme — „‹ ime pesme“ (dugačak naslov se skraćuje) i red sa pesmom na svakom koraku */
+.pr-songback { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-songctx { margin: 0 0 12px; }
