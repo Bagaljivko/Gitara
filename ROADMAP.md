@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.73 · in testing: 2.5.74
+Last updated: 2026-11-29 · current release: 2.5.74
 
 ---
 
@@ -16,7 +16,7 @@ Last updated: 2026-11-29 · current release: 2.5.73 · in testing: 2.5.74
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **2.5.74 — Class link ("Link za čas")** | building (in testing) | M | owner; teacher, product-fit, sync, design, QA agents | One permanent link per class from the schedule (group or single lesson); visitor plays without sign-in in a temporary view; "Your class" remembered on the device only; link added to calendar events. Also fixes set-list links deleted by another device's cleanup. |
+| **Student's plan from the teacher: visible where they practise** | mockup next | M | Mile (screen recording), teacher + QA agents | Plan block at the top of Vežbe with the next task highlighted and one button; teacher's note per task and lesson homework in the same block; notification text that names what the student lands on; "saw the plan" line for the teacher. The dead-end notification itself was fixed in 2.5.74. |
 
 ## Next (agreed direction, not started)
 
@@ -71,6 +71,8 @@ Last updated: 2026-11-29 · current release: 2.5.73 · in testing: 2.5.74
 
 ## Known limits
 
+- Class link: lessons on the same weekday and time share one link (a class = day + time). If two devices create a link for the same class in the same few seconds, the losing device removes its own file on its next background check.
+- Class link: a visitor needs internet to open it (songs are not kept offline unless saved to their library).
 - An item deleted more than 90 days ago can come back if a device slept through the whole period. Rare; documented in `tests/staleDevice.test.mjs`.
 - If the first device to move to the new Google connection has no working old access, student mailboxes move later (another device takes over after 30 minutes).
 - The Diagnostics report is partly Serbian for English users (it is a support report).
@@ -88,6 +90,7 @@ Last updated: 2026-11-29 · current release: 2.5.73 · in testing: 2.5.74
 
 | Version | What |
 |---|---|
+| 2.5.74 | Class link ("Link za čas"): one permanent link per class from the schedule, visitor plays without sign-in, "Your class" on the device; shared links no longer deleted by another device; teacher notifications (plan, tasks, exercise, goal) open School → Progress |
 | 2.5.73 | Group lesson in the schedule: one card on computers, one time with students under it on phones; counted as one lesson |
 | 2.5.72 | Safer sync (failed downloads retried, student list merged, repair fixes), hidden buttons on computers, game Start on phones, plurals and wording |
 | 2.5.71 | "Uz video" visible on computers; devices send what is missing after the move |
