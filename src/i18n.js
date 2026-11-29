@@ -989,6 +989,8 @@ const sr = {
   'cls.pickT': "Koje pesme se sviraju na ovom času?",
   'cls.noLists': "Još nemaš nijednu listu pesama. Napravi je u Pesme → Liste, pa je dodaj ovde.",
   'cls.empty': "Ova lista nema pesama",
+  'cls.listGone': "Lista je obrisana — izaberi drugu",
+  'cls.tooBig': "Lista ima više od 300 pesama — link za čas prima najviše 300",
   'cls.saved': "Lista je promenjena — link je isti",
   'cls.lostT': "Link više ne postoji",
   'cls.lostB': "Fajl ovog linka je obrisan sa Google Drive-a ili je na drugom uređaju već napravljen nov link. Ako napraviš nov, stari više ne radi.",

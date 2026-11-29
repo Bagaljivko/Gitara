@@ -45,7 +45,9 @@ export async function run(ctx) {
   expect(f && f.name === 'MARLI čas.json' && sim.publicRead(link.fileId), 'fajl linka: neutralno ime, javan', f && { name: f.name });
   expect(!(f.appProperties || {}).gitaraShare, 'fajl linka nosi oznaku koju čišćenje briše');
   await d.click('.cls-dlg [data-c="qr"]'); await d.waitForSelector('.qr-inv .qr-box svg'); await shot(d, 'desk-3-qr');
-  await d.click('.qr-inv [data-q="done"]'); await d.keyboard.press('Escape'); await d.waitForTimeout(300);
+  await d.keyboard.press('Escape'); await d.waitForTimeout(200);
+  eq([await d.locator('.qr-inv').count(), await d.locator('.cls-dlg').count()], [0, 1], 'Esc zatvara samo QR');
+  await d.keyboard.press('Escape'); await d.waitForTimeout(300);
   // red sada pokazuje listu; jedan učenik ima isto dugme
   await d.click('.sch-evg'); await d.waitForSelector('.modal-backdrop [data-cls]');
   expect(/Božićni koncert · 3/.test(await d.textContent('.modal-backdrop [data-cls]')), 'red ne pokazuje listu');
@@ -116,6 +118,18 @@ export async function run(ctx) {
   }, nw);
   eq([lost.bg, !!lost.at.lost, lost.same], [0, true, true], 'obrisan fajl');
   eq(sim.listFiles({ owner: EMAIL, project: 'NEW' }).filter((x) => x.name === 'MARLI čas.json').length, 0, 'tiho napravljen nov fajl');
+  // zapis ovog uređaja je izgubio (drugi uređaj je u isto vreme napravio link za isti čas) → ovaj uređaj briše SVOJ fajl
+  const lo = await d.evaluate(async () => {
+    const C = await import('./src/classLink.js'); const { settings } = await import('./src/db.js'); const l = (await C.getLinks())[0];
+    const r = await C.renew(l.id); const mine = r.link.fileId;
+    await settings.set('classLinks', (await settings.get('classLinks', [])).map((x) => ({ ...x, fileId: 'fajlDrugogUredjaja01', old: [] })));
+    await C.refreshAll();
+    const col = await import('./src/collections.js'); const gone = await C.buildContent('nema-te-liste');
+    await settings.set('classLinks', (await settings.get('classLinks', [])).map((x) => ({ ...x, fileId: mine })));
+    return { mine, gone: gone.err };
+  });
+  expect(!sim.file(lo.mine), 'fajl čiji je zapis izgubio ostao je javan'); eq(lo.gone, 'nolist', 'obrisana lista');
+  await d.evaluate(async () => { const C = await import('./src/classLink.js'); const l = (await C.getLinks())[0]; await C.renew(l.id); });
   // zapis je stavka sinhronizacije i ide u rezervnu kopiju
   const sy = await d.evaluate(async () => { const db = await import('./src/db.js'); const B = await import('./src/backups.js'); return { key: db.SYNC_SETTING_OF('cls:c0-1200'), bk: Array.isArray((await B.buildFull()).settings.classLinks) }; });
   eq(sy, { key: 'classLinks', bk: true }, 'sinhronizacija / kopija');

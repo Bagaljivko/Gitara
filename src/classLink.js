@@ -50,9 +50,10 @@ async function settled(ms = 8000) {
 /** Sadržaj linka: pesme set liste (isti zapis kao deljenje) + ime nastavnika. null = liste nema ili je prazna. */
 export async function buildContent(slId) {
   const sl = ((await settings.get('setlists', [])) || []).find((x) => x && x.id === slId);
-  if (!sl) return null;
+  if (!sl) return { err: 'nolist' };
   const songs = (await Promise.all((sl.songIds || []).map((id) => db.get(id).catch(() => null)))).filter(Boolean);
-  if (!songs.length) return null;
+  if (!songs.length) return { err: 'empty' };
+  if (songs.length > 300) return { err: 'big' }; // deljeni fajl prima najviše 300 pesama
   const { buildShareFile, makePackage } = await import('./shareCode.js');
   const f = await buildShareFile({ kind: 'set', name: sl.name, songs });
   const by = String((((await settings.get('teacher', null)) || {}).name) || (await settings.get('shareName', '')) || '').trim().slice(0, 40);
@@ -77,10 +78,16 @@ async function purge(old) {
   for (const f of old || []) { try { await S.deleteData(f); } catch { left.push(f); } }
   return left;
 }
+// Fajlovi koje je OVAJ uređaj napravio (samo ovde, localStorage): ako dva uređaja u isto vreme naprave link za isti čas,
+// jedan zapis pobedi — uređaj čiji je zapis izgubio briše svoj fajl (ne ostaje javan bez zapisa).
+const MADE = 'marli-class-made';
+const made = () => { try { return JSON.parse(localStorage.getItem(MADE) || '{}') || {}; } catch { return {}; } };
+const noteMade = (id, fileId) => { try { const m = made(); if (fileId) m[id] = fileId; else delete m[id]; localStorage.setItem(MADE, JSON.stringify(m)); } catch {} };
 async function create(id, slId, c, interactive, old = []) {
   const S = await import('./shareService.js');
   const fileId = await S.putData('', c.text, { interactive, name: FILE_NAME });
   if (!fileId) return { error: 'noauth' };
+  noteMade(id, fileId);
   const link = await save({ id, fileId, slId, hash: c.hash, name: c.name, n: c.n, at: Date.now(), old });
   const left = await purge(old);
   return { link: left.length === old.length ? link : await save({ ...link, old: left }) };
@@ -89,12 +96,12 @@ async function create(id, slId, c, interactive, old = []) {
 /** Dodaj / promeni listu časa (dodir nastavnika). { link } | { lost: true } (fajla više nema — pitaj za nov link) | { error }. */
 export async function attach(id, slId, { interactive = true } = {}) {
   let c = await buildContent(slId);
-  if (!c) return { error: 'empty' };
+  if (c.err) return { error: c.err };
   let cur = await getRec(id);
   if (!cur || !cur.fileId) {
     // možda je link za ovaj čas upravo napravljen na drugom uređaju — prvo sinhronizacija, pa tek onda nov fajl
     await settled(6000);
-    cur = await getRec(id); c = (await buildContent(slId)) || c;
+    cur = await getRec(id); { const c2 = await buildContent(slId); if (!c2.err) c = c2; }
     if (!cur || !cur.fileId) return create(id, slId, c, interactive, (cur && cur.old) || []);
   }
   let r = await upload(cur.fileId, c.text, interactive);
@@ -111,7 +118,7 @@ export async function attach(id, slId, { interactive = true } = {}) {
 export async function renew(id, slId = '') {
   const cur = await getRec(id);
   const c = await buildContent(slId || (cur && cur.slId));
-  if (!c) return { error: 'empty' };
+  if (c.err) return { error: c.err };
   const old = [...((cur && cur.old) || []), ...(cur && cur.fileId ? [cur.fileId] : [])];
   return create(id, slId || cur.slId, c, true, old);
 }
@@ -128,18 +135,19 @@ export async function detach(id) {
  *  Nikad ne pravi nov fajl. Bez linkova: samo čitanje podešavanja (nijedan zahtev). */
 export async function refreshAll() {
   const recs = await allRecs();
-  if (!recs.length || navigator.onLine === false) return 0;
+  if ((!recs.length && !Object.keys(made()).length) || navigator.onLine === false) return 0;
   const G = await import('./driveGate.js'); if (G.cooling()) return 0;
   const diff = [];
-  for (const l of recs) { if (!l.fileId || !l.slId) continue; const c = await buildContent(l.slId); if (c && c.hash !== l.hash) diff.push(l.id); }
+  for (const l of recs) { if (!l.fileId || !l.slId) continue; const c = await buildContent(l.slId); if (!c.err && c.hash !== l.hash) diff.push(l.id); }
   const waiting = recs.filter((l) => l.old && l.old.length);
-  if (!diff.length && !waiting.length) return 0;
+  const lostMine = Object.entries(made()).filter(([id, f]) => { const r = recs.find((x) => x.id === id); return !r || (r.fileId !== f && !(r.old || []).includes(f)); });
+  if (!diff.length && !waiting.length && !lostMine.length) return 0;
   if (!(await (await import('./shareService.js')).shareAuth(false)) && !globalThis.__marliTest?.classPut) return 0;
   let n = 0;
   if (diff.length && (await settled())) { // šalje se samo usklađen sadržaj (posle runde sinhronizacije)
     for (const id of diff) {
       const l = await getRec(id); if (!l || !l.fileId || !l.slId) continue;
-      const c = await buildContent(l.slId); if (!c || c.hash === l.hash) continue;
+      const c = await buildContent(l.slId); if (c.err || c.hash === l.hash) continue;
       let r; try { r = await upload(l.fileId, c.text, false); } catch { r = ''; }
       if (r === 'noauth') return n;
       if (r !== 'ok') continue;
@@ -147,6 +155,7 @@ export async function refreshAll() {
       if (now && now.fileId === l.fileId) { await save({ ...now, hash: c.hash, name: c.name, n: c.n }); n++; } // u međuvremenu nov link sa drugog uređaja → njegov zapis ostaje
     }
   }
+  for (const [id, f] of lostMine) { if (!(await purge([f])).length) noteMade(id, ''); }
   for (const w of waiting) {
     const l = await getRec(w.id); if (!l || !(l.old && l.old.length)) continue;
     const left = await purge(l.old);

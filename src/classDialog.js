@@ -33,11 +33,15 @@ async function pickList(curId = '') {
 }
 async function failed(r) {
   if (r.error === 'empty') toast(t('cls.empty'), 'error');
+  else if (r.error === 'nolist') toast(t('cls.listGone'), 'error');
+  else if (r.error === 'big') toast(t('cls.tooBig'), 'error');
+  else if (r.error === 'noauth') { if (navigator.onLine === false) toast(t('share.offline'), 'error'); } // otkazano „Poveži“: bez poruke o grešci
   else if (r.error) toast(t('share.failed'), 'error');
 }
 /** Sačuvaj listu u link; ako fajla više nema — pitaj (nikad tiho nov link). Vraća zapis linka ili null. */
 async function put(cid, slId) {
   let r;
+  toast(t('share.making')); // prvo slanje može da potraje nekoliko sekundi (sinhronizacija, pa fajl)
   try { r = await C.attach(cid, slId); } catch (e) { toast((e && e.message) || t('share.failed'), 'error'); return null; }
   if (r.lost) {
     const go = await dialog({ title: t('cls.lostT'), body: t('cls.lostB'), buttons: [{ label: t('common.cancel'), value: null }, { label: t('cls.new'), value: 'go', kind: 'primary' }] });
@@ -56,9 +60,10 @@ export async function showClassQR(name, url) {
     o.innerHTML = `<div class="qr-card"><button class="qr-x" aria-label="${esc(t('common.close'))}">✕</button><div class="qr-who"><b>${esc(name)}</b></div>
       <div class="qr-box">${qrSVG(url, { margin: 1 })}</div><p><b>${esc(t('cls.qrScan'))}</b><br>${esc(t('cls.qrThen'))}</p>
       <div class="qr-row"><button class="btn primary" data-q="done">${esc(t('qr.done'))}</button></div></div>`;
-    const close = () => { o.remove(); document.removeEventListener('keydown', onKey); resolve(); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
+    const close = () => { o.remove(); document.removeEventListener('keydown', onKey, true); resolve(); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); } }; // Esc zatvara samo QR, ne i prozore ispod
+    o.__close = close;
+    document.addEventListener('keydown', onKey, true);
     o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('.qr-x, [data-q="done"]')) close(); });
     document.body.appendChild(o);
   });
@@ -75,7 +80,7 @@ export async function openClassDialog(cid) {
   for (;;) {
     const sl = await listOf(link); const url = await C.linkUrl(link.fileId); const name = (sl && sl.name) || link.name || t('cls.link');
     const p = dialog({ title: t('cls.link'), html: true, className: 'tch-dlg cls-dlg', buttons: [], body: `<p class="tch-sec">${esc(t('cls.list'))}</p>
-      <div class="set-grp"><button type="button" class="tch-row" data-c="list">${ic('list')}<span><b>${esc(name)}</b><small>${esc(songsCount(sl ? (sl.songIds || []).length : link.n || 0))}</small></span><em class="linkish">${esc(t('cls.change'))}</em></button></div>
+      <div class="set-grp"><button type="button" class="tch-row" data-c="list">${ic('list')}<span><b>${esc(name)}</b><small>${esc(sl ? songsCount((sl.songIds || []).length) : t('cls.listGone'))}</small></span><em class="linkish">${esc(t('cls.change'))}</em></button></div>
       <div class="cls-acts"><button type="button" class="btn primary wide" data-c="qr">${esc(t('cls.qr'))}</button>
         <div class="cls-2"><button type="button" class="btn" data-c="copy">${esc(t('cls.copy'))}</button>${canShare ? `<button type="button" class="btn" data-c="share">${esc(t('cls.share'))}</button>` : ''}</div></div>
       <p class="muted small cls-note">${esc(t('cls.note'))}</p>

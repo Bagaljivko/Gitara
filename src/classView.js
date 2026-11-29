@@ -29,7 +29,8 @@ async function load(fileId) {
     const r = await fetch(await urlOf(fileId, 'alt=media'), { cache: 'no-store' });
     if (r.status === 404) return { gone: true };
     if (!r.ok) return { off: true }; // 403 / 429 (Google usporava) ili greška servera — NIJE „link ne radi“
-    o = JSON.parse(await r.text());
+    const txt = await r.text();
+    try { o = JSON.parse(txt); } catch { return { gone: true }; } // javni fajl koji nije link za čas
   } catch { return { off: true }; }
   try {
     const pkg = await parseShareFile(JSON.stringify(o));

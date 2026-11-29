@@ -976,6 +976,8 @@ export default {
   'cls.pickT': "Which songs are played in this lesson?",
   'cls.noLists': "You have no song lists yet. Make one in Songs → Lists, then add it here.",
   'cls.empty': "This list has no songs",
+  'cls.listGone': "The list was deleted — pick another one",
+  'cls.tooBig': "The list has more than 300 songs — a class link takes up to 300",
   'cls.saved': "List changed — the link is the same",
   'cls.lostT': "The link no longer exists",
   'cls.lostB': "The file behind this link was deleted from Google Drive, or a new link was already made on another device. If you make a new one, the old one stops working.",

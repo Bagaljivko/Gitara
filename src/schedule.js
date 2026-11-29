@@ -195,7 +195,7 @@ export async function slotFlow(sid, { si = 0, at = 0 } = {}) {
   const nx = nextOf(await T.getStudent(sid));
   const L = await import('./lessons.js');
   toast(nx ? t('sch.saved', { name: st.name, w: L.lessonWhen(nx) }) : t('sch.savedNone'));
-  if (q('schCal').checked && nx) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: nx, dur: slot.dur, every: slot.every, uid: 'les-' + sid, details: await clsDetails(`c${slot.dow}-${String(slot.hm).replace(':', '')}`) }, t('sch.icsName', { name: st.name }));
+  if (q('schCal').checked && nx) calFlow({ title: t('sch.icsTitle', { name: st.name }), start: nx, dur: slot.dur, every: slot.every, uid: 'les-' + sid, details: await clsDetails(`c${slot.dow}-${String(slot.hm).replace(':', '').padStart(4, '0')}`) }, t('sch.icsName', { name: st.name }));
   return true;
 }
 
@@ -205,7 +205,7 @@ async function setSlotPart(T, st, si, fn) {
   const rest = (st.slots2 || []).slice(); const s = cleanSlot(rest[si - 1]); if (!s) return null; fn(s); rest[si - 1] = s; return T.updateStudent(st.id, { slots2: rest });
 }
 // v2.5.74: čas = dan u nedelji + vreme redovnog termina (pomeren čas ostaje isti čas); vanredni: svoje vreme
-const clsIdOf = (o, st) => { const sl = o.slot && !o.extra ? slotsOf(st).find((x) => x.si === (o.si || 0)) : null; return sl ? `c${sl.dow}-${String(sl.hm).replace(':', '')}` : `c${(new Date(o.ts).getDay() + 6) % 7}-${hmOf(o.ts).replace(':', '').padStart(4, '0')}`; };
+const clsIdOf = (o, st) => { const sl = o.slot && !o.extra ? slotsOf(st).find((x) => x.si === (o.si || 0)) : null; return sl ? `c${sl.dow}-${String(sl.hm).replace(':', '').padStart(4, '0')}` : `c${(new Date(o.ts).getDay() + 6) % 7}-${hmOf(o.ts).replace(':', '').padStart(4, '0')}`; };
 async function occFlow(o, st, redraw) {
   const T = await import('./teach.js'); const L = await import('./lessons.js');
   const past = o.ts + (o.dur || 45) * 60000 <= Date.now(); // v2.4.32: prošao čas — da li je bio
@@ -310,7 +310,8 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
       // v2.5.74: prozor grupnog časa — „Link za čas“ iznad učenika
       const CD = await import('./classDialog.js'); const L2 = await import('./lessons.js');
       const o0 = sts[0] ? occurrences(sts[0], Number(items[0][2]) - 1, Number(items[0][2]) + 1)[0] || { ts: Number(items[0][2]) } : { ts: Number(items[0][2]) };
-      const cid = sts[0] ? clsIdOf(o0, sts[0]) : '';
+      // čas grupe = dan i vreme same kartice (član kome je čas ove nedelje pomeren u grupu ima drugi redovan termin)
+      const cid = `c${(new Date(o0.ts).getDay() + 6) % 7}-${hmOf(o0.ts).replace(':', '').padStart(4, '0')}`;
       const pp = dialog({ title: t('sch.grpT', { n: items.length }), html: true, className: 'tch-dlg', buttons: [], body: `<p class="small muted">${esc(L2.lessonWhen(Number(items[0][2])))}</p>${cid ? `<div class="set-grp">${await CD.classRowHTML(cid)}</div>` : ''}
         <p class="tch-sec">${esc(t('tch.students'))}</p><div class="set-grp">${items.map((it, i) => `<button type="button" class="tch-row" data-gi="${i}">${sts[i] ? T.avatarHTML(sts[i], 36) : ''}<span><b>${esc((sts[i] && sts[i].name) || '?')}</b></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
         <p class="muted small">${esc(t('sch.grpB'))}</p>` });
