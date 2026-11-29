@@ -68,7 +68,8 @@ export async function run(ctx) {
     }
     // v2.5.78: nova pesma preživljava ponovno učitavanje; kurs je pod karticom Škola
     if (dev === 'phone') {
-      await p.evaluate(async () => (await import('./src/songEditor.js')).newSongDraft()); await p.waitForSelector('#eText');
+      // kroz aplikaciju („+“ → „Napiši novu pesmu“) — objavljena kopija ima drugu adresu modula, pa direktan uvoz ne bi delio nacrt
+      await p.go('#/pesme', 900); await p.click('#lAdd'); await p.click('[data-addk="new"]'); await p.waitForSelector('#eText');
       await p.fill('#eTitle', 'Moja nova'); await p.fill('#eText', '[Am]Prvi stih moje pesme'); await p.waitForTimeout(500);
       await p.reload(); await p.waitForSelector('#eText', { timeout: 5000 });
       eq(await p.evaluate(() => [document.querySelector('#eTitle').value, /Prvi stih/.test(document.querySelector('#eText').value)]), ['Moja nova', true], 'nova pesma posle ponovnog učitavanja');
