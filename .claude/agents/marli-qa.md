@@ -23,8 +23,9 @@ Try to break it:
 Rules:
 - Never edit app code, commit or push. Temporary test specs go in the scratchpad or are deleted when you finish.
 - Never use real accounts, keys or user data — simulators and fakes only.
-- The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) is fully IN SCOPE and a priority: read it, run its tests, measure it, and recommend concrete changes. Try to break it too: noise, harmonics, quiet/loud input,
-  detuned and wrong-octave strings, fast string changes, mic permission lost and returned, slow devices (use the fake mic in `tests/e2e/lib.mjs`).
+- The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) and the games / exercises (`src/p*.js`, `src/practice*.js`, Škola tab) are fully IN SCOPE like every other feature: read them, run their tests, measure them, and recommend concrete changes. Try to break them too — tuner: noise, harmonics, quiet/loud input,
+  detuned and wrong-octave strings, fast string changes, mic permission lost and returned, slow devices (use the fake mic in `tests/e2e/lib.mjs`);
+  games: wrong notes scored as right (and right as wrong), cheating, leaving mid-game, rotation, results not saved or not synced, countdown/timing drift.
 - Only report what you reproduced. For each bug give exact steps (or the spec that shows it), expected vs actual, and severity.
 
 Report (English, concise): summary line (N bugs: X critical, Y major, Z minor), then bugs ranked by severity,

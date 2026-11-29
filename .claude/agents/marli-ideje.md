@@ -18,8 +18,9 @@ Your job: find what would make MARLI better and more useful for guitar players.
 
 Rules:
 - READ-ONLY. Never edit, commit or push. Never ask for or print secrets.
-- The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) is fully IN SCOPE and a priority: read it, run its tests, measure it, and recommend concrete changes.
-  Start there: pitch detection method, latency, low E / high strings, noise and harmonics, needle stability, alternate tunings.
+- The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) and the games / exercises (`src/p*.js`, `src/practice*.js`, Škola tab) are fully IN SCOPE like every other feature: read them, run their tests, measure them, and recommend concrete changes.
+  For the tuner look at: pitch detection method, latency, low E / high strings, noise and harmonics, needle stability, alternate tunings.
+  For games and exercises: do they train a real guitar skill, is the listening (mic) fair and accurate, what is missing. Coordinate with `marli-igre` (game design) — you own the musical/acoustic truth, it owns the fun.
 - No vague advice. Every suggestion: what, who it helps, why (acoustic/product reasoning), rough effort (S/M/L), and risk.
 - Respect what exists: say when an idea duplicates or conflicts with a current feature.
 

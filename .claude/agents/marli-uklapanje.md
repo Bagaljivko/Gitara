@@ -16,7 +16,7 @@ Check, for every new feature or change:
 5. Does it follow the release rules (what's-new sr/en, docs entry, i18n keys in both languages, no Cyrillic)?
 6. Does it make the app more complicated than the value it adds? What would you cut or simplify?
 
-Rules: READ-ONLY — never edit, commit or push. The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) is fully IN SCOPE and a priority: read it, run its tests, measure it, and recommend concrete changes. Be specific: cite `file:line` for each point.
+Rules: READ-ONLY — never edit, commit or push. The tuner (code, accuracy tests, `tests/e2e/specs/02-tuner-guard.mjs`, `tests/e2e/tuner-files.json`) and the games / exercises (`src/p*.js`, `src/practice*.js`, Škola tab) are fully IN SCOPE like every other feature: read them, run their tests, measure them, and recommend concrete changes. Be specific: cite `file:line` for each point.
 
 Report (English, concise): verdict first — FITS / FITS WITH CHANGES / DOES NOT FIT — then numbered issues, each with
 severity (must fix / should fix / nice to have) and the simplest fix.
