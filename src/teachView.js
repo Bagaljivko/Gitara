@@ -638,6 +638,23 @@ export function progressBodyHTML(w, fmtDur, { who = '' } = {}) {
     </div>
     ${gameRows.length + songRows.length ? `<div class="set-grp tch-plist">${[...gameRows, ...songRows].join('')}</div>` : `<p class="muted small tch-none">${who ? t('prog.nothingWeek', { name: who }) : t('prog.nothingMine')}</p>`}`;
 }
+/** v2.5.78 (agent nastavnik): „Za početak časa“ — iz napretka koji učenik već šalje: koliko je vežbao od prošlog časa,
+ *  igra koja mu najslabije ide, pesma i tempo, zadaci i da li je otvorio plan. Samo brojevi; ništa novo se ne šalje. */
+export function startCardHTML(s, p) {
+  const rows = [];
+  const lastLes = Number((s.notes || [])[0]?.at) || 0;
+  const days = (p.days || []).filter((x) => x > 0).length;
+  rows.push(['📅', t('sc.days', { n: days }), p.lastDay ? t('sc.streak', { n: p.streak || 0 }) : t('sc.none')]);
+  const g = (p.games || []).filter((x) => x.n > 0).sort((a, b) => (a.best || 0) - (b.best || 0))[0];
+  if (g) rows.push(['🐢', t('sc.weak', { g: t('pr.g.' + g.id) }), t('sc.weakSub', { n: g.best || 0, r: g.n })]);
+  const sg = (p.songs || [])[0];
+  if (sg && sg.title) rows.push(['🎵', sg.title, t('sc.song', { a: sg.from || 0, b: sg.to || 0 })]);
+  const tk = p.tasks ? Object.values(p.tasks) : [];
+  if (tk.length) rows.push(['✓', t('sc.tasks', { d: tk.filter((x) => x[1]).length, n: tk.length }), p.planSeen ? t('plan.seen', { d: new Date(p.planSeen).toLocaleDateString() }) : t('plan.notSeen')]);
+  if (rows.length < 2) return '';
+  return `<div class="card sc-card"><div class="tch-sec"><span>${t('sc.k')}</span>${lastLes ? `<small class="muted">${t('sc.since', { d: when(lastLes) })}</small>` : ''}</div>
+    <div class="set-grp">${rows.map(([ic, b, sub]) => `<div class="tch-row"><span class="sr-ic" aria-hidden="true">${ic}</span><span><b>${esc(b)}</b><small>${esc(sub)}</small></span></div>`).join('')}</div></div>`;
+}
 async function progressCardHTML(s, fresh = false) {
   const P = await import('./progress.js'), { fmtDur } = await import('./statsView.js');
   await prTexts();
@@ -646,7 +663,7 @@ async function progressCardHTML(s, fresh = false) {
   if (!p || p.gone) return `${head()}<p class="muted small tch-none">${t('prog.stopped', { name: s.name })}</p>`;
   if (p.err) return `${head()}<p class="muted small tch-none">${t('prog.err')}</p>`;
   const w = P.thisWeek(p);
-  return `${head(`<small class="muted">${t(p.via === 'msg' ? 'prog.viaMsg' : 'prog.updated', { d: when(p.at) })}</small>`)}${progressBodyHTML(w, fmtDur, { who: s.name })}<p class="tch-lock">🔒 ${t('prog.lockTeacher', { name: s.name })}</p>`;
+  return `${startCardHTML(s, p)}${head(`<small class="muted">${t(p.via === 'msg' ? 'prog.viaMsg' : 'prog.updated', { d: when(p.at) })}</small>`)}${progressBodyHTML(w, fmtDur, { who: s.name })}<p class="tch-lock">🔒 ${t('prog.lockTeacher', { name: s.name })}</p>`;
 }
 
 // ---------------- v1.80: „Proveri pesmu“ ----------------

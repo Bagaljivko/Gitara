@@ -140,7 +140,8 @@ async function routeInner() {
   const tab = { tuner: 'tuner', akordi: 'akordi', pesme: 'pesme', pesma: 'pesme', uredi: 'pesme', setlista: 'pesme', kurs: 'pesme', nastup: 'pesme', primljena: 'pesme', podesavanja: 'podesavanja', provera: 'podesavanja', vezbe: 'vezbe', ucenici: 'podesavanja', ucenik: 'podesavanja', raspored: 'podesavanja', 'od-nastavnika': 'pesme', vezbanje: 'vezbanje' }[page] || 'tuner'; // v2.4.22: „vezbanje“ = obična stranica (traka: Vežbe/Nastava)
   // v2.5.77 (navigacija): učenje pesme (#/vezbe/pesma/<id> i koraci sa ?song=) pripada pesmi — kartica „Pesme“ ostaje istaknuta
   const songPr = page === 'vezbe' && (/^pesma\//.test(arg || '') || /[?&]song=/.test(arg || ''));
-  const tabT = songPr ? 'pesme' : page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
+  // kurs je u Škola → Kursevi (tamo vodi i „‹ Kursevi“) — istaknuta je Škola, iako se ekran crta kao deo pesmarice
+  const tabT = songPr ? 'pesme' : page === 'kurs' ? 'vezbe' : page === 'vezbanje' || (document.body.classList.contains('nastava-on') && (page === 'ucenici' || page === 'ucenik' || page === 'od-nastavnika' || page === 'raspored')) ? 'vezbe' // v2.0: Nastava
     : (page === 'ucenici' || page === 'ucenik' || page === 'raspored') && document.body.classList.contains('teach-nav') && DESK_NAV.matches ? 'ucenici' : tab; // v1.81
   if (!shared && tab !== 'vezbanje') { try { localStorage.setItem('marli-last-tab', '#/' + tab); } catch {} } // v2.0: sledeći put otvori ovde
   refreshTeachNav();

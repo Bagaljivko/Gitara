@@ -695,3 +695,23 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 /* v2.5.77 (navigacija): vežba iz pesme — „‹ ime pesme“ (dugačak naslov se skraćuje) i red sa pesmom na svakom koraku */
 .pr-songback { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-songctx { margin: 0 0 12px; }
+
+/* v2.5.78: lestvica tempa na rezultatu runde — jedan red stepenika (pređeni ✓, sledeći istaknut) */
+.trk-ladder { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+.trk-ladder small { width: 100%; text-align: center; color: var(--muted); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.trk-ladder span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font: 700 .85rem var(--sans); }
+.trk-ladder span.on { color: var(--text); background: var(--surface-2); }
+.trk-ladder span.nx { color: var(--accent); border-color: var(--accent); }
+
+/* v2.5.78: brzi start — igra već igrana: kartica „Igraj ›“ na vrhu, podešavanja skrivena dok se ne dodirne red */
+.pr-quick-go { width: 100%; text-align: left; font: inherit; cursor: pointer; margin-top: 4px; }
+.pr-quick-row { margin: 0 0 12px; }
+.pr-game.pr-quick .pr-setup, .pr-game.pr-quick .pr-ready, .pr-game.pr-quick .pr-explain { display: none !important; }
+.pr-game.running .pr-quick-go, .pr-game.running .pr-quick-row { opacity: .45; pointer-events: none; }
+
+/* v2.5.78: „Danas · 3 vežbe“ — ista kartica kao „Danas“, sa tri reda i jednim dugmetom */
+.pr-d3 .set-grp { margin: 8px 0 10px; }
+.pr-d3 .d3-done b { color: var(--muted); text-decoration: line-through; }
+.pr-d3 .d3-done .sr-ic { color: #7ee08a; }
+.pr-d3 .btn.wide { display: flex; justify-content: center; }
+.pr-d3 .d3-all { margin: 0; text-align: center; color: var(--muted); }

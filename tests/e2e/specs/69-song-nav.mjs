@@ -24,7 +24,7 @@ export async function run(ctx) {
     await shot('1-put');
     await p.go('#/vezbe/promena?song=' + E, 1800);
     s = await st();
-    expect(/^‹ Lane moje/.test(s.back) && s.href === '#/vezbe/pesma/' + E && s.tab === 'pesme' && /Lane moje/.test(s.ctx), dev + ': korak (nazad = put, pesma u redu, kartica Pesme)', s);
+    expect(/^‹ Lane moje/.test(s.back) && s.href === '#/vezbe/pesma/' + E && s.tab === 'pesme' && /Lane moje/.test(s.ctx) && /korak \d od \d/.test(s.ctx), dev + ': korak (nazad = put, pesma i „korak N od M“ u redu, kartica Pesme)', s);
     expect(!(await p.locator('.cs-fromsong').count()), dev + ': stara traka „Iz pesme“ je ostala');
     if (dev === 'desk') eq(await p.evaluate(() => document.querySelector('.dsh-crumb').innerText.replace(/\s+/g, ' ').trim()), 'Pesme › Lane moje › Nauči ovu pesmu › Promena akorda', 'putanja na računaru');
     await shot('2-korak');
@@ -66,6 +66,16 @@ export async function run(ctx) {
       await p.click('.view .back'); await p.waitForTimeout(1000); await p.goBack(); await p.waitForTimeout(900);
       expect(!(await st()).hash.startsWith('#/pesma/'), 'posle učitavanja: „‹ Pesme“ pa nazad vraća na pesmu (krug)', await st());
     }
+    // v2.5.78: nova pesma preživljava ponovno učitavanje; kurs je pod karticom Škola
+    if (dev === 'phone') {
+      await p.evaluate(async () => (await import('./src/songEditor.js')).newSongDraft()); await p.waitForSelector('#eText');
+      await p.fill('#eTitle', 'Moja nova'); await p.fill('#eText', '[Am]Prvi stih moje pesme'); await p.waitForTimeout(500);
+      await p.reload(); await p.waitForSelector('#eText', { timeout: 5000 });
+      eq(await p.evaluate(() => [document.querySelector('#eTitle').value, /Prvi stih/.test(document.querySelector('#eText').value)]), ['Moja nova', true], 'nova pesma posle ponovnog učitavanja');
+      await p.evaluate(() => sessionStorage.removeItem('marli-ed-new'));
+    }
+    await p.evaluate(async () => { const { settings } = await import('./src/db.js'); await settings.set('courses', [{ v: 1, id: 'c1', name: 'Leto', ic: '📚', items: [], updatedAt: 1 }]); });
+    await p.go('#/kurs/c1', 1300); eq((await st()).tab, 'vezbe', dev + ': kurs je pod karticom Škola');
     expect(!p.errs.length, dev + ': greške', p.errs);
     await p.close();
   }

@@ -16,6 +16,9 @@ import { TUNING_IDS, cleanTuning, tuningNotes } from './tunings.js';
 import { renderSectionsHTML, applyUncertain } from './songs.js';
 
 let draft = null; // nesačuvana pesma (npr. posle skeniranja)
+// v2.5.78: nova (nesačuvana) pesma preživljava ponovno učitavanje stranice — samo na ovom uređaju i dok je kartica otvorena
+const KEPT = 'marli-ed-new';
+const dropKept = () => { try { sessionStorage.removeItem(KEPT); } catch {} };
 let draftImage = null;
 // posle skeniranja: obe vrste čitanja iste slike (Akordi / TAB) i slike za drugo čitanje — bez veza između nacrta
 let drafts = { chords: null, tab: null }, draftImgs = null;
@@ -469,11 +472,11 @@ async function renderTab(root, song, isNew) {
     onRescan: isNew ? null : () => askRescan(song.id, true),
     onType: isNew && drafts.tab === song && drafts.chords ? () => { draft = drafts.chords; renderEditor(root, 'sken'); } : null,
     onCancel: () => {
-      draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null;
+      draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; dropKept();
       if (!isNew) location.replace(`#/pesma/${encodeURIComponent(song.id)}`);
       else history.length > 1 ? history.back() : (location.hash = '#/pesme');
     },
-    done: (rec) => { draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; location.replace(`#/pesma/${encodeURIComponent(rec.id)}`); },
+    done: (rec) => { draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; dropKept(); location.replace(`#/pesma/${encodeURIComponent(rec.id)}`); },
   });
 }
 
@@ -482,6 +485,7 @@ export async function renderEditor(root, id) {
   let isNew = false;
   let base = null; // postojeća pesma kod „Skeniraj ponovo“
   if (id === 'sken' || id === 'novo') {
+    if (!draft) { try { const k = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); if (k && k.song && Array.isArray(k.song.sections)) draft = k.song; } catch {} }
     if (!draft) { location.hash = '#/pesme'; return; }
     if (draft.type === 'tab') return renderTab(root, draft, true);
     song = draft;
@@ -643,6 +647,10 @@ export async function renderEditor(root, id) {
   });
   $('eRescan')?.addEventListener('click', () => askRescan(id, false));
   $('eText').addEventListener('input', () => { autoGrow($('eText')); validate(); });
+  if (isNew && !draft?.__rescanOf) { // nova pesma: tekst se čuva dok se kuca (ponovno učitavanje ga ne briše)
+    let kT = 0; const keep = () => { clearTimeout(kT); kT = setTimeout(() => { try { sessionStorage.setItem(KEPT, JSON.stringify({ song: { ...song, title: $('eTitle').value, artist: $('eArtist').value, sections: textToSections($('eText').value) } })); } catch {} }, 300); };
+    for (const f of ['eText', 'eTitle', 'eArtist']) $(f)?.addEventListener('input', keep);
+  }
   validate();
 
   root.querySelectorAll('.seg-tabs button').forEach((b) => b.addEventListener('click', () => {
@@ -666,7 +674,7 @@ export async function renderEditor(root, id) {
       const ok = await confirmDialog(t('edit.discardTitle'), scanned ? t('edit.discardScanned') : t('edit.discardBody'), t('edit.discard'), 'danger');
       if (!ok) return;
     }
-    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null;
+    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; dropKept();
     if (base) { location.replace(`#/pesma/${encodeURIComponent(base.id)}`); return; }
     history.length > 1 ? history.back() : (location.hash = isNew ? '#/pesme' : `#/pesma/${encodeURIComponent(id)}`);
   });
@@ -674,7 +682,7 @@ export async function renderEditor(root, id) {
     if (!(await confirmDialog(t('orig.confirmTitle'), t('orig.confirmBody', { title: song.original.title || song.title }), t('orig.restore'), 'danger'))) return;
     const restored = restoreOriginal(song);
     await db.put({ ...restored, updatedAt: Date.now() });
-    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null;
+    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; dropKept();
     toast(t('orig.restored'));
     location.replace(`#/pesma/${encodeURIComponent(song.id)}`);
   });
@@ -751,7 +759,7 @@ export async function renderEditor(root, id) {
       else { const Y = await import('./ytPick.js'); await Y.askVideo(rec, () => db.save(rec)); }
     }
     if (isNew) { try { dispatchEvent(new Event('marli-song-saved')); } catch {} } // v1.87: dobar trenutak za poziv „Instaliraj“ (telefon/tablet)
-    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null;
+    draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null; dropKept();
     toast(msg);
     if (window.__marliBackTo) window.__marliBackTo(`#/pesma/${encodeURIComponent(rec.id)}`); else location.replace(`#/pesma/${encodeURIComponent(rec.id)}`); // v2.5.77: bez „mrtvog“ koraka unazad posle čuvanja
   }

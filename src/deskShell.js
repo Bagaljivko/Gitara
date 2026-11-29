@@ -6,8 +6,8 @@
 import { t } from './i18n.js';
 import { esc } from './ui.js';
 
-const SECT = { pesme: 'nav.songs', pesma: 'nav.songs', setlista: 'nav.songs', uredi: 'nav.songs', 'od-nastavnika': 'nav.songs', vezbe: 'nav.practice', akordi: 'nav.chords', tuner: 'nav.tuner', podesavanja: 'nav.settings', ucenici: 'nav.students', ucenik: 'nav.students', ritam: 'nav.practice' };
-const ROOT = { pesme: '#/pesme', pesma: '#/pesme', setlista: '#/pesme?tab=sl', uredi: '#/pesme', 'od-nastavnika': '#/pesme', vezbe: '#/vezbe', akordi: '#/akordi', tuner: '#/tuner', podesavanja: '#/podesavanja', ucenici: '#/ucenici', ucenik: '#/ucenici', ritam: '#/vezbe' };
+const SECT = { pesme: 'nav.songs', pesma: 'nav.songs', setlista: 'nav.songs', uredi: 'nav.songs', 'od-nastavnika': 'nav.songs', vezbe: 'nav.practice', akordi: 'nav.chords', tuner: 'nav.tuner', podesavanja: 'nav.settings', ucenici: 'nav.students', ucenik: 'nav.students', ritam: 'nav.practice', kurs: 'nav.practice' };
+const ROOT = { pesme: '#/pesme', pesma: '#/pesme', setlista: '#/pesme?tab=sl', uredi: '#/pesme', 'od-nastavnika': '#/pesme', vezbe: '#/vezbe', akordi: '#/akordi', tuner: '#/tuner', podesavanja: '#/podesavanja', ucenici: '#/ucenici', ucenik: '#/ucenici', ritam: '#/vezbe', kurs: '#/vezbe?t=k' };
 // „dubina“: stranice sa kojih Esc / Backspace vraća nazad (ne uređivač — tamo Esc ima svoje značenje)
 const DEEP = /^#\/(pesma|setlista|ucenik|od-nastavnika)\//;
 const pageOf = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 'tuner');
@@ -26,6 +26,7 @@ function crumbs() {
     if (g === 'pesma' && !/[?&]m=sing/.test(location.hash)) out.push({ label: t('lp.entry') }); else { out.push({ label: t('lp.entry'), href: '#/vezbe/pesma/' + sid }); out.push({ label: t('pr.g.' + g) }); }
   }
   else if (pg === 'vezbe' && location.hash.split('/')[2]) { const g = location.hash.split('/')[2].split('?')[0]; out.push({ label: t('pr.g.' + g) !== 'pr.g.' + g ? t('pr.g.' + g) : (h1 || g) }); }
+  else if (pg === 'kurs') { out.push({ label: t('pr.tab.k'), href: '#/vezbe?t=k' }); if (h1) out.push({ label: h1 }); } // v2.5.78: Škola › Kursevi › kurs
   else if (['ucenik', 'od-nastavnika', 'uredi'].includes(pg) && h1) out.push({ label: h1 });
   return out;
 }

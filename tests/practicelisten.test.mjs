@@ -149,3 +149,23 @@ test('a note one or two frets away is still rejected (also when slightly detuned
     assert.equal(acc, 0, `played ${shift} fret(s) off (${c} c): ${acc} wrongly accepted`);
   }
 });
+// v2.5.78: nota kvintu iznad (npr. pogrešna žica, dva praga više) više ne prolazi kao tačna (Pauk je ranije prihvatao)
+test('a note a fifth (or an octave and a fifth) above the target is rejected', () => {
+  for (const shift of [7, 19]) {
+    const { seq, plucks } = fretted(0, shift);
+    const acc = plucks.filter((p, i) => matchNote(p.seg, p.sr, seq[i]).ok).length;
+    assert.ok(acc <= 1, `played ${shift} semitones above: ${acc}/${seq.length} wrongly accepted`);
+  }
+});
+// v2.5.78: dur i mol se razlikuju po terci — Dm (D F A) ne sme da prođe kao D (D F# A), i obrnuto; pravi akord i dalje prolazi
+test('chord check tells major from minor by the third (Dm is not accepted as D)', async () => {
+  const { judgeChord } = await import('../src/practiceListen.js');
+  const acc = (pcs) => { const a = new Array(12).fill(0); for (const [pc, v] of pcs) a[pc] = v; return a; };
+  const D = acc([[2, 1], [6, 0.6], [9, 0.8]]), Dm = acc([[2, 1], [5, 0.6], [9, 0.8]]);
+  assert.equal(judgeChord(D, 'D').ok, true, 'D kao D');
+  assert.equal(judgeChord(Dm, 'Dm').ok, true, 'Dm kao Dm');
+  assert.equal(judgeChord(Dm, 'D').ok, false, 'Dm prihvaćen kao D');
+  assert.equal(judgeChord(D, 'Dm').ok, false, 'D prihvaćen kao Dm');
+  // terca se slabo čuje (npr. prigušena žica) — i dalje prolazi, nema „pogrešne“ terce
+  assert.equal(judgeChord(acc([[2, 1], [9, 0.8], [6, 0.1]]), 'D').ok, true, 'D bez jasne terce');
+});

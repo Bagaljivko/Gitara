@@ -102,6 +102,8 @@ export async function saveResult(gameId, res, key = null) {
     const t0 = rec.t0 || rec.lastTempo || tNow; if (t0) out.t0 = Math.round(t0); // v1.73: od kog tempa je krenulo (napredak tempa)
     const bm = Math.max(rec.bestMetric ?? -1, res.metric != null ? Math.round(res.metric) : -1);
     if (bm >= 0) out.bestMetric = bm; // npr. Promena akorda: čistih promena u minuti
+    // v2.5.78: lestvica — najbrži tempo odsviran čisto (80+); „Čekaj me“ nema tempo i ne računa se
+    const cb = Math.max(rec.cleanBpm || 0, Number(res.score) >= 80 && !res.noTempoUp && tNow ? tNow : 0); if (cb) out.cleanBpm = cb;
     if (rec.challenge || res.challenge) out.challenge = true; // „Izazov“ (najveća brzina) odsviran sa 90+
     // v1.80: runde i najbolji rezultat po danu (poslednje 3 nedelje) — za nedeljni pregled (i napredak za nastavnika)
     const dn = dayNum(day), wk = { ...(rec.wk || {}) }, w = wk[dn] || [0, 0];
@@ -191,6 +193,34 @@ async function todaySuggestion(st) {
   const fresh = GAMES.find((g) => g.id !== 'pesma' && !(st.games[g.id]?.plays)) || GAMES[0];
   return { href: `#/vezbe/${fresh.id}`, title: t('pr.g.' + fresh.id), sub: t(fresh.id === 'pauk' ? 'pr.today.warm' : 'pr.today.new'), g: fresh };
 }
+/** v2.5.78 (agenti za igre i akustiku): „Danas · 3 vežbe“ iz slabih mesta — zagrevanje, igra koja ti najslabije ide,
+ *  deo pesme sa najslabijim rezultatom. Svaka urađena danas dobija ✓; sve iz postojećih rezultata (ništa novo se ne čuva). */
+async function todayThree(st) {
+  const day = today(), out = [];
+  const g = (id) => GAMES.find((x) => x.id === id);
+  out.push({ href: '#/vezbe/pauk', title: t('d3.warm', { g: t('pr.g.pauk') }), sub: t('d3.warmSub'), done: st.games.pauk?.lastDay === day, g: g('pauk') });
+  const played = GAMES.filter((x) => !['pauk', 'pesma', 'lovac', 'sluh'].includes(x.id) && st.games[x.id]?.plays);
+  const weak = played.sort((a, b) => (st.games[a.id].best || 0) - (st.games[b.id].best || 0))[0] || g('promena');
+  const wr = st.games[weak.id] || {};
+  out.push({ href: `#/vezbe/${weak.id}`, title: t('d3.weak', { g: t('pr.g.' + weak.id) }), sub: wr.plays ? t('d3.weakSub', { n: wr.best || 0, bpm: wr.cleanBpm || wr.lastTempo || '' }).replace(/ · $/, '') : t('pr.today.new'), done: wr.lastDay === day, g: weak });
+  let part = null;
+  try {
+    const { songs } = await import('./db.js');
+    for (const [id, parts] of Object.entries(st.songs || {})) {
+      if (id === 'ritam-stil') continue;
+      for (const [k, r] of Object.entries(parts || {})) if (/^\d+$/.test(k) && r && (r.best || 0) < 80 && (!part || (r.best || 0) < part.best)) part = { id, k, best: r.best || 0, day: r.lastDay };
+    }
+    if (part) { const s = await songs.get(part.id); if (!s || s.deleted) part = null; else part.title = s.title || t('common.untitled'); }
+  } catch { part = null; }
+  if (part) out.push({ href: `#/vezbe/pesma/${encodeURIComponent(part.id)}`, title: t('d3.part', { s: part.title }), sub: t('d3.partSub', { n: part.best }), done: part.day === day, g: g('pesma') });
+  return out.length >= 3 ? out : null;
+}
+function todayThreeHTML(items, streak) {
+  const nx = items.findIndex((x) => !x.done);
+  return `<div class="pr-today pr-d3" id="prToday"><span class="td-top"><span class="td-k">${t('d3.k')}</span><span class="td-streak${streak ? ' on' : ''}">${FLAME}${streak ? `${t('pr.streak')}: ${daysText(streak)}` : t('pr.today.startStreak')}</span></span>
+    <div class="set-grp">${items.map((x, i) => `<a class="tch-row${x.done ? ' d3-done' : ''}" href="${x.href}"><span class="sr-ic" aria-hidden="true">${x.done ? '✓' : i + 1}</span><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="chev" aria-hidden="true">›</span></a>`).join('')}</div>
+    ${nx >= 0 ? `<a class="btn primary wide" href="${items[nx].href}">▶ ${esc(t('d3.go', { n: nx + 1 }))}</a>` : `<p class="small d3-all">${esc(t('d3.allDone'))}</p>`}</div>`;
+}
 function todayCardHTML(sug, streak, doneToday) {
   return `<a class="pr-today" href="${sug.href}" id="prToday">
     <span class="td-top"><span class="td-k">${t('pr.today.k')}</span><span class="td-streak${streak ? ' on' : ''}" title="${esc(t('pr.streakTitle'))}">${FLAME}${streak ? `${t('pr.streak')}: ${daysText(streak)}` : t('pr.today.startStreak')}${doneToday ? ` · ${t('pr.today.done')}` : ''}</span></span>
@@ -217,6 +247,7 @@ async function renderHub(root, params = null) {
   let streak = Math.max(0, ...GAMES.map((g) => currentStreak(st.games[g.id]))), doneToday = GAMES.some((g) => st.games[g.id]?.lastDay === today());
   try { const [A, S] = await Promise.all([import('./activity.js'), import('./streak.js')]); const r = S.streakOf(S.daysMs((await A.loadTotals()).days), A.dayNum()); streak = r.streak; doneToday = doneToday || r.todayDone; } catch {}
   const sug = await todaySuggestion(st);
+  const three = await todayThree(st).catch(() => null);
   const hubTab = (() => { const q = params && params.get && params.get('t'); if (['n', 'v', 'k'].includes(q)) return q; try { const v = localStorage.getItem('marli-pr-tab'); return ['n', 'v', 'k'].includes(v) ? v : 'n'; } catch { return 'n'; } })();
   root.innerHTML = `
   <section class="view practice-view">
@@ -224,7 +255,7 @@ async function renderHub(root, params = null) {
     <p class="muted pr-intro" hidden>${t('pr.intro')}</p>
     <div class="seg-tabs pr-tabs" role="tablist">${['n', 'v', 'k'].map((k) => `<button type="button" role="tab" data-pt="${k}" class="${hubTab === k ? 'active' : ''}" aria-selected="${hubTab === k}">${t('pr.tab.' + k)}</button>`).join('')}</div>
     <div class="pr-pane" data-pane="n"${hubTab === 'n' ? '' : ' hidden'}>
-    ${todayCardHTML(sug, streak, doneToday)}
+    ${three ? todayThreeHTML(three, streak) : todayCardHTML(sug, streak, doneToday)}
     <div id="prFirst"></div>
     <div id="stWeekBox"></div>
     <div id="prTeach"></div>
@@ -317,7 +348,15 @@ async function renderGame(root, game, args, params) {
   // (korak → put pesme → pesma), a pesma se vidi na svakom koraku; ostale igre: „‹ Škola“ kao do sada
   const songId = game.id === 'pesma' ? (args && args[0]) || '' : (params && params.get && params.get('song')) || '';
   let songCtx = null;
-  if (songId) { try { const s = await (await import('./db.js')).songs.get(songId); if (s && !s.deleted) songCtx = { id: s.id, title: s.title || t('common.untitled') }; } catch {} }
+  if (songId) { try { const s = await (await import('./db.js')).songs.get(songId); if (s && !s.deleted) songCtx = { id: s.id, title: s.title || t('common.untitled'), song: s }; } catch {} }
+  let ctxSub = t('nav.learnOf');
+  if (songCtx) { // v2.5.78 (mišljenje o dizajnu): red sa pesmom kaže i gde si na putu — „korak 3 od 7 · svi koraci“
+    try { const SP = await import('./songPath.js'); const ps = await SP.pathState(songCtx.song); const k = String((params && params.get && params.get('k')) || '');
+      const cur = game.id === 'rp' ? 'rp' : game.id === 'bare' ? 'bare' : game.id === 'pesma' ? 'sing' : k === 'pt' ? 'pt' : k === 'chg' ? 'chg' : (params && params.get && params.get('ch') && !k) ? 'ak' : 'chg';
+      const main = ps.steps.filter((x) => !x.optional), i = main.findIndex((x) => x.id === cur);
+      if (i >= 0) ctxSub = t('nav.stepOf', { i: i + 1, n: main.length });
+    } catch {}
+  }
   const isStep = !!songCtx && (game.id !== 'pesma' || (params && params.get && params.get('m') === 'sing'));
   const hubHref = songCtx ? '#/vezbe/pesma/' + encodeURIComponent(songCtx.id) : '';
   const backHTML = songCtx
@@ -329,7 +368,7 @@ async function renderGame(root, game, args, params) {
       ${backHTML}
       <span class="pr-gtitle">${ico(game)}<b>${t('pr.g.' + game.id)}</b></span>
     </header>
-    ${isStep ? `<div class="set-grp pr-songctx"><a class="tch-row" href="${hubHref}"><span class="sr-ic" aria-hidden="true">🎓</span><span><b>${esc(songCtx.title)}</b><small>${t('nav.learnOf')}</small></span><span class="chev" aria-hidden="true">›</span></a></div>` : ''}
+    ${isStep ? `<div class="set-grp pr-songctx"><a class="tch-row" href="${hubHref}"><span class="sr-ic" aria-hidden="true">🎓</span><span><b>${esc(songCtx.title)}</b><small>${esc(ctxSub)}</small></span><span class="chev" aria-hidden="true">›</span></a></div>` : ''}
     <div class="pr-explain" id="prExplain" hidden></div>
     <div class="pr-pulse" id="prPulse" aria-hidden="true"></div>
     <div class="pr-meter" id="prMeter" aria-hidden="true"><span class="pr-lvl"><i></i></span><span class="pr-heard" id="prHeard">${t('pr.meter.idle')}</span></div>
@@ -541,9 +580,10 @@ async function renderGame(root, game, args, params) {
       const nextTempo = speed === 'grad' && res.score > 90 && !res.noTempoUp ? gradStep(res.tempo) : res.tempo; // Postepeno: najviše do izabrane brzine
       if (speed === 'challenge' && level !== 'beg' && res.score >= 90) res = { ...res, challenge: true };
       const prevBest = Array.isArray(key) ? ((st.songs[key[0]] || {})[key[1]] || {}).best || 0 : rec.best || 0;
+      const prevClean = Array.isArray(key) ? ((st.songs[key[0]] || {})[key[1]] || {}).cleanBpm || 0 : rec.cleanBpm || 0; // v2.5.78: lestvica
       const fresh = await saveResult(game.id, { ...res, score: Math.round(res.score), nextTempo }, key);
       Object.assign(rec, fresh.games[game.id]); Object.assign(st.songs, fresh.songs);
-      const info = { ...res, nextTempo, newBest: res.score > prevBest };
+      const info = { ...res, nextTempo, newBest: res.score > prevBest, prevClean };
       if (!res.quiet) showResult(info); // „staza“ prikazuje rezultat sama
       if (nextTempo !== res.tempo) api.setBpm(nextTempo);
       gameObj?.onResult?.(res);
@@ -679,6 +719,20 @@ async function renderGame(root, game, args, params) {
     allowSleep('practice');
   }
   $('prGo').addEventListener('click', () => (running ? stopRun() : startRun()));
+  // v2.5.78 (agent za igre, vlasnik: „napravi pa vidimo“): brzi start — igra već igrana: na vrhu jedna kartica sa prošlim
+  // podešavanjima i „Igraj ›“; podešavanja su ispod jednog reda (dodir ih otvara). Prvi put: sve kao do sada.
+  if (rec.plays && TRACK_GAMES.has(game.id) && !songCtx && game.id !== 'rp' && game.id !== 'pesma') {
+    const sec = root.querySelector('.pr-game'), head = sec.querySelector('.topbar');
+    const sum = () => [api.wait ? t('pr.wait.short') : api.speedLabel(), api.wait ? '' : `${bpm} BPM`].filter(Boolean).join(' · ');
+    head.insertAdjacentHTML('afterend', `<button type="button" class="pr-today pr-quick-go" id="prQuick"><span class="td-top"><span class="td-k">${t('pr.quick.k')}</span><span class="td-streak">${t('pr.quick.last', { n: rec.last ?? rec.best ?? 0 })}</span></span>
+      <span class="td-main"><span class="td-txt"><b id="prQuickSum">${esc(sum())}</b><small>${t('pr.quick.sub')}</small></span><span class="td-go">${t('pr.quick.go')} ›</span></span></button>
+      <div class="set-grp pr-quick-row"><button type="button" class="tch-row" id="prQuickSet"><span class="sr-ic" aria-hidden="true">⚙</span><span><b>${t('pr.quick.set')}</b><small>${t('pr.quick.setSub')}</small></span><span class="chev" aria-hidden="true">›</span></button></div>`);
+    sec.classList.add('pr-quick');
+    $('prQuick').addEventListener('click', () => { if (!running) startRun(); });
+    $('prQuickSet').addEventListener('click', () => { sec.classList.remove('pr-quick'); $('prQuickSet').closest('.pr-quick-row').remove(); });
+    const upd = () => { const el = $('prQuickSum'); if (el) el.textContent = sum(); };
+    sec.addEventListener('click', () => setTimeout(upd, 0));
+  }
   root.querySelector('#prReady')?.addEventListener('click', (e) => { const b = e.target.closest('[data-rs]'); if (!b) return; setReadySecs(Number(b.dataset.rs)); root.querySelectorAll('#prReady [data-rs]').forEach((x) => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); }); });
   // „Ponovo, brže“ i slično pozivaju startRun() bez argumenata
 
