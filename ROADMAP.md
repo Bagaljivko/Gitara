@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.75 · in testing: 2.5.76
+Last updated: 2026-11-29 · current release: 2.5.76
 
 ---
 
@@ -16,7 +16,7 @@ Last updated: 2026-11-29 · current release: 2.5.75 · in testing: 2.5.76
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **2.5.76 — plan card on Vežbe; Valcer, 6/8, Šafl** | building (in testing) | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
+| **2.5.76 — plan card on Vežbe; Valcer, 6/8, Šafl** | shipped — rhythm needs a check on a real guitar | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
 | **Song → learn → back: one navigation model** | agents reviewing | L | owner; product, QA, design agents | Back targets are hard-coded and a song lives in two tabs (sheet under Pesme, learning under Škola). Proposal and mockups to the owner before any change. |
 
 ## Next (agreed direction, not started)
