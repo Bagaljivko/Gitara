@@ -10,7 +10,7 @@ export async function run(ctx) {
     const p = await open(ctx, dev, { lang }); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });
     await boot(p, ctx, '#/vezbe/ritam', 1500);
     const chips = await p.locator('.rt-stil .chip').allTextContents();
-    eq(chips.length, 6, 'broj stilova (sa „Osnovno“)');
+    eq(chips.length, 9, 'broj stilova (sa „Osnovno“)');
     expect(!(await p.locator('.rt-card').count()), '„Osnovno“ ne sme da ima karticu stila');
     if (SHOT) await p.screenshot({ path: `${SHOT}${lang}-${dev}-0-osnovno.png` });
     await p.click('.rt-stil [data-stil="rumba"]'); await p.waitForSelector('.rt-card .pattern');
@@ -39,12 +39,17 @@ export async function run(ctx) {
         // rezultat po stilu → podaci vežbanja (isto mesto kao delovi pesme)
         let saved = null;
         if (P.saveResult) { await P.saveResult('ritam', { score: 82, tempo: 90, accuracy: 0.8 }, ['ritam-stil', 'rumba']); saved = ((await settings.get('practice', null)) || {}).songs?.['ritam-stil']?.rumba || null; }
-        return { st, saved, hasSave: !!P.saveResult, strict: /strict = false/.test(String(T.runTrack)) };
+        // v2.5.76: raspored udaraca po taktu — valcer 3 dobe, 6/8 šest osmina, šafl „na i“ na 2/3 dobe
+        window.__lay = Object.fromEntries(['valcer', 'osmine', 'safl'].map((id) => { const x = R.STYLES.find((y) => y.id === id); const it = R.strumItemsForTest(x, 2).filter((q) => q.kind === 'strum').map((q) => Math.round(q.beat * 1000) / 1000); return [id, it]; }));
+        return { lay: window.__lay, st, saved, hasSave: !!P.saveResult, strict: /strict = false/.test(String(T.runTrack)) };
       });
       for (const x of r.st) {
-        expect([8, 16].includes(x.n) && x.ok && x.idOk && x.ch, 'stil nije ispravan', x);
+        expect([6, 8, 16].includes(x.n) && x.ok && x.idOk && x.ch, 'stil nije ispravan', x);
         eq([x.s1.step, x.s1.chords.length, x.s1.bpm > 0, x.s3.chords.length, x.s3.bpm, x.s4.bpm > x.s1.bpm], [1, 4, true, 8, 0, true], 'koraci stila ' + x.id);
       }
+      eq(r.lay.valcer, [0, 1, 2, 3, 4, 5], 'valcer: tri dobe po taktu');
+      eq(r.lay.osmine, [0, 2, 3, 5, 6, 8, 9, 11], '6/8: šest osmina po taktu');
+      eq(r.lay.safl.slice(0, 6), [0, 1, 1.667, 2, 3, 3.667], 'šafl: udarac „na i“ kasni');
       if (r.hasSave) expect(r.saved && r.saved.best === 82, 'rezultat po stilu nije sačuvan', r.saved);
     }
     await p.close();

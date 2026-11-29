@@ -17,16 +17,19 @@ const LEVELS = {
 };
 
 // v2.5.75: vežbe po stilu ritma (zahtev vlasnika; obrasci i tempa: agent za akustiku, redosled: agent nastavnik).
-// Samo 4/4 (staza zasad ne ume 3/4, 6/8 i šafl). Koraci 1–4 unutar stila: polako → jedan akord → sa promenama → ciljni tempo.
+// v2.5.76: i 3/4 (valcer), 6/8 (balada; doba = osmina) i šafl (osmina „na i“ kasni na 2/3 dobe). Koraci 1–4 unutar stila: polako → jedan akord → sa promenama → ciljni tempo.
 // Rumba i bosa su ovde ispravljene u odnosu na obrasce za pesme (rhythm.js se ne menja — pesme čuvaju svoj obrazac):
 // rumba: udar dlanom na 2 i 4 + udarac „i“ posle 2; bosa („laka“, udarana): bas palcem na svaku dobu, ruka kao klatno.
 export const STYLES = [
   { id: 'umpa', steps: 'B-D-B-D-', chords: ['G', 'C', 'D7', 'G'], start: 70, target: 110 },
   { id: 'dvojka', steps: 'B-DUB-DU', chords: ['Am', 'Dm', 'E7', 'Am'], start: 70, target: 120 },
+  { id: 'valcer', steps: 'B-D-D-', sig: '3/4', chords: ['C', 'G7', 'G7', 'C'], start: 80, target: 130 },
+  { id: 'osmine', steps: 'D-UD-U', sig: '6/8', chords: ['Am', 'C', 'G', 'Em'], start: 100, target: 160 },
+  { id: 'safl', steps: 'D-DUD-DU', swing: true, chords: ['A7', 'D7', 'A7', 'E7'], start: 60, target: 100 },
   { id: 'rege', steps: '-U-U-U-U', chords: ['A', 'D', 'A', 'E'], start: 65, target: 90 },
   { id: 'rumba', steps: 'D-xU-UxU', chords: ['Am', 'G', 'F', 'E'], start: 70, target: 110 },
   { id: 'bosa', steps: 'B--UB-D-B--UB-D-', chords: ['Am7', 'Dm7', 'G7', 'Cmaj7'], start: 54, target: 76 },
-].map((x) => ({ ...x, pattern: { sig: '4/4', steps: x.steps } }));
+].map((x) => ({ ...x, pattern: { sig: x.sig || '4/4', steps: x.steps, ...(x.swing ? { swing: true } : {}) } }));
 const STYLE_KEY = 'gitara-pr-ritam-stil';
 const getStyle = () => { try { const v = localStorage.getItem(STYLE_KEY) || ''; return STYLES.some((x) => x.id === v) ? v : ''; } catch { return ''; } };
 /** Runda jednog stila po koraku (nivou): 1 polako (4 takta, početni tempo), 2 jedan akord, 3 promene, 4 promene u ciljnom tempu. */
@@ -44,12 +47,14 @@ function barNotes(bars) {
 }
 /** Udarci po obrascu preko blokova akorda (jedan akord = jedan takt). */
 function strumItems({ pattern, chords }, bars = chords.length) {
-  const out = [], slot = 4 / pattern.steps.length;
+  // takt u dobama staze: 4/4 → 4, 3/4 → 3, 6/8 → 6 (doba = osmina); šafl: neparna osmina kasni trećinu svog mesta
+  const BAR = pattern.sig === '3/4' ? 3 : pattern.sig === '6/8' ? 6 : 4;
+  const out = [], slot = BAR / pattern.steps.length, sw = pattern.swing && pattern.steps.length === 8 ? slot / 3 : 0;
   for (let b = 0; b < bars; b++) {
-    out.push(chordItem(chords[b % chords.length], b * 4, 4, { deco: true }));
+    out.push(chordItem(chords[b % chords.length], b * BAR, BAR, { deco: true }));
     [...pattern.steps].forEach((s, i) => {
       if (s === '-') return;
-      const it = { kind: 'strum', beat: b * 4 + i * slot, dir: s === 'U' ? 'U' : 'D', winBeats: Math.min(0.5, slot / 2), winCap: 160 };
+      const it = { kind: 'strum', beat: b * BAR + i * slot + (i % 2 ? sw : 0), dir: s === 'U' ? 'U' : 'D', winBeats: Math.min(0.5, slot / 2), winCap: 160 };
       if (s === 'x') { it.muted = true; it.deco = true; } // prigušeni udarac: vidi se, ne ocenjuje se
       if (s === 'B') it.bass = true; // v2.5.75: bas (jedna debela žica) — drugačiji znak na stazi
       out.push(it);
@@ -99,7 +104,7 @@ export function createGame(api) {
     if (e.target.closest('#rtHear')) {
       if (demoMet) { stopDemo(); return; }
       const st = STYLES.find((x) => x.id === style); if (!st || api.running) return;
-      demoMet = new Metronome(); demoMet.bpm = st.start + 10; demoMet.sig = '4/4'; demoMet.pattern = st.pattern; demoMet.chords = st.chords; demoMet.maxBars = 4; demoMet.onEnd = () => stopDemo();
+      demoMet = new Metronome(); demoMet.bpm = st.start + 10; demoMet.sig = st.pattern.sig; demoMet.pattern = st.pattern; demoMet.chords = st.chords; demoMet.maxBars = 4; demoMet.onEnd = () => stopDemo();
       demoMet.start(); root.querySelector('#rtHear span').textContent = t('pr.stil.stop');
     }
   });
@@ -149,7 +154,7 @@ export function createGame(api) {
       if (st) { // v2.5.75: stil — rezultat i najbolji tempo se pamte po stilu (practice.songs['ritam-stil'][stil] — sinhronizacija i kopija kao i ostalo)
         stopDemo();
         const r = styleRound(st, level);
-        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, hintOf: () => t('pr.stil.tip.' + st.id) };
+        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, sig: st.pattern.sig, hintOf: () => t('pr.stil.tip.' + st.id) };
       }
       const L = LEVELS[level] || LEVELS[2];
       return { items: strumItems(L), fingersOf: () => [] };
@@ -177,3 +182,5 @@ export function createGame(api) {
   game.onLevel = (lv) => applyStyle(lv); // korak stila → njegov tempo u redu „Brzina“
   return game;
 }
+/** Samo za testove: udarci stila po taktovima (raspored u dobama staze). */
+export const strumItemsForTest = (st, bars) => strumItems({ pattern: st.pattern, chords: st.chords }, bars);
