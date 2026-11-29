@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-29 · current release: 2.5.77 · in testing: 2.5.78
+Last updated: 2026-11-29 · current release: 2.5.78
 
 ---
 
@@ -17,7 +17,7 @@ Last updated: 2026-11-29 · current release: 2.5.77 · in testing: 2.5.78
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
 | **Rhythm styles: check on a real guitar; score the palm slap (×)** | needs input | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
-| **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | building (in testing) | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |
+| **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | shipped — needs a check on a real guitar | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |
 
 ## Next (agreed direction, not started)
 
