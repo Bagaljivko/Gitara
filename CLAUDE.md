@@ -19,6 +19,7 @@
 - Verzija u `src/version.js`, zatim `node scripts/update-sw.mjs`.
 - „Šta je novo“ (sr/en) na vrh `NOTES` u `src/whatsnew.js`.
 - Odeljak u `docs/novosti/index.html` (id `v{verzija}`) sa slikom u `docs/novosti/img/` (pola veličine, 128 boja).
+- `ROADMAP.md` (plan razvoja, na engleskom): posle svakog izdanja prebaci urađeno u „Recently shipped“ i upiši nove ideje i odluke.
 - Tekst: srpski (ekavica, latinica — bez ćirilice) i engleski. Novi ključevi u `src/i18n.js` i `src/i18n-en.js` posle `'room.title'` (vežbe: `src/practiceText.js`); bez duplih ključeva.
 
 ## Testovi (redom, nikad dva odjednom; ako se fajl menja tokom testa — ispočetka)
@@ -37,6 +38,7 @@
   Još: `marli-konkurencija` (poređenje sa sličnim aplikacijama), `marli-sinhronizacija` (sinhronizacija i sigurnost podataka,
   simulacija više uređaja), `marli-nastavnik` (pedagogija i strana nastavnik–učenik), `marli-utisci` (tabela „MARLI utisci“ —
   samo ID korisnika, bez imejlova), `marli-tekst` (tekstovi, srpski i engleski).
+  `marli-plan` vodi `ROADMAP.md` (plan razvoja i ideje) — jedini agent koji sme da menja fajl, i to samo taj.
 - Pokreću se **samo kad korisnik izričito traži agente / provere** — nikad sami. Samo čitaju i izveštavaju; ništa ne menjaju.
   Probni izuzetak: `marli-dizajn` daje mišljenje o svakoj maketi vidljive promene; korisnik ga dobija zajedno sa maketom (vidi „Pravilo dizajna“).
 - Štimer, igre i vežbe su agentima u potpunosti u opsegu kao i sve ostalo: čitaju kod, pokreću testove, mere i predlažu izmene. Same izmene koda štimera i dalje idu tek uz odobrenje korisnika.
