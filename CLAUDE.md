@@ -29,3 +29,8 @@
 - Push samo na `main`. Poruke komita na srpskom.
 - Nikad tajne u repozitorijumu; Gemini ključ ostaje na uređaju / Drive-u korisnika. `SHARE_API_KEY` je namerno javan i ograničen.
 - Kod štimera se ne menja bez odobrenja (test 02, `--approve-tuner` samo uz odobrenje).
+
+## Agenti (samo na zahtev)
+- U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`
+  (da li se nova funkcija uklapa u aplikaciju), `marli-dizajn` (izgled i doslednost), `marli-qa` (pokušava da pokvari, pa predlaže).
+- Pokreću se **samo kad korisnik izričito traži agente / provere** — nikad sami. Samo čitaju i izveštavaju; ništa ne menjaju.
