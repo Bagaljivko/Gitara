@@ -317,7 +317,15 @@ async function renderGame(root, game, args, params) {
   // (korak → put pesme → pesma), a pesma se vidi na svakom koraku; ostale igre: „‹ Škola“ kao do sada
   const songId = game.id === 'pesma' ? (args && args[0]) || '' : (params && params.get && params.get('song')) || '';
   let songCtx = null;
-  if (songId) { try { const s = await (await import('./db.js')).songs.get(songId); if (s && !s.deleted) songCtx = { id: s.id, title: s.title || t('common.untitled') }; } catch {} }
+  if (songId) { try { const s = await (await import('./db.js')).songs.get(songId); if (s && !s.deleted) songCtx = { id: s.id, title: s.title || t('common.untitled'), song: s }; } catch {} }
+  let ctxSub = t('nav.learnOf');
+  if (songCtx) { // v2.5.78 (mišljenje o dizajnu): red sa pesmom kaže i gde si na putu — „korak 3 od 7 · svi koraci“
+    try { const SP = await import('./songPath.js'); const ps = await SP.pathState(songCtx.song); const k = String((params && params.get && params.get('k')) || '');
+      const cur = game.id === 'rp' ? 'rp' : game.id === 'bare' ? 'bare' : game.id === 'pesma' ? 'sing' : k === 'pt' ? 'pt' : k === 'chg' ? 'chg' : (params && params.get && params.get('ch') && !k) ? 'ak' : 'chg';
+      const main = ps.steps.filter((x) => !x.optional), i = main.findIndex((x) => x.id === cur);
+      if (i >= 0) ctxSub = t('nav.stepOf', { i: i + 1, n: main.length });
+    } catch {}
+  }
   const isStep = !!songCtx && (game.id !== 'pesma' || (params && params.get && params.get('m') === 'sing'));
   const hubHref = songCtx ? '#/vezbe/pesma/' + encodeURIComponent(songCtx.id) : '';
   const backHTML = songCtx
@@ -329,7 +337,7 @@ async function renderGame(root, game, args, params) {
       ${backHTML}
       <span class="pr-gtitle">${ico(game)}<b>${t('pr.g.' + game.id)}</b></span>
     </header>
-    ${isStep ? `<div class="set-grp pr-songctx"><a class="tch-row" href="${hubHref}"><span class="sr-ic" aria-hidden="true">🎓</span><span><b>${esc(songCtx.title)}</b><small>${t('nav.learnOf')}</small></span><span class="chev" aria-hidden="true">›</span></a></div>` : ''}
+    ${isStep ? `<div class="set-grp pr-songctx"><a class="tch-row" href="${hubHref}"><span class="sr-ic" aria-hidden="true">🎓</span><span><b>${esc(songCtx.title)}</b><small>${esc(ctxSub)}</small></span><span class="chev" aria-hidden="true">›</span></a></div>` : ''}
     <div class="pr-explain" id="prExplain" hidden></div>
     <div class="pr-pulse" id="prPulse" aria-hidden="true"></div>
     <div class="pr-meter" id="prMeter" aria-hidden="true"><span class="pr-lvl"><i></i></span><span class="pr-heard" id="prHeard">${t('pr.meter.idle')}</span></div>

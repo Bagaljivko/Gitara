@@ -228,8 +228,11 @@ export class PitchTracker {
     let reading = freq ? this.classify(freq) : null;
     // Kad dve žice zvone zajedno (npr. prethodna još zvoni), očitavanje ume da „padne“ oktavu ili
     // dve (G3 196 Hz se čuje kao 98 Hz). Ako nijedna žica nije blizu, probaj oktavu/kvintu gore ili oktavu dole.
+    // v2.5.78 (agenti za akustiku i QA): spasavanje oktavom/kvintom NAGORE samo dok druga žica još zvoni — kod jedne žice
+    // ono je pretvaralo žicu daleko od tona u drugu, „naštimovanu“ žicu (A spuštena 2 polutona → G zelena; e oktavu niže → e zelena)
     if (freq && !reading) {
-      for (const k of [2, 3, 0.5]) {
+      const mixing = this.sid >= 0 || now < this.mixUntil;
+      for (const k of mixing ? [2, 3, 0.5] : [0.5]) {
         const c = this.classify(freq * k);
         if (c && Math.abs(c.cents) < OCT_FIX_CENTS) { freq *= k; reading = c; break; }
       }
@@ -264,8 +267,17 @@ export class PitchTracker {
       if (this.sid >= 0 && now - this.lastGood <= cfg.lostMs) return this.shown ? this.output(now) : { state: 'idle' }; // kratak prekid — zadrži
       if (this.sid >= 0) { this.release(); return { state: 'idle' }; }
       this.run = [];
+      // v2.5.78: jasan, postojan ton daleko od svake žice — „daleko“ (najbliža žica i za koliko), umesto ničega ili pogrešne žice
+      if (freq && r.prob >= cfg.prob && freq > 60 && freq < 700) {
+        let best = -1, bc = Infinity;
+        for (const id of this.allowed) { const c = 1200 * Math.log2(freq / this.target(id)); if (Math.abs(c) < Math.abs(bc)) { bc = c; best = id; } }
+        const f0 = this.farRun && this.farRun.f;
+        if (f0 && Math.abs(1200 * Math.log2(freq / f0)) < 30) this.farRun.n++; else this.farRun = { f: freq, n: 1 };
+        if (this.farRun.n >= 5 && best >= 0) return { state: 'far', sid: best, cents: bc, freq };
+      } else this.farRun = null;
       return { state: 'idle' };
     }
+    this.farRun = null;
     r.freq = freq;
     // „run“ = uzastopna očitavanja u uskom opsegu → stabilnost.
     // Govor stalno klizi po visini: ako se niz prekida više puta u kratkom roku, ne prikazuj ništa.

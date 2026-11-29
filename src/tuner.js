@@ -303,6 +303,12 @@ export function createTuner(root) {
     analyser.getFloatTimeDomainData(buf);
     const r = tracker.process(buf, mic.ctx.sampleRate, now);
     if (r.state !== 'tracking') greenSince = 0;
+    if (r.state === 'far') { // v2.5.78: žica je daleko od tona (ili zvoni pogrešna žica) — reci u kom smeru, bez zelene kazaljke
+      const st = STRINGS[r.sid] || {};
+      $('tNote').textContent = dn(midiName(69 + 12 * Math.log2(r.freq / a4)).name);
+      $('tCents').textContent = t(r.cents < 0 ? 'tuner.farLow' : 'tuner.farHigh', { n: st.num || r.sid + 1, note: noteOf(r.sid) });
+      meter.dataset.state = 'off';
+    }
     if (r.state === 'tracking') {
       lastLocked = now;
       const sid = r.sid;
