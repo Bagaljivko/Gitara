@@ -380,6 +380,14 @@ export async function renderLibrary(root, params = new URLSearchParams()) {
   // pretraga: ikonica otvara polje (prazno polje se zatvara samo); redosled: kratak izbor
   const openSearch = (on) => { $('lSearchRow').hidden = !on; $('lSearchBtn').classList.toggle('on', on); if (on) $('lSearch').focus(); else if ($('lSearch').value) { $('lSearch').value = ''; draw(); } };
   $('lSearchBtn').addEventListener('click', () => openSearch($('lSearchRow').hidden));
+  // v2.5.77 (navigacija): povratak sa pesme vraća listu gde je bila (mesto i pretraga) — ranije vrh liste i prazna pretraga
+  root.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href^="#/pesma/"]')) { try { sessionStorage.setItem('marli-lib-pos', JSON.stringify({ y: Math.round(scrollY), q: $('lSearch') ? $('lSearch').value : '', h: location.hash })); } catch {} } }, true);
+  setTimeout(() => {
+    let pos = null; try { pos = JSON.parse(sessionStorage.getItem('marli-lib-pos') || 'null'); sessionStorage.removeItem('marli-lib-pos'); } catch {}
+    if (!pos || window.__marliNav !== 'back' || pos.h !== location.hash || !root.isConnected || !$('lSearch')) return;
+    if (pos.q) { $('lSearchRow').hidden = false; $('lSearchBtn').classList.add('on'); $('lSearch').value = pos.q; $('lSearch').dispatchEvent(new Event('input', { bubbles: true })); }
+    setTimeout(() => window.scrollTo(0, pos.y), pos.q ? 120 : 0);
+  }, 60);
   $('lSearchX').addEventListener('click', () => openSearch(false));
   $('lSortBtn').addEventListener('click', async () => {
     const cur = $('lSort').value;

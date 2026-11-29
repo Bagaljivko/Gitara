@@ -77,7 +77,7 @@ export async function renderClass(root, hash) {
   poll();
   if (params.has('i')) {
     const { renderStage } = await import('./stage.js');
-    return renderStage(root, 'cas:' + fileId, params, { name: cur.name, songs: cur.songs, base, exit: () => { location.hash = base; } });
+    return renderStage(root, 'cas:' + fileId, params, { name: cur.name, songs: cur.songs, base, exit: () => { if (window.__marliBackTo) window.__marliBackTo(base); else location.hash = base; } });
   }
   const draw = () => {
     const sub = (s) => [s.artist, s.capo ? t('cls.capo', { n: s.capo }) : '', s.key && !(s.transpose || 0) ? dn(s.key) : ''].filter(Boolean).join(' · ');

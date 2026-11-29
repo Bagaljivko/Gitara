@@ -115,7 +115,7 @@ export async function renderSharedPackage(root, text) {
       <p class="small muted">${t('share.privacy')}</p>
     </div>
   </section>`;
-  const leave = (hash) => location.replace(location.pathname + location.search + hash);
+  const leave = (hash) => { if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + location.search + hash); };
   root.querySelector('#shCancel').addEventListener('click', () => leave('#/pesme'));
   let busy = false;
   root.querySelector('#shAdd').addEventListener('click', async () => {
@@ -159,7 +159,7 @@ export async function wrongContext(ua = navigator.userAgent) {
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (label, cls, on) => { const b = el('button', 'btn ' + cls, label); b.addEventListener('click', on); return b; };
-const clearHash = (to = '#/pesme') => location.replace(location.pathname + to);
+const clearHash = (to = '#/pesme') => { if (location.hash === to) dispatchEvent(new HashChangeEvent('hashchange')); else location.replace(location.pathname + to); }; // v2.5.77: ista adresa → ipak prikaži ekran
 
 export async function renderDriveShare(root, fileId, hop = 0) {
   const { SHARE_API_KEY, SHARE_BASE } = await import('./shareConfig.js');

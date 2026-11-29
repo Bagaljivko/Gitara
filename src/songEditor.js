@@ -753,7 +753,7 @@ export async function renderEditor(root, id) {
     if (isNew) { try { dispatchEvent(new Event('marli-song-saved')); } catch {} } // v1.87: dobar trenutak za poziv „Instaliraj“ (telefon/tablet)
     draft = null; draftImage = null; drafts = { chords: null, tab: null }; draftImgs = null;
     toast(msg);
-    location.replace(`#/pesma/${encodeURIComponent(rec.id)}`);
+    if (window.__marliBackTo) window.__marliBackTo(`#/pesma/${encodeURIComponent(rec.id)}`); else location.replace(`#/pesma/${encodeURIComponent(rec.id)}`); // v2.5.77: bez „mrtvog“ koraka unazad posle čuvanja
   }
 }
 // „Zameni“ posle ponovnog skeniranja: ovo ostaje od postojeće pesme

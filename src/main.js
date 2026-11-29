@@ -269,17 +269,31 @@ window.addEventListener('hashchange', route);
 // pa je sistemsko „nazad“ na Androidu vraćalo na pesmu koju si upravo napustio (krug).
 {
   // svaki korak istorije dobija svoj broj (history.state.mi) — nazad/napred se prepoznaju po broju, ne po adresi
-  const stack = []; let cur = -1;
+  let stack = [], cur = -1;
+  // v2.5.77: koraci se pamte i preko ponovnog učitavanja stranice (ranije je posle učitavanja „‹ Pesme“ pravio krug)
+  try { const sv = JSON.parse(sessionStorage.getItem('marli-nav') || 'null'); if (sv && Array.isArray(sv.s) && sv.s.length < 400) { stack = sv.s; cur = -1; } } catch {}
+  const keep = () => { try { sessionStorage.setItem('marli-nav', JSON.stringify({ s: stack.slice(-200) })); } catch {} };
   const mark = () => {
     const st = history.state && typeof history.state === 'object' ? history.state : {};
-    if (Number.isInteger(st.mi) && stack[st.mi] === (location.hash || '#/')) { cur = st.mi; return; } // nazad / napred
+    if (Number.isInteger(st.mi) && stack[st.mi] === (location.hash || '#/')) { window.__marliNav = st.mi < cur ? 'back' : 'fwd'; cur = st.mi; return; } // nazad / napred
+    if (cur < 0 && stack.length) stack = []; // sačuvani koraci ne odgovaraju ovom mestu u istoriji
+    window.__marliNav = 'new';
     cur += 1; stack.length = cur; stack.push(location.hash || '#/'); // nov korak
     try { history.replaceState({ ...st, mi: cur }, ''); } catch {}
+    keep();
   };
+  /** Idi na ekran „nazad“: ako je to baš prethodni korak — korak unazad; inače zameni ovaj korak (bez novog koraka u istoriji). */
+  window.__marliBackTo = (hash) => { if (cur > 0 && stack[cur - 1] === hash) history.back(); else location.replace(location.pathname + location.search + hash); };
   mark(); window.addEventListener('hashchange', mark);
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a.back[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
     if (cur > 0 && stack[cur - 1] === a.getAttribute('href')) { e.preventDefault(); history.back(); }
+  });
+  // v2.5.77: link na ekran koji je već u adresi (npr. „Nazad na pesme“ na ekranu „Link više ne važi“, ili kartica „Pesme“)
+  // ranije nije radio ništa — sada ponovo prikaže taj ekran
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    if (a.getAttribute('href') === location.hash && !document.querySelector('.view.lib-view, .view.practice-view:not(.pr-game)')) { e.preventDefault(); route(); }
   });
 }
 // Otvaranje aplikacije dok već radi (ikonica, deljeni link): pregledač samo vrati otvorenu aplikaciju (launch_handler
