@@ -18,11 +18,17 @@ export async function run(ctx) {
     eq([card.steps, card.saved, card.raw], ['D-xU-UxU', 'rumba', false], 'kartica rumbe');
     expect(/Am · G · F · E/.test(card.text) && /110/.test(card.text) && card.hear >= 44, 'akordi / cilj / dugme', card);
     { const o = await overflowCheck(p); expect(!o.page && !o.items.length, 'preliv', o); }
-    if (SHOT) { await p.evaluate(() => document.querySelector('.rt-card').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-1-rumba.png` }); }
+    if (SHOT) { await p.evaluate(() => scrollTo(0, Math.max(0, document.querySelector('.rt-host').getBoundingClientRect().top + scrollY - 150))); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-1-rumba.png` }); }
     await p.click('.rt-stil [data-stil="bosa"]'); await p.waitForTimeout(200);
     eq(await p.evaluate(() => document.querySelector('.rt-card .pattern').getAttribute('aria-label')), 'B--UB-D-B--UB-D-', 'bosa: 16 delova, ruka kao klatno');
+    const lay = await p.evaluate(() => { const ps = [...document.querySelectorAll('.rt-card .pstep')].map((x) => Math.round(x.getBoundingClientRect().top)); const a = document.querySelector('.rt-stil .chip.active').getBoundingClientRect(), r = document.querySelector('.rt-stil').getBoundingClientRect();
+      return { oneRow: new Set(ps).size === 1, chipIn: a.left >= r.left - 1 && a.right <= r.right + 1, label: document.querySelector('#prLevel .pr-optlabel')?.textContent, bpm: document.querySelector('#prBpm').textContent, above: document.querySelector('.rt-host').getBoundingClientRect().top < document.querySelector('#prLevel').getBoundingClientRect().top }; });
+    expect(lay.oneRow && lay.chipIn, 'obrazac u jednom redu / izabran čip vidljiv', lay);
+    expect(/^(Korak|Step)$/.test(lay.label) && (dev === 'desk' || lay.above), 'oznaka „Korak“ / stil iznad koraka na telefonu', lay);
+    await p.click('#prLevel [data-lv="4"]'); eq(await p.textContent('#prBpm'), '76', 'korak 4 = ciljni tempo u redu Brzina');
+    await p.click('#prLevel [data-lv="normal"]'); eq(await p.textContent('#prBpm'), '54', 'korak 1 = početni tempo');
     { const o = await overflowCheck(p); expect(!o.page && !o.items.length, 'preliv (16 delova)', o); }
-    if (SHOT) { await p.evaluate(() => document.querySelector('.rt-card').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-2-bosa.png` }); }
+    if (SHOT) { await p.evaluate(() => scrollTo(0, Math.max(0, document.querySelector('.rt-host').getBoundingClientRect().top + scrollY - 150))); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOT}${lang}-${dev}-2-bosa.png` }); }
     await p.reload(); await p.waitForSelector('.rt-card'); expect(await p.locator('.rt-stil [data-stil="bosa"].active').count(), 'izabran stil se ne pamti');
     expect(!p.errs.length, 'greške', p.errs);
     if (dev === 'phone' && lang === 'sr') {

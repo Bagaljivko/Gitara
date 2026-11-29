@@ -676,8 +676,14 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .trk-rot-ready { display: block; margin-top: 14px; padding: 10px 14px; color: var(--muted); font-size: .9rem; }
 
 /* v2.5.75: stilovi ritma (Ritam) — izbor stila, kartica stila; bas na stazi = kraća, deblja strelica boje akcenta */
-.rt-stil { justify-content: flex-start; margin-top: 6px; }
-.rt-card { padding: 12px 14px; margin: 0 0 12px; text-align: left; }
+.rt-host { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 4px; }
+.pr-game.running .rt-host { opacity: .45; pointer-events: none; }
+.rt-stil { justify-content: flex-start; margin: 0 -2px; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .rt-stil { flex-wrap: wrap; } }
+.rt-card .pattern { flex-wrap: nowrap; gap: 0; justify-content: space-between; }
+.rt-card .pstep { min-width: 0; flex: 1; padding: 2px 0; }
+.rt-card .p16 .pstep b { font-size: 1.1rem; }
+.rt-card { padding: 12px 14px; margin: 0; text-align: left; }
 .rt-card .rt-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .rt-card .rt-h small { color: var(--muted); }
 .rt-card .rt-tip { margin: 8px 0 4px; }

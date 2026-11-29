@@ -61,32 +61,48 @@ function strumItems({ pattern, chords }, bars = chords.length) {
 export function createGame(api) {
   const { t } = api;
   let style = getStyle(), demoMet = null;
-  const stopDemo = () => { if (demoMet) { demoMet.stop(); demoMet = null; const b = api.opts.querySelector('#rtHear'); if (b) b.textContent = '▶ ' + t('pr.stil.hear'); } };
+  // Stil je prvi izbor: na telefonu stoji iznad „Čekaj me / Korak / Brzina“ (na računaru u desnoj tabli, kao ostale opcije igara)
+  const WIDE = '(min-width: 1100px) and (hover: hover) and (pointer: fine)';
+  const root = api.opts.closest('.pr-game') || document;
+  let host = null;
+  const stepTempo = (st, lv) => (lv === '4' ? st.target : lv === '2' || lv === '3' ? 0 : st.start);
+  const applyStyle = (lv = api.level) => {
+    const st = STYLES.find((x) => x.id === style);
+    const lab = root.querySelector('#prLevel .pr-optlabel'); if (lab) lab.textContent = t(st ? 'pr.stil.step' : 'pr.lvl.difficulty');
+    if (st && stepTempo(st, lv) && !api.running) api.setBpm(stepTempo(st, lv)); // tempo koraka se vidi u redu „Brzina“ (i može da se promeni)
+  };
   const drawOpts = () => {
     const st = STYLES.find((x) => x.id === style);
-    api.opts.innerHTML = `<div class="pr-optlabel">${t('pr.stil.label')}</div>
+    const cfg = root.querySelector('.pr-cfg');
+    const wide = !cfg || matchMedia(WIDE).matches;
+    if (host) host.remove();
+    host = document.createElement('div'); host.className = 'rt-host';
+    host.innerHTML = `<div class="pr-optlabel">${t('pr.stil.label')}</div>
       <div class="rx-tabs rt-stil" role="radiogroup" aria-label="${t('pr.stil.label')}">${[{ id: '' }, ...STYLES].map((x) => `<button type="button" role="radio" class="chip${x.id === style ? ' active' : ''}" data-stil="${x.id}" aria-checked="${x.id === style}">${t('pr.stil.' + (x.id || 'osn'))}</button>`).join('')}</div>
       ${st ? `<div class="card rt-card"><div class="rt-h"><b>${t('pr.stil.' + st.id)}</b><small>${st.chords.join(' · ')} · ${t('pr.stil.goal', { bpm: st.target })}</small></div>
         ${patternHTML(st.pattern)}
         <p class="small rt-tip">${t('pr.stil.tip.' + st.id)}</p>
         <p class="small muted">${t('pr.stil.steps', { a: st.start, b: st.target })}</p>
-        <button type="button" class="btn small" id="rtHear">▶ ${t('pr.stil.hear')}</button></div>` : ''}
-      <button class="btn small pr-calib" id="rtCalib">${t('pr.calib.btn')}</button>`;
+        <button type="button" class="btn small pr-demo" id="rtHear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg> <span>${t('pr.stil.hear')}</span></button></div>` : ''}`;
+    api.opts.innerHTML = `<button class="btn small pr-calib" id="rtCalib">${t('pr.calib.btn')}</button>`;
+    if (wide) api.opts.prepend(host); else cfg.prepend(host);
+    host.querySelector('.chip.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   };
+  const stopDemo = () => { if (demoMet) { demoMet.stop(); demoMet = null; const b = root.querySelector('#rtHear span'); if (b) b.textContent = t('pr.stil.hear'); } };
   drawOpts();
-  api.onCleanup?.(stopDemo);
-  api.opts.addEventListener('click', (e) => {
+  setTimeout(() => applyStyle(), 0); // posle što ekran postavi nivo i brzinu
+  api.onCleanup?.(() => stopDemo());
+  root.addEventListener('click', (e) => {
     if (e.target.closest('#rtCalib')) { stopDemo(); calibrate(); return; }
     const c = e.target.closest('[data-stil]');
-    if (c && !api.running) { stopDemo(); style = c.dataset.stil; try { localStorage.setItem(STYLE_KEY, style); } catch {} drawOpts(); return; }
+    if (c && !api.running) { stopDemo(); style = c.dataset.stil; try { localStorage.setItem(STYLE_KEY, style); } catch {} drawOpts(); applyStyle(); return; }
     if (e.target.closest('#rtHear')) {
       if (demoMet) { stopDemo(); return; }
       const st = STYLES.find((x) => x.id === style); if (!st || api.running) return;
-      demoMet = new Metronome(); demoMet.bpm = st.start + 10; demoMet.sig = '4/4'; demoMet.pattern = st.pattern; demoMet.chords = st.chords; demoMet.maxBars = 4; demoMet.onEnd = stopDemo;
-      demoMet.start(); e.target.closest('#rtHear').textContent = '■ ' + t('pr.stil.stop');
+      demoMet = new Metronome(); demoMet.bpm = st.start + 10; demoMet.sig = '4/4'; demoMet.pattern = st.pattern; demoMet.chords = st.chords; demoMet.maxBars = 4; demoMet.onEnd = () => stopDemo();
+      demoMet.start(); root.querySelector('#rtHear span').textContent = t('pr.stil.stop');
     }
   });
-  api.stage.hidden = true;
 
   // ---------------- Podešavanje kašnjenja zvuka (uspravno, 2 takta uz klik) ----------------
   async function calibrate() {
@@ -122,7 +138,7 @@ export function createGame(api) {
     });
   }
 
-  return trackGame(api, {
+  const game = trackGame(api, {
     levels: [{ id: 'beg', label: t('pr.lvl.beg') }, { id: 'normal', label: t('pr.lvl.normal') }, { id: '2', label: '2' }, { id: '3', label: '3' }, { id: '4', label: '4' }],
     bpm: { start: 70, min: 40, max: 200, step: 5 },
     firstBpm: 60,
@@ -133,7 +149,7 @@ export function createGame(api) {
       if (st) { // v2.5.75: stil — rezultat i najbolji tempo se pamte po stilu (practice.songs['ritam-stil'][stil] — sinhronizacija i kopija kao i ostalo)
         stopDemo();
         const r = styleRound(st, level);
-        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, ...(r.bpm ? { bpm: r.bpm } : {}), hintOf: () => t('pr.stil.tip.' + st.id) };
+        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, hintOf: () => t('pr.stil.tip.' + st.id) };
       }
       const L = LEVELS[level] || LEVELS[2];
       return { items: strumItems(L), fingersOf: () => [] };
@@ -158,4 +174,6 @@ export function createGame(api) {
       captions: { 0: t('pr.ritam.demo2'), 4: t('pr.ritam.demo3'), 6: t('pr.ritam.demo4'), 9: t('pr.ritam.demo5'), 13: t('pr.ritam.demo6') },
     },
   });
+  game.onLevel = (lv) => applyStyle(lv); // korak stila → njegov tempo u redu „Brzina“
+  return game;
 }
