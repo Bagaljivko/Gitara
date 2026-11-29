@@ -414,7 +414,13 @@ async function bgWork() {
   const L = await import('./migLinks.js');
   // v2.5.68: drugi uređaj istog naloga (predaja): veze nastavnik ↔ učenik i PDF-ove seli prvi uređaj; ovaj samo svoje
   // deljene linkove. Ako prvi uređaj ni posle 2 dana nije završio, ovaj preuzima.
-  const helper = m.via === 'auto' && Date.now() - (m.viaAt || 0) < 2 * 864e5;
+  // v2.5.72: ako ovaj uređaj IMA stari ključ (bez prozora), a prvi uređaj ga možda nema (pa veze čekaju), preuzima već posle
+  // 30 min umesto 2 dana — selidba koristi već preseljeno (oznake „preseljeno“), pa dva uređaja ne prave duplikate
+  let wait = globalThis.__marliTest?.helperWaitMs ?? 2 * 864e5;
+  if (m.via === 'auto' && !m.linksDone && Date.now() - (m.viaAt || 0) >= (globalThis.__marliTest?.helperOldMs ?? 30 * 60000)) {
+    try { if (await (await import('./oldAuth.js')).oldTokenSilent('file')) wait = 0; } catch {}
+  }
+  const helper = m.via === 'auto' && Date.now() - (m.viaAt || 0) < wait;
   if (!m.linksDone && !(await L.linksNeeded())) await put({ linksDone: Date.now() }); // nema veza sa drugima
   else if (!m.linksDone) {
     const r = await L.moveLinks(() => {}, { sharesOnly: helper }).catch(() => ({ ok: false }));

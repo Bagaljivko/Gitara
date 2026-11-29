@@ -369,7 +369,8 @@ if (want('wiped')) {
   ROOT = NEW_ROOT;
   const d = await openDev('ios', MILE, { noOldAuth: true });
   const r2 = await switchDev('ios', { d }); r2.name = 'ios'; await closeDev(d);
-  if (!r2.ok || r2.via !== 'prijava' || !r2.taps) problem(sc, `očekivana obična prijava (via ${r2.via}, dodira ${r2.taps})`);
+  // v2.5.72: jedna prijava (jedan dodir), bez ekrana „Još jedan korak“; posle prijave preuzima dugotrajnu dozvolu prvog uređaja (via auto)
+  if (!r2.ok || r2.taps !== 1) problem(sc, `očekivana jedna prijava bez dodatnog ekrana (via ${r2.via}, dodira ${r2.taps})`);
   summarize(sc, [r1, r2]);
   await checkAll(sc, ['desk', 'ios'], { links: false });
 }
