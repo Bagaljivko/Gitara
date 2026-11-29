@@ -190,6 +190,27 @@ export function createDetector({ sensitivity = 'auto', a4 = 440, rise = 4, susta
   return { tracker: tr, process };
 }
 
+/** v2.5.78: presuda o akordu iz zbira jačina po tonovima (12 vrednosti) — čista logika, proverava se testovima. */
+export function judgeChord(acc, name) {
+      const p = parseChord(name);
+      if (!p || !QUALITIES[p.quality]) return { ok: false, present: 0, need: 3, share: 0 };
+      const tones = [...new Set(QUALITIES[p.quality].intervals.map((iv) => (p.root + iv) % 12))];
+      const max = Math.max(...acc) || 0;
+      if (!max) return { ok: false, present: 0, need: Math.ceil(tones.length * 0.6), share: 0 };
+      let present = 0, inChord = 0, total = 0;
+      acc.forEach((x, pc) => { total += x; if (tones.includes(pc)) { inChord += x; if (x >= 0.2 * max) present++; } });
+      const need = Math.max(2, Math.ceil(tones.length * 0.6));
+      const share = total ? inChord / total : 0;
+      // i osnovni ton mora da se čuje (inače bi npr. Em — E, G, H — prošao kao C — C, E, G)
+      const rootHeard = acc[p.root] >= 0.2 * max;
+      // v2.5.78 (agenti za akustiku i QA): terca određuje dur ili mol — Dm (D F A) je ranije prolazio kao D (D F# A),
+      // jer se D i A čuju u oba. Ako se jasno čuje „pogrešna“ terca, a jače od prave, to nije traženi akord.
+      const iv = QUALITIES[p.quality].intervals, has3 = iv.includes(3), has4 = iv.includes(4);
+      let wrongThird = false;
+      if (has3 !== has4) { const right = acc[(p.root + (has4 ? 4 : 3)) % 12], wrong = acc[(p.root + (has4 ? 3 : 4)) % 12]; wrongThird = wrong >= 0.25 * max && wrong > right * 1.2; }
+      return { ok: present >= need && share >= 0.45 && rootHeard && !wrongThird, present, need, share, rootHeard, wrongThird };
+    }
+
 export function createListener() {
   let mic = null, an = null, buf = null, timer = 0, det = null, opts = {}, detArp = false;
   let chordAn = null, spec = null, chordTimer = 0, chordMod = null;
@@ -285,20 +306,7 @@ export function createListener() {
      * Blaga provera akorda: koliko tonova akorda se jasno čuje od poslednjeg trzaja.
      * ok = većina tonova (2 od 3, 3 od 4), uključujući osnovni ton, i ti tonovi nose bar ~polovinu zvuka.
      */
-    chordHeard(name) {
-      const p = parseChord(name);
-      if (!p || !QUALITIES[p.quality]) return { ok: false, present: 0, need: 3, share: 0 };
-      const tones = [...new Set(QUALITIES[p.quality].intervals.map((iv) => (p.root + iv) % 12))];
-      const max = Math.max(...acc) || 0;
-      if (!max) return { ok: false, present: 0, need: Math.ceil(tones.length * 0.6), share: 0 };
-      let present = 0, inChord = 0, total = 0;
-      acc.forEach((x, pc) => { total += x; if (tones.includes(pc)) { inChord += x; if (x >= 0.2 * max) present++; } });
-      const need = Math.max(2, Math.ceil(tones.length * 0.6));
-      const share = total ? inChord / total : 0;
-      // i osnovni ton mora da se čuje (inače bi npr. Em — E, G, H — prošao kao C — C, E, G)
-      const rootHeard = acc[p.root] >= 0.2 * max;
-      return { ok: present >= need && share >= 0.45 && rootHeard, present, need, share, rootHeard };
-    },
+    chordHeard(name) { return judgeChord(acc, name); },
     resetChord() { acc.fill(0); accBass.fill(0); },
     get latency() { return getLatency() ?? DEFAULT_LATENCY; },
 
