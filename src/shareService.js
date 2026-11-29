@@ -21,6 +21,7 @@ const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const REG = 'shares'; // spisak podeljenog (samo na ovom uređaju): { key, fileId, kind, name, at, hash, frozen }
 const ORPHAN_MS = 10 * 60000;
+const devId = () => { try { let d = localStorage.getItem('marli-dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('marli-dev', d); } return d; } catch { return 'd0'; } }; // isto kao devices.myId()
 
 /** Ima li telefon sistemski meni za deljenje. */
 export const canShareNative = () => !!navigator.share;
@@ -250,7 +251,7 @@ function multipart(meta, text) {
   return { boundary, body: new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: ${FILE_MIME}\r\n\r\n`, text, `\r\n--${boundary}--`]) };
 }
 async function createFile(drive, folder, name, text, key) {
-  const { boundary, body } = multipart({ name, mimeType: FILE_MIME, parents: [folder], appProperties: { gitaraShare: '1', key: key.slice(0, 100) } }, text);
+  const { boundary, body } = multipart({ name, mimeType: FILE_MIME, parents: [folder], appProperties: { gitaraShare: '1', key: key.slice(0, 100), dev: devId() } }, text); // v2.5.74: ko je napravio (čišćenje dira samo svoje)
   const r = await (await drive.driveApi(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
   if (!r || !r.id) throw new Error(t('share.failed'));
   return r.id;
@@ -378,6 +379,10 @@ export async function cleanupOrphans() {
   let n = 0;
   for (const f of files) {
     if (known.has(f.id) || !(f.appProperties && f.appProperties.gitaraShare)) continue;
+    // v2.5.74: spisak podeljenog je po uređaju — fajl koji ovaj uređaj ne poznaje je možda važeći link napravljen na
+    // DRUGOM uređaju istog naloga (telefon podeli set listu, računar je sutradan obriše). Briše se samo ono što je
+    // ovaj uređaj sam napravio; fajlovi bez oznake uređaja (stariji) se ne diraju.
+    if (!f.appProperties.dev || f.appProperties.dev !== devId()) continue;
     if (Date.now() - (Date.parse(f.createdTime) || 0) < ORPHAN_MS) continue; // deljenje je možda upravo u toku (druga kartica)
     await drive.driveApi(`${API}/files/${encodeURIComponent(f.id)}`, { method: 'DELETE' }).catch(() => {});
     n++;
