@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.81
+Last updated: 2026-11-30 · current release: 2.5.82
 
 ---
 
@@ -30,11 +30,9 @@ Last updated: 2026-11-30 · current release: 2.5.81
 
 | Item | Size | Source | Notes |
 |---|---|---|---|
-| **Parts per student in a class song** (Bas / Lako / Ritam / Melodija) | M | owner; teacher + game-design agents | The teacher assigns all parts. For connected students the part arrives privately; never names in a public link. After the class link. |
 | **Class link from home** | S | owner | The link already works anywhere. Cannot carry sound or keep people in time; useful beside a video call. Do not call it a "virtual classroom". |
-| **More tunings + custom tuning; chromatic mode** | M | acoustics + competition agents | 5 tunings today; Fender Tune has 26 for free. Tuner code — owner approval. |
-| **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Tuner code — owner approval. |
-| **Clean up after the move** | S | product-fit agent | Pre-move safety copy stays on devices forever; "Get songs from the old connection" row is permanent; unused texts. Cleanup release planned ~60 days after 2.5.66. |
+| **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Decided not to merge (2.5.82): the games' copy is deliberate so game changes can never affect the tuner; the core (yin) is already shared in audio.js. Chromatic mode reuses the games' any-note mode instead. |
+| **Clean up after the move** | S | product-fit agent | Pre-move safety copy stays on devices forever; "Get songs from the old connection" row is permanent; unused texts. Cleanup release planned ~60 days after 2.5.66. | Not before late January 2027 (2.5.66 shipped 2026-11-27). |
 
 ## Ideas (not decided)
 
@@ -76,6 +74,7 @@ Last updated: 2026-11-30 · current release: 2.5.81
 
 | Version | What |
 |---|---|
+| 2.5.82 | Tuner: 6 more tunings, Custom tuning (per-string −/+, synced), Chromatic mode (any note, with octave; uses the games' any-note detector so string tuning is unchanged); parts per student in a class song (private, via inbox) |
 | 2.5.81 | Level 0 before MARLI put; one homework (note + tasks); group lesson attendance + group note (phone too); saved groups; teacher weekly overview on phone; report for parent; practice settings sync; design consistency pass |
 | 2.5.80 | Metronome subdivision + silent bars, ear training without mic (higher/lower, major/minor, interval), Clean chord (string by string), sound-delay offer after late rounds, Play-along slow-down + A–B loop, aligned part rhythms |
 | 2.5.79 | Strumming: one pattern display everywhere (beats, 1 e & a, faint-arrow rests, swing label, on stage), quiet pattern check, typed stroke order recognized, rumba/bossa fixed; teacher sets rhythm + tempo in a song task, student practises it, teacher sees clean tempo |

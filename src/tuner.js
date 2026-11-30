@@ -11,7 +11,7 @@ import { dialog, esc } from './ui.js';
 import { createWave } from './tunerWave.js';
 import { tunerSettingsHTML, bindTunerSettings, loadTunerSettings, roomToSensitivity, getPrec } from './tunerSettings.js';
 import { KNOBS, ART_W, ART_H } from './headstockKnobs.js';
-import { TUNING_IDS, tuningOf, cleanTuning, tuningNotes } from './tunings.js';
+import { TUNING_IDS, tuningOf, cleanTunerTuning as cleanTuning, tuningNotes, setCustomTuning } from './tunings.js';
 import { dn } from './naming.js';
 
 // slot 0 = najviši par ključeva
@@ -135,6 +135,7 @@ export function createTuner(root) {
         <input type="checkbox" id="tAuto" checked aria-label="${esc(t('tuner.autoHint'))}">
         <span class="auto-track"><span class="auto-word">AUTO</span><span class="auto-thumb"></span></span>
       </label>
+      <button class="chip active tu-chroma-chip" id="tChromaChip" type="button" hidden>${esc(t('chroma.short'))}</button>
       <button class="icon-btn tuner-set" id="tSet" type="button" aria-haspopup="dialog" aria-label="${esc(t('tuner.settings'))}" title="${esc(t('tuner.settings'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M7.5 3.5c1.6-.9 3-1 4.5-.3 1.5-.7 2.9-.6 4.5.3l-.9 13.3-1.6 3.7h-4l-1.6-3.7z"/><path d="M7.4 7H4.6M7.6 11H4.6M7.8 15H4.6M16.6 7h2.8M16.4 11h2.8M16.2 15h2.8"/><circle cx="4" cy="7" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="4" cy="15" r="1.3"/><circle cx="20" cy="7" r="1.3"/><circle cx="20" cy="11" r="1.3"/><circle cx="20" cy="15" r="1.3"/></svg></button>
       <div class="tuner-prog" id="tProg" role="group" hidden>
         <span class="prog-dots" id="tProgDots"></span><b class="prog-div" aria-hidden="true"></b>
@@ -170,6 +171,17 @@ export function createTuner(root) {
   let mic = null, analyser = null, buf = null, timer = 0;
   let a4 = 440;
   const tracker = new PitchTracker({ a4 });
+  // v2.5.82: hromatski tuner — bilo koja nota (ukulele, bas, druga štimovanja). Koristi „bilo koja nota“ iz detekcije
+  // za igre (practicePitch.js); detekcija tunera za žice ostaje ista.
+  let chroma = false, chromaTracker = null;
+  async function setChroma(on) {
+    chroma = !!on;
+    if (chroma && !chromaTracker) { const { PracticePitch } = await import('./practicePitch.js'); chromaTracker = new PracticePitch({ a4 }); chromaTracker.setAnyNote(28, 88); }
+    if (chromaTracker) { chromaTracker.a4 = a4; chromaTracker.reset?.(); }
+    root.querySelector('.tuner-view')?.classList.toggle('tu-chroma', chroma);
+    const cc = root.querySelector('#tChromaChip'); if (cc) cc.hidden = !chroma; // jasno da je hromatski uključen; dodir = podešavanja
+    idle();
+  }
   let tuning = 'standard';
   const noteOf = (id) => dn(tuningOf(tuning).names[id]);
   let shownCents = 0;     // izglađen položaj kazaljke
@@ -277,13 +289,14 @@ export function createTuner(root) {
   function idle() {
     wave.set({ active: false });
     meter.dataset.state = 'idle';
-    const ready = done.size === 6;
+    const ready = !chroma && done.size === 6;
     meter.classList.toggle('ready', ready);
     // v2.4.1: posle prve naštimovane žice — koja je sledeća (redom 6 → 1), istaknuta i na glavi gitare
-    const nx = auto && !ready && done.size ? [0, 1, 2, 3, 4, 5].find((s) => !done.has(s)) : -1;
+    const nx = !chroma && auto && !ready && done.size ? [0, 1, 2, 3, 4, 5].find((s) => !done.has(s)) : -1;
     root.querySelectorAll('.knob').forEach((el) => el.classList.toggle('next', +el.dataset.s === nx));
-    $('tNote').textContent = ready ? t('tuner.ready') : nx >= 0 ? noteOf(nx) : auto ? '–' : noteOf(selected);
+    $('tNote').textContent = ready ? t('tuner.ready') : nx >= 0 ? noteOf(nx) : auto || chroma ? '–' : noteOf(selected);
     if (nx >= 0) $('tCents').textContent = t('tuner.next', { n: STRINGS[nx].num }); else $('tCents').innerHTML = '&nbsp;';
+    if (chroma) $('tCents').textContent = t('chroma.idle');
     meter.classList.remove('held');
     shownCents = 0;
     shownSid = -1;
@@ -301,7 +314,8 @@ export function createTuner(root) {
     // v2.4.1: ton je zelen i miran duže od pola sekunde — dovoljno je svako drugo merenje (manje baterije)
     if (greenSince && now - greenSince > 500 && (++frameN & 1)) return;
     analyser.getFloatTimeDomainData(buf);
-    const r = tracker.process(buf, mic.ctx.sampleRate, now);
+    const r = chroma && chromaTracker ? chromaTracker.process(buf, mic.ctx.sampleRate, now) : tracker.process(buf, mic.ctx.sampleRate, now);
+    if (chroma && r.state === 'tracking') { r.sid = -100 - r.sid; if (r.settled == null) r.settled = !!r.stable; r.judge = null; } // bez žica i „gotovo“
     if (r.state !== 'tracking') greenSince = 0;
     if (r.state === 'far') { // v2.5.78: žica je daleko od tona (ili zvoni pogrešna žica) — reci u kom smeru, bez zelene kazaljke
       const st = STRINGS[r.sid] || {};
@@ -314,7 +328,7 @@ export function createTuner(root) {
       const sid = r.sid;
       if (meter.classList.contains('held')) { meter.classList.remove('held'); meter.dataset.state = 'idle'; }
       root.querySelectorAll('.knob.next').forEach((el) => el.classList.remove('next'));
-      if (auto) markActive(sid);
+      if (auto && !chroma) markActive(sid);
       // Prvo očitavanje odmah pomera kazaljku; posle toga lagano izglađivanje:
       // veći pomak → brže praćenje, sitno podrhtavanje (< 0,8 centa) se ignoriše.
       const fresh = meter.dataset.state === 'idle' || sid !== shownSid;
@@ -325,7 +339,7 @@ export function createTuner(root) {
       else if (ad > 0.6) shownCents += d * (ad > 10 ? 0.8 : ad > 3 ? 0.5 : 0.22);
       shownSid = sid;
       setNeedle(shownCents);
-      $('tNote').textContent = dn(midiName(69 + 12 * Math.log2(r.freq / a4)).name);
+      { const mm = Math.round(69 + 12 * Math.log2(r.freq / a4)); $('tNote').textContent = dn(midiName(69 + 12 * Math.log2(r.freq / a4)).name) + (chroma ? String(Math.floor(mm / 12) - 1) : ''); } // hromatski: i oktava
       const cr = Math.round(shownCents);
       const ac = Math.abs(cr), m10 = ac % 10, m100 = ac % 100;
       const form = m10 === 1 && m100 !== 11 ? 'tuner.cents1' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'tuner.cents2' : 'tuner.cents';
@@ -433,18 +447,20 @@ export function createTuner(root) {
     const p = dialog({ title: t('tuner.settings'), body: tunerSettingsHTML(st), html: true, className: 'tset-modal', buttons: [] });
     const box = [...document.querySelectorAll('.tset-modal')].pop();
     if (box) bindTunerSettings(box, st, (ch) => {
-      if (ch.tuning) applyTuning(ch.tuning);
+      if (ch.tuning) { tuning = ''; applyTuning(ch.tuning); } // i „Svoje“ posle izmene tona žice
+      if ('chroma' in ch) setChroma(ch.chroma);
       if (ch.room) tracker.setSensitivity(roomToSensitivity(ch.room));
       if (ch.a4) { a4 = ch.a4; tracker.a4 = a4; }
       if (ch.prec) prec = ch.prec;
     });
     await p;
   });
-  const loadTuning = async () => applyTuning(await settings.get('tuning', 'standard'));
+  const loadTuning = async () => { setCustomTuning(await settings.get('tuningCustom', null)); applyTuning(await settings.get('tuning', 'standard')); setChroma(!!(await settings.get('tunerChroma', false))); };
   applyTuning('standard');
   loadTuning();
 
   $('tStartBtn').addEventListener('click', start);
+  $('tChromaChip').addEventListener('click', () => $('tSet').click());
   // v2.4.1: povratak u aplikaciju — ako je tuner slušao kad je sklonjena, nastavi sam (dozvola za mikrofon već data)
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !resumeOnShow || running || !root.isConnected || !root.querySelector('.tuner-view')?.offsetParent) return;

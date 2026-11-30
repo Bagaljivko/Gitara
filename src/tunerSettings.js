@@ -3,7 +3,8 @@
 import { settings } from './db.js';
 import { t } from './i18n.js';
 import { esc } from './ui.js';
-import { TUNING_IDS, cleanTuning, tuningNotes } from './tunings.js';
+import { TUNER_IDS, cleanTunerTuning, tuningNotes, tuningOf, setCustomTuning, cleanCustom, STD, nameOfMidi } from './tunings.js';
+import { dn } from './naming.js';
 
 // Soba: novi ključ „tunerRoom“ (stari „tunerSens“ se više ne čita). Svi počinju na „Auto“, a izbor
 // napravljen posle ove verzije se pamti; vraćanje stare rezervne kopije ga ne menja.
@@ -17,7 +18,9 @@ export async function getPrec() { const p = await settings.get('tunerPrec', 'nor
 export async function loadTunerSettings() {
   return {
     prec: await getPrec(),
-    tuning: cleanTuning(await settings.get('tuning', 'standard')),
+    tuning: cleanTunerTuning(await settings.get('tuning', 'standard')),
+    custom: (setCustomTuning(await settings.get('tuningCustom', null)), cleanCustom(await settings.get('tuningCustom', null)) || [...STD]),
+    chroma: !!(await settings.get('tunerChroma', false)),
     room: await getRoom(),
     a4: Number(await settings.get('a4', 440)) || 440,
   };
@@ -25,12 +28,16 @@ export async function loadTunerSettings() {
 
 /** HTML panela (bez naslova — naslov daje prozor ili kartica). */
 export function tunerSettingsHTML(s) {
-  return `<div class="tset">
+  return `<div class="tset${s.chroma ? ' chroma-on' : ''}">
+    <h3 class="tset-h">${t('chroma.head')}</h3>
+    <label class="switch tset-chroma"><input type="checkbox" data-chroma ${s.chroma ? 'checked' : ''}><span class="switch-track"><span class="switch-thumb"></span></span><span><b>${t('chroma.title')}</b><small class="muted">${t('chroma.sub')}</small></span></label>
     <h3 class="tset-h">${t('tuning.label')}</h3>
     <div class="tset-tunings" role="radiogroup" aria-label="${esc(t('tuning.label'))}">
-      ${TUNING_IDS.map((id) => `<button role="radio" class="tset-tuning${id === s.tuning ? ' active' : ''}" data-tuning="${id}" aria-checked="${id === s.tuning}">
-        <b>${esc(t('tuning.' + id))}</b><span>${esc(tuningNotes(id))}</span></button>`).join('')}
+      ${TUNER_IDS.map((id) => `<button role="radio" class="tset-tuning${id === s.tuning ? ' active' : ''}" data-tuning="${id}" aria-checked="${id === s.tuning}">
+        <b>${esc(t('tuning.' + id))}</b><span data-tnotes="${id}">${esc(tuningNotes(id))}</span></button>`).join('')}
     </div>
+    <div class="tset-custom" data-custom ${s.tuning === 'custom' ? '' : 'hidden'}>${customRows(s.custom)}</div>
+
     <h3 class="tset-h">${t('room.title')}</h3>
     <div class="seg-tabs tset-room" role="radiogroup" aria-label="${esc(t('room.title'))}">
       ${ROOMS.map((r) => `<button role="radio" data-room="${r}" class="${r === s.room ? 'active' : ''}" aria-checked="${r === s.room}">${t('room.' + r)}</button>`).join('')}
@@ -53,16 +60,33 @@ export function tunerSettingsHTML(s) {
   </div>`;
 }
 
+// v2.5.82: „Svoje“ štimovanje — za svaku žicu ton −/+ (najviše 5 polutonova od standardnog)
+function customRows(m) {
+  return `<p class="small muted">${t('tuning.customHelp')}</p><div class="set-grp">${m.map((v, i) => `<div class="tch-row tset-crow"><span class="sr-ic">${6 - i}</span><span><b>${esc(dn(nameOfMidi(v)))}${Math.floor(v / 12) - 1}</b><small>${v === STD[i] ? t('tuning.customStd') : (v > STD[i] ? '+' : '−') + Math.abs(v - STD[i])}</small></span><span class="tset-cbtn"><button class="btn round small" data-cs="${i}:-1" aria-label="${esc(t('set.decrease'))}">−</button><button class="btn round small" data-cs="${i}:1" aria-label="${esc(t('set.increase'))}">+</button></span></div>`).join('')}</div>`;
+}
 /** Poveži dugmad; svaka promena se odmah čuva i javlja preko onChange({ tuning | room | a4 }). */
 export function bindTunerSettings(el, s, onChange = () => {}) {
+  el.querySelector('[data-chroma]')?.addEventListener('change', async (e) => { s.chroma = e.target.checked; el.querySelector('.tset')?.classList.toggle('chroma-on', s.chroma); await settings.set('tunerChroma', s.chroma); onChange({ chroma: s.chroma }); });
   el.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-tuning]');
     const rb = e.target.closest('[data-room]');
     const ab = e.target.closest('[data-a4]');
     const pb = e.target.closest('[data-prec]');
+    const cs = e.target.closest('[data-cs]');
+    if (cs) {
+      const [i, d] = cs.dataset.cs.split(':').map(Number);
+      s.custom = cleanCustom(s.custom.map((v, k) => (k === i ? v + d : v))) || s.custom;
+      setCustomTuning(s.custom);
+      await settings.set('tuningCustom', s.custom);
+      el.querySelector('[data-custom]').innerHTML = customRows(s.custom);
+      const n = el.querySelector('[data-tnotes="custom"]'); if (n) n.textContent = tuningNotes('custom');
+      if (s.tuning === 'custom') onChange({ tuning: 'custom' });
+      return;
+    }
     if (tb) {
       s.tuning = tb.dataset.tuning;
       el.querySelectorAll('[data-tuning]').forEach((x) => { const on = x === tb; x.classList.toggle('active', on); x.setAttribute('aria-checked', on); });
+      el.querySelector('[data-custom]').hidden = s.tuning !== 'custom';
       await settings.set('tuning', s.tuning);
       onChange({ tuning: s.tuning });
     } else if (rb) {

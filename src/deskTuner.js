@@ -5,10 +5,12 @@
 import { t } from './i18n.js';
 import { esc } from './ui.js';
 import { settings, events } from './db.js';
-import { tuningOf, cleanTuning } from './tunings.js';
+import { tuningOf, cleanTunerTuning as cleanTuning, setCustomTuning } from './tunings.js';
 import { dn } from './naming.js';
 
 async function chips() {
+  setCustomTuning(await settings.get('tuningCustom', null));
+  if (await settings.get('tunerChroma', false)) return { chroma: true, tuning: t('chroma.short'), a4: `A4 = ${Number(await settings.get('a4', 440)) || 440} Hz` };
   const tu = cleanTuning(await settings.get('tuning', 'standard'));
   const a4 = Number(await settings.get('a4', 440)) || 440;
   return { tuning: `${t('tuning.' + tu)} · ${tuningOf(tu).names.map((n) => dn(n)).join(' ')}`, a4: `A4 = ${a4} Hz` };
@@ -23,6 +25,7 @@ async function paint() {
   const c = await chips();
   const a = h.querySelector('[data-dtu="tuning"]'), b = h.querySelector('[data-dtu="a4"]');
   if (a) a.textContent = c.tuning; if (b) b.textContent = c.a4;
+  const sub = h.querySelector('.dtu-sub'); if (sub) sub.textContent = c.chroma ? t('chroma.idle') : t('dtu.sub'); // v2.5.82
 }
 let inited = false;
 export function initDeskTuner() {
@@ -31,7 +34,7 @@ export function initDeskTuner() {
   const app = document.getElementById('app');
   if (app) new MutationObserver(later).observe(app, { childList: true });
   addEventListener('hashchange', later);
-  events.addEventListener('settings-changed', (e) => { if (['tuning', 'a4', 'noteNames', 'lang'].includes(e.detail)) later(); });
+  events.addEventListener('settings-changed', (e) => { if (['tuning', 'a4', 'noteNames', 'lang', 'tunerChroma', 'tuningCustom'].includes(e.detail)) later(); });
   import('./i18n.js').then((m) => m.onLangChange?.(() => { document.querySelectorAll('.dtu-sub, .dtu-chip').forEach((x) => x.remove()); later(); })).catch(() => {});
   later();
 }

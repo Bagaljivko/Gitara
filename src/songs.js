@@ -1148,6 +1148,7 @@ export async function renderSong(root, id, nav = null, params = null) {
     <div id="sBody">
       <div id="sHead"></div>
       <div class="song-chips" id="sChips"></div>
+      <div id="sPart"></div>
       <div class="mg-note" id="sDup" hidden></div>
       ${stored.recording ? '' : `<div class="song-tb" id="sTb" role="toolbar" aria-label="${esc(t('stb.label'))}">
         <button class="btn stb-focus" data-tb="focus" title="${esc(t('stb.focusTip'))}">⤢ <span>${t('stb.focus')}</span> <kbd>F</kbd></button>
@@ -1200,6 +1201,7 @@ export async function renderSong(root, id, nav = null, params = null) {
       <button class="end-chip" id="sShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg> ${t('song.shareShort')}</button>
     </div>
   </section>`;
+  import('./classParts.js').then((C) => C.partBannerHTML(stored)).then((h) => { const el = root.querySelector('#sPart'); if (el && h) el.innerHTML = h; }).catch(() => {}); // v2.5.82: „Tvoj deo“ na času
   const $ = (q) => root.querySelector('#' + q);
 
   // Akordi koji se SVIRAJU: zapisani akordi (zvučni tonalitet) + transpozicija − kapodaster.

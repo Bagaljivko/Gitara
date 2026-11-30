@@ -36,3 +36,16 @@ test('v2.5.81: izveštaj za roditelja', async () => {
   assert.equal(s.split('\n').length, 9);
   assert.equal(reportText({ name: 'Ana', w: null }).split('\n').length, 4);
 });
+
+test('v2.5.82: štimovanja — nova, svoje (granice), nazivi', async () => {
+  const T = await import('../src/tunings.js');
+  assert.deepEqual(T.tuningOf('openD').names, ['D', 'A', 'D', 'F#', 'A', 'D']);
+  assert.deepEqual(T.tuningOf('dropC').midi, [36, 43, 48, 53, 57, 62]);
+  assert.deepEqual(T.cleanCustom([30, 45, 50, 55, 59, 70]), [35, 45, 50, 55, 59, 69], 'najviše 5 polutonova od standardnog');
+  assert.equal(T.cleanCustom([1, 2]), null);
+  T.setCustomTuning([38, 45, 50, 55, 59, 64]);
+  assert.deepEqual(T.tuningOf('custom').names, ['D', 'A', 'D', 'G', 'B', 'E']);
+  assert.equal(T.cleanTuning('custom'), 'standard', 'pesma ne nosi „Svoje“');
+  assert.equal(T.cleanTunerTuning('custom'), 'custom');
+  assert.ok(T.TUNER_IDS.length === T.TUNING_IDS.length + 1 && T.TUNING_IDS.length === 11);
+});

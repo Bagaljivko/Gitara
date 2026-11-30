@@ -1,6 +1,6 @@
 // Rad bez interneta: cela aplikacija se čuva u kešu i služi iz njega (uvek ista, usklađena verzija).
 // Nova verzija = novi broj u CACHE (scripts/update-sw.mjs). Aplikacija tada prikaže „Osveži“.
-const CACHE = "gitara-v255";
+const CACHE = "gitara-v257";
 const SHELL = [
   "./",
   "index.html",
@@ -20,6 +20,7 @@ const SHELL = [
   "src/classDialog.js",
   "src/classLink.js",
   "src/classMine.js",
+  "src/classParts.js",
   "src/classView.js",
   "src/collate.js",
   "src/collections.js",
