@@ -5,7 +5,7 @@
 //    može da se upiše/nalepi kao tekst („D DU UDU“) ili otkuca palcem (prevlačenje dole/gore uz klik)
 import { esc } from './ui.js';
 import { t } from './i18n.js';
-import { PATTERNS, SIGNATURES, Metronome, patternName, countLabels, arrowOf, cleanPattern, slotsPerBeatOf } from './rhythm.js';
+import { PATTERNS, SIGNATURES, Metronome, patternName, countLabels, arrowOf, restArrow, cleanPattern, slotsPerBeatOf, patternHTML, issuesHTML } from './rhythm.js';
 import { settings } from './db.js';
 
 const SIGS = ['4/4', '3/4', '6/8', '2/4'];
@@ -20,6 +20,17 @@ export function parseStrumText(txt, sig = null) {
   const map = { D: 'D', d: 'D', '↓': 'D', V: 'D', v: 'D', U: 'U', u: 'U', '↑': 'U', '^': 'U', X: 'x', x: 'x', '✕': 'x', '×': 'x', B: 'B', b: 'B' };
   let s = String(txt || '').replace(/\s+$/, '').replace(/^\s+/, '');
   if (!s) return null;
+  // v2.5.79: „D D U U D U“ i „DDUUDU“ su samo redosled udaraca (bez pauza) — pronađi obrazac sa istim udarcima
+  const toks = s.split(/\s+/);
+  const onlyStrokes = !/[-._]/.test(s) && (toks.length === 1 || (toks.every((x) => [...x].length === 1) && !/\s\s/.test(s)));
+  if (onlyStrokes) {
+    const strokes = toks.join('').split('').map((ch) => map[ch] || '').join('');
+    if (strokes.length >= 2 && strokes.length === toks.join('').length) {
+      const pref = (a) => (a.sig === (sig || '4/4') ? 0 : a.sig === '4/4' ? 1 : 2) + (a.swing ? 0.5 : 0) + (a.steps.length > 8 ? 0.2 : 0);
+      const hit = strokes.length < 4 ? null : PATTERNS.filter((x) => x.steps.replace(/-/g, '') === strokes && (!sig || x.sig === sig)).sort((a, b) => pref(a) - pref(b) || a.lv - b.lv)[0];
+      if (hit) return { sig: hit.sig, steps: hit.steps, fit: true, matched: hit.id };
+    }
+  }
   let steps = [...s].map((ch) => map[ch] || '-').join('');
   if (!/[DUxB]/.test(steps)) return null;
   if (steps.length > 8 && steps.length <= 16 && (!sig || sig === '4/4')) { steps = (steps + '-'.repeat(16)).slice(0, 16); return { sig: '4/4', steps, fit: true, sixteen: true }; }
@@ -66,16 +77,13 @@ async function removeMy(id) {
   await settings.set('myRhythms', l.filter((x) => x.id !== id));
 }
 
-const patHTML = (p, cls = '') => {
-  const c = countLabels(p);
-  return `<div class="pattern ${cls}${p.steps.length > 8 ? ' p16' : ''}" aria-label="${esc(p.steps)}">${[...p.steps].map((s, i) => `<span class="pstep s-${s === '-' ? 'rest' : s}" data-i="${i}"><b>${arrowOf(s)}</b><i>${c[i]}</i></span>`).join('')}</div>`;
-};
+const patHTML = (p, cls = '') => patternHTML(p, { cls });
 
 /**
  * Otvara izbor ritma. current: trenutni obrazac (ili null); inherit: deo pesme (nudi „Kao cela pesma“).
  * Vraća { pattern } | { none: true } | { inherit: true } | null (odustao).
  */
-export function openRhythmPicker({ current = null, title = '', inherit = false, bpm = 90 } = {}) {
+export function openRhythmPicker({ current = null, title = '', inherit = false, bpm = 90, sig: songSig = null, top = false } = {}) {
   return new Promise(async (resolve) => {
     const mine = await myRhythms();
     const met = new Metronome();
@@ -89,7 +97,7 @@ export function openRhythmPicker({ current = null, title = '', inherit = false, 
     let playingScope = null;
 
     const wrap = document.createElement('div');
-    wrap.className = 'modal-backdrop sheet-backdrop rp-backdrop';
+    wrap.className = 'modal-backdrop sheet-backdrop rp-backdrop' + (top ? ' rp-top' : '');
     wrap.innerHTML = `<div class="sheet rp-sheet" role="dialog" aria-modal="true" aria-label="${esc(title || t('strum.title'))}"><div class="sheet-grip"></div><div class="rp-in"></div></div>`;
     const box = wrap.querySelector('.rp-in');
     const stop = () => { met.stop(); playingScope = null; wrap.querySelectorAll('.pstep.now').forEach((x) => x.classList.remove('now')); wrap.querySelectorAll('.rp-card.playing, .rp-play.playing').forEach((x) => x.classList.remove('playing')); };
@@ -106,8 +114,8 @@ export function openRhythmPicker({ current = null, title = '', inherit = false, 
       };
       met.start();
     };
-    const done = (v) => { stop(); wrap.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
-    const onKey = (e) => { if (e.key === 'Escape') done(null); };
+    const done = (v) => { stop(); wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } }; // v2.5.79: Esc zatvara samo izbor ritma, ne i prozor ispod
     wrap.__close = () => done(null);
 
     // ---------- lista kartica ----------
@@ -157,7 +165,8 @@ export function openRhythmPicker({ current = null, title = '', inherit = false, 
           ${slotsPerBeatOf(p) === 2 && p.sig !== '6/8' ? `<button class="rp-chip${p.swing ? ' on' : ''}" data-feel="swing" aria-pressed="${!!p.swing}">${t('rp.swingOpt')}</button>` : ''}
         </div>
         <p class="small muted rp-help">${t('rp.cellHelp')}</p>
-        <div class="rp-cells pattern${p.steps.length > 8 ? ' p16' : ''}" style="--n:${p.steps.length}">${[...p.steps].map((s, i) => `<button class="pstep rp-cell s-${s === '-' ? 'rest' : s}" data-cell="${i}" aria-label="${c[i]}: ${t('rp.s' + (s === '-' ? 'rest' : s))}"><b>${arrowOf(s)}</b><i>${c[i]}</i></button>`).join('')}</div>
+        <div class="rp-cells pattern${p.steps.length > 8 ? ' p16' : ''}" style="--n:${p.steps.length}">${[...p.steps].map((s, i) => `<button class="pstep rp-cell s-${s === '-' ? 'rest' : s}" data-cell="${i}" aria-label="${c[i]}: ${t('rp.s' + (s === '-' ? 'rest' : s))}"><b>${s === '-' ? restArrow(i) : arrowOf(s)}</b><i>${c[i]}</i></button>`).join('')}</div>
+        ${issuesHTML(p, bpm, songSig)}
         <div class="rp-row">
           <button class="icon-btn rp-play${playingScope === '.rp-cells' ? ' playing' : ''}" data-act="bplay" aria-label="${t('pat.play')}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
           <button class="btn small" data-act="tap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.2V7.5a1.5 1.5 0 0 1 3 0v4.7l3.8.7a2 2 0 0 1 1.6 2.3l-.8 4.6A2 2 0 0 1 14.6 21H10a2 2 0 0 1-1.6-.8l-3.1-4.1 1-1a1.5 1.5 0 0 1 2-.1l.7.6V11.2z"/></svg> ${t('rp.tapIn')}</button>
@@ -330,13 +339,13 @@ export function openRhythmPicker({ current = null, title = '', inherit = false, 
       refreshCells();
       const g = box.querySelector('#rpText'); g.value = keep;
       const f2 = box.querySelector('#rpFit');
-      f2.hidden = r.fit; f2.textContent = t('rp.typeFit', { n: r.steps.length, sig: r.sig });
+      f2.hidden = r.fit && !r.matched; f2.textContent = r.matched ? t('rp.typeMatched', { name: patternName(PATTERNS.find((x) => x.id === r.matched)) }) : t('rp.typeFit', { n: r.steps.length, sig: r.sig });
     });
     wrap.addEventListener('keydown', (e) => {
       const card = e.target.closest && e.target.closest('.rp-card');
       if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
     });
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     document.body.appendChild(wrap);
     drawList();
   });

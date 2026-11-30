@@ -103,7 +103,7 @@ export async function saveResult(gameId, res, key = null) {
     const bm = Math.max(rec.bestMetric ?? -1, res.metric != null ? Math.round(res.metric) : -1);
     if (bm >= 0) out.bestMetric = bm; // npr. Promena akorda: čistih promena u minuti
     // v2.5.78: lestvica — najbrži tempo odsviran čisto (80+); „Čekaj me“ nema tempo i ne računa se
-    const cb = Math.max(rec.cleanBpm || 0, Number(res.score) >= 80 && !res.noTempoUp && tNow ? tNow : 0); if (cb) out.cleanBpm = cb;
+    const cb = Math.max(rec.cleanBpm || 0, Number(res.score) >= 80 && !res.noTempoUp && tNow ? tNow : 0, Math.round(Number(res.cleanAt) || 0)); if (cb) out.cleanBpm = Math.min(300, cb); // v2.5.79: cleanAt = igra sama kaže da je runda čista (Ritam i promene)
     if (rec.challenge || res.challenge) out.challenge = true; // „Izazov“ (najveća brzina) odsviran sa 90+
     // v1.80: runde i najbolji rezultat po danu (poslednje 3 nedelje) — za nedeljni pregled (i napredak za nastavnika)
     const dn = dayNum(day), wk = { ...(rec.wk || {}) }, w = wk[dn] || [0, 0];

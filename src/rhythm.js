@@ -24,7 +24,7 @@ export const PATTERNS = [
   { id: 'rock', sig: '4/4', steps: 'D-DUxUDU', lv: 3, g: 'rock' },
   { id: 'punk', sig: '4/4', steps: 'DDDDDDDD', lv: 2, g: 'rock' },
   { id: 'chuck', sig: '4/4', steps: 'D-xUD-xU', lv: 3, g: 'rock' },
-  { id: 'rumba', sig: '4/4', steps: 'D-DUx-DU', lv: 3, g: 'latin' },
+  { id: 'rumba', sig: '4/4', steps: 'D-xU-UxU', lv: 3, g: 'latin' },
   { id: 'reggae', sig: '4/4', steps: '-U-U-U-U', lv: 2, g: 'reggae' },
   { id: 'boomchick', sig: '4/4', steps: 'B-D-B-D-', lv: 2, g: 'country' },
   { id: 'boomchick2', sig: '4/4', steps: 'B-DUB-DU', lv: 3, g: 'country' },
@@ -34,7 +34,7 @@ export const PATTERNS = [
   // 4/4 — šesnaestine
   { id: 'pop16', sig: '4/4', steps: 'D-DUx-DU-UDUx-DU', lv: 3, g: 'pop' },
   { id: 'funk16', sig: '4/4', steps: 'DUxUDUDUDUxUDUDU', lv: 3, g: 'funk' },
-  { id: 'bossa', sig: '4/4', steps: 'B--DB-D-B--DB-D-', lv: 3, g: 'latin' },
+  { id: 'bossa', sig: '4/4', steps: 'B--UB-D-B--UB-D-', lv: 3, g: 'latin' },
   // v2.5.2: sa listova MARLI puta (I'm Yours, Wicked Game, Zombie, Hotel California)
   { id: 'island', sig: '4/4', steps: 'D-D--UDU', swing: true, lv: 2, g: 'reggae' },
   { id: 'steady', sig: '4/4', steps: 'D-D-DUDU', lv: 1, g: 'pop' },
@@ -75,28 +75,81 @@ export function cleanPattern(p) {
   return out;
 }
 
-/** Oznake doba ispod strelica: „1 & 2 &…“ ili „1 2 3 4 5 6“ za 6/8. */
+/** Oznake doba ispod strelica: „1 & 2 &…“, „1 e & a“ za šesnaestine, „1 2 3 4 5 6“ za 6/8. */
 export function countLabels(p) {
-  const sg = SIGNATURES[p.sig] || SIGNATURES['4/4'];
   const and = t('pat.and');
   const k = slotsPerBeatOf(p);
-  if (k === 4) return [...p.steps].map((_, i) => (i % 4 === 0 ? String(i / 4 + 1) : i % 4 === 2 ? and : '·'));
+  if (k === 4) return [...p.steps].map((_, i) => (i % 4 === 0 ? String(i / 4 + 1) : i % 4 === 2 ? and : i % 4 === 1 ? t('pat.e') : t('pat.a')));
   return [...p.steps].map((_, i) => (k === 2 ? (i % 2 ? and : String(i / 2 + 1)) : String(i + 1)));
 }
 
+// v2.5.79: jedan znak za svaki korak, svuda isti (prigušeno je uvek ✕, bas je B)
 const ARROW = { D: '↓', U: '↑', x: '✕', B: 'B', '-': '·' };
 export const arrowOf = (s) => ARROW[s] || '·';
+/** Pauza se crta kao bleda strelica u smeru u kome ruka ionako ide (dole na dobi, gore između). */
+export const restArrow = (i) => (i % 2 ? '↑' : '↓');
 
-/** HTML prikaz obrasca: strelice sa brojanjem ispod. */
-export function patternHTML(p, { compact = false } = {}) {
+/** Koliko koraka čini jednu grupu (doba) na ekranu: osmine 2, šesnaestine 4, 6/8 po 3. */
+export function groupOf(p) {
+  const k = slotsPerBeatOf(p);
+  return k === 1 ? (p.sig === '6/8' ? 3 : 1) : k;
+}
+
+/**
+ * HTML prikaz obrasca — isti svuda (pesma, izbor ritma, vežbe, Sviraj).
+ * Koraci su grupisani po dobi (red se lomi samo između doba); pauza je bleda strelica;
+ * šafl ima oznaku. cls: dodatna klasa („big“, „rp-pat“…).
+ */
+export function patternHTML(p, { compact = false, cls = '' } = {}) {
   const counts = countLabels(p);
-  return `<div class="pattern${compact ? ' compact' : ''}${p.steps.length > 8 ? ' p16' : ''}${p.swing ? ' swing' : ''}" aria-label="${p.steps}">${[...p.steps].map((s, i) => `<span class="pstep s-${s === '-' ? 'rest' : s}" data-i="${i}"><b>${arrowOf(s)}</b><i>${counts[i]}</i></span>`).join('')}</div>`;
+  const g = groupOf(p);
+  const steps = [...p.steps];
+  const cell = (s, i) => `<span class="pstep s-${s === '-' ? 'rest' : s}" data-i="${i}"><b>${s === '-' ? restArrow(i) : arrowOf(s)}</b><i>${counts[i]}</i></span>`;
+  let body = '';
+  for (let i = 0; i < steps.length; i += g) body += `<span class="pbeat">${steps.slice(i, i + g).map((s, j) => cell(s, i + j)).join('')}</span>`;
+  const label = `${p.steps}${p.swing ? ' swing' : ''}`;
+  return `<div class="pattern${compact ? ' compact' : ''}${cls ? ' ' + cls : ''}${p.steps.length > 8 ? ' p16' : ''}${p.swing ? ' swing' : ''}" aria-label="${label}">${body}${p.swing ? `<span class="pswing" title="${t('pat.swingTip')}">${t('pat.swingMark')}</span>` : ''}</div>`;
+}
+
+/** Kratak tekst obrasca grupisan po dobi („↓· ↓↑ ·↑ ↓↑“) — za redove, dugmad i PDF. */
+export function patternLine(p) {
+  const g = groupOf(p);
+  const a = [...p.steps].map(arrowOf);
+  const out = [];
+  for (let i = 0; i < a.length; i += g) out.push(a.slice(i, i + g).join(''));
+  return out.join(' ');
 }
 
 /** Tekstualni prikaz za PDF: dva reda (strelice, brojanje). */
 export function patternText(p) {
   const counts = countLabels(p);
   return { arrows: [...p.steps].map((s) => arrowOf(s).padEnd(2)).join(''), counts: counts.map((c) => c.padEnd(2)).join('') };
+}
+
+/**
+ * v2.5.79: „Da li je obrazac u redu?“ — tihe napomene, ništa se ne menja samo od sebe.
+ * Vraća listu kodova: len (dužina ne odgovara taktu), sig (takt obrasca ≠ takt pesme),
+ * hand (strelica protiv pokreta ruke), fast (šesnaestine prebrze za tempo).
+ */
+export function patternIssues(p, { sig = null, bpm = 0 } = {}) {
+  const out = [];
+  if (!p || !p.steps) return out;
+  const sp = SIGNATURES[p.sig] || SIGNATURES['4/4'];
+  const n = p.steps.length / sp.beats;
+  if (!(n === 2 || n === 4 || (p.sig === '6/8' && n === 1))) out.push('len');
+  if (sig && SIGNATURES[sig] && sig !== p.sig) out.push('sig');
+  const k = slotsPerBeatOf(p);
+  if (p.sig !== '6/8' && (k === 2 || k === 4) && /U/.test(p.steps)) {
+    if ([...p.steps].some((s, i) => (s === 'D' && i % 2 === 1) || (s === 'U' && i % 2 === 0))) out.push('hand');
+  }
+  if (k === 4 && Number(bpm) > 110) out.push('fast');
+  return out;
+}
+
+/** v2.5.79: tiha napomena ispod obrasca (ruka, tempo, dužina) — samo kad nešto nije uobičajeno. */
+export function issuesHTML(p, bpm = 0, sig = null) {
+  const l = patternIssues(p, { bpm, sig }).filter((k) => k !== 'len' || /[DUxB]/.test(p.steps));
+  return l.length ? `<p class="small muted pat-note">${l.map((k) => t('pat.issue.' + k, { bpm, sig: sig || '', psig: p.sig })).join(' ')}</p>` : '';
 }
 
 /**

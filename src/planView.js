@@ -7,6 +7,7 @@ import * as CS from './chordSeq.js';
 import { dn } from './naming.js';
 import { songs as db } from './db.js';
 import * as P from './plan.js';
+import { patternHTML } from './rhythm.js';
 
 /** Nazivi igara i koraka skala su u practiceText.js (učitava se uz Vežbe) — ovde po potrebi. */
 async function texts() {
@@ -35,7 +36,7 @@ function rowHTML(x, s, { lock = false, next = false, quiet = false } = {}) {
     : manual ? `<button class="btn small" data-mine="${esc(x.id)}">${t('plan.learned')}</button><button class="pl-go" data-go="${esc(x.id)}" aria-label="${esc(t('plan.open'))}">›</button>`
     : goBtn;
   return `<div class="pl-tk${s.done ? ' done' : ''}${lock ? ' lock' : ''}${next ? ' pl-nx' : ''}"><span class="pl-ck">${s.done ? CK : ''}</span>
-    <span class="pl-tb">${next ? `<span class="pl-k pl-nxk">${t('plan.nextK')}</span>` : ''}<b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${!s.done && !lock && x.note ? `<small class="pl-tn">${getLang() === 'en' ? '“' : '„'}${esc(x.note)}${getLang() === 'en' ? '”' : '“'}</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
+    <span class="pl-tb">${next ? `<span class="pl-k pl-nxk">${t('plan.nextK')}</span>` : ''}<b>${esc(P.taskTitle(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${rhLine(x, s.tempo)}${!s.done && !lock && x.note ? `<small class="pl-tn">${getLang() === 'en' ? '“' : '„'}${esc(x.note)}${getLang() === 'en' ? '”' : '“'}</small>` : ''}${!s.done && !lock && x.goal && x.goal.t !== 'x' && s.v > 0 ? `<span class="pl-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></span>` : ''}</span>${btn}</div>`;
 }
 function bindRows(el, r, redraw) {
   const all = [...r.loose, ...(r.plan ? r.plan.weeks.flatMap((w) => w.tasks) : [])];
@@ -99,6 +100,13 @@ export async function drawMyPlan(el) {
   if (el.firstElementChild) bindRows(el.firstElementChild, r, () => drawMyPlan(el));
 }
 
+/** v2.5.79: „↓· ↓↑ ·↑ ↓↑ · 80 BPM“ — ritam i tempo zadatka pesme (tempo: dostignut čist tempo, ako se zna). */
+function rhLine(x, tempo = 0) {
+  if (!x.rh && !x.bpm) return '';
+  const b = x.bpm ? (tempo ? `${tempo}/${x.bpm} BPM` : `${x.bpm} BPM`) : '';
+  return `<span class="pl-rh">${x.rh ? patternHTML(x.rh, { compact: true }) : ''}${b ? `<small>${esc(b)}</small>` : ''}</span>`;
+}
+
 // ---------------- nastavnik: „Predloži vežbu“ ----------------
 const GOALS = { r: [2, 3, 4, 5, 8], p: [70, 75, 80, 85, 90], m: [10, 20, 30, 60] };
 /** Dijalog. week: broj nedelje (u plan) ili null. Vraća { task, where: 'loose' | 'plan' } ili null. */
@@ -107,7 +115,12 @@ export async function suggestFlow(student, { week = null, hasPlan = false, edit 
   const lib = (await db.list()).filter((s) => !s.deleted && !s.recording).sort((a, b) => String(a.title).localeCompare(String(b.title)));
   const v = edit ? JSON.parse(JSON.stringify(edit)) : { k: 'g', g: 'promena', pr: ['G', 'C'], goal: { t: 'r', n: 4 }, due: week == null ? 'w' : '', note: '' };
   if (!v.song) v.song = { t: lib[0]?.title || '', a: lib[0]?.artist || '' };
+  // v2.5.79: ritam i tempo pesme se predlože sami (nastavnik može da promeni ili skloni)
+  const libSong = () => lib.find((s) => s.title === v.song.t && (!v.song.a || (s.artist || '') === v.song.a)) || lib.find((s) => s.title === v.song.t) || null;
+  const fromSong = () => { const s = libSong(); v.rh = s && s.strum ? P.cleanRh(s.strum) : null; v.bpm = s && Number(s.bpm) ? Math.round(Number(s.bpm)) : 0; v.rhAuto = true; };
+  if (!edit) fromSong(); else v.rhAuto = false;
   if (!v.st) v.st = 'first';
+  const act = (k, key) => `<button type="button" class="btn small" data-rh="${k}">${esc(t(key))}</button>`; // v2.5.79: radnje, ne izbor
   const chip = (on, attrs, label) => `<button type="button" class="chip${on ? ' active' : ''}" ${attrs}>${esc(label)}</button>`;
   const body = () => {
     const rows = [];
@@ -117,7 +130,9 @@ export async function suggestFlow(student, { week = null, hasPlan = false, edit 
       if (v.g === 'promena') rows.push([t('plan.f.pair'), CS.PRESETS.map((p) => chip(v.pr && v.pr.join() === p.seq.join(), `data-pr="${p.seq.join()}"`, CS.presetLabel(p))).join('') + `<input id="plSeq" class="pl-seq" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(t('cs.ownPh'))}" value="${esc(v.pr && !CS.PRESETS.some((p) => p.seq.join() === v.pr.join()) ? v.pr.map(dn).join(' ') : '')}">`]);
     }
     if (v.k === 'p') rows.push([t('plan.f.song'), lib.length ? `<select id="plSong">${lib.map((s) => `<option value="${esc(s.id)}"${s.title === v.song.t ? ' selected' : ''}>${esc(s.title)}${s.artist ? ' — ' + esc(s.artist) : ''}</option>`).join('')}</select>` : `<span class="muted small">${t('plan.noLib')}</span>`],
-      [t('plan.f.part'), `<input id="plPart" maxlength="40" placeholder="${esc(t('plan.partPh'))}" value="${esc(v.part || '')}">`]);
+      [t('plan.f.part'), `<input id="plPart" maxlength="40" placeholder="${esc(t('plan.partPh'))}" value="${esc(v.part || '')}">`],
+      [t('plan.f.rhythm'), (v.rh ? `<span class="pl-rhv">${patternHTML(v.rh, { compact: true })}</span>${act('pick', 'plan.rh.change')}${act('none', 'plan.rh.none')}` : act('pick', 'plan.rh.add') + (libSong()?.strum ? act('song', 'plan.rh.song') : ''))],
+      [t('plan.f.tempo'), [0, ...new Set([60, 80, 100, ...(libSong() && Number(libSong().bpm) ? [Math.round(Number(libSong().bpm))] : []), ...(v.bpm ? [v.bpm] : [])])].sort((a, b) => a - b).map((n) => chip((v.bpm || 0) === n, `data-bpm="${n}"`, n ? `${n} BPM` : t('plan.rh.noTempo'))).join('')]);
     if (v.k === 'n') rows.push([t('plan.f.title'), `<input id="plTitle" maxlength="80" value="${esc(v.song.t)}" list="plLib" autocomplete="off"><datalist id="plLib">${lib.slice(0, 300).map((s) => `<option value="${esc(s.title)}">`).join('')}</datalist>`],
       [t('plan.f.artist'), `<input id="plArtist" maxlength="60" value="${esc(v.song.a || '')}">`]);
     if (v.k === 's') rows.push([t('plan.f.step'), P.STEPS.map((s) => chip(v.st === s, `data-st="${s}"`, t('sk.step.' + s))).join('')]);
@@ -141,7 +156,7 @@ export async function suggestFlow(student, { week = null, hasPlan = false, edit 
     if (q('#plNote')) v.note = q('#plNote').value;
     if (q('#plSeq') && q('#plSeq').value.trim()) { const pr = q('#plSeq').value.split(/[\s,–-]+/).map(CS.normName).filter(CS.known).slice(0, CS.MAX_SEQ); if (pr.length >= 2) v.pr = pr; }
     if (q('#plPart')) v.part = q('#plPart').value;
-    if (q('#plSong')) { const s = lib.find((x) => x.id === q('#plSong').value); if (s) v.song = { t: s.title, a: s.artist || '' }; }
+    if (q('#plSong')) { const s = lib.find((x) => x.id === q('#plSong').value); if (s && (s.title !== v.song.t || (s.artist || '') !== (v.song.a || ''))) { v.song = { t: s.title, a: s.artist || '' }; if (v.rhAuto) { fromSong(); root.innerHTML = body(); } } }
     if (q('#plTitle')) { v.song = { t: q('#plTitle').value, a: q('#plArtist')?.value || '' }; const s = lib.find((x) => x.title === v.song.t); if (s && !v.song.a) v.song.a = s.artist || ''; }
   };
   root.addEventListener('input', (e) => { read(); if (e.target.id === 'plSeq') root.querySelectorAll('[data-pr]').forEach((x) => x.classList.toggle('active', !!v.pr && x.dataset.pr === v.pr.join())); });
@@ -157,6 +172,16 @@ export async function suggestFlow(student, { week = null, hasPlan = false, edit 
     if (d.gt) v.goal = d.gt === 'x' ? { t: 'x' } : { t: d.gt, n: GOALS[d.gt][d.gt === 'p' ? 2 : 1] };
     if (d.gn) v.goal = { ...v.goal, n: Number(d.gn) };
     if ('due' in d) v.due = d.due;
+    if ('bpm' in d) { v.bpm = Number(d.bpm) || 0; v.rhAuto = false; }
+    if (d.rh === 'none') { v.rh = null; v.rhAuto = false; }
+    if (d.rh === 'song') { const s0 = libSong(); v.rh = s0 && s0.strum ? P.cleanRh(s0.strum) : null; }
+    if (d.rh === 'pick') {
+      import('./rhythmPicker.js').then((m) => m.openRhythmPicker({ current: v.rh, title: t('plan.f.rhythm'), bpm: v.bpm || 90, top: true })).then((r) => {
+        if (!r) return;
+        v.rh = r.pattern ? P.cleanRh(r.pattern) : null; v.rhAuto = false; root.innerHTML = body();
+      });
+      return;
+    }
     root.innerHTML = body();
   });
   const res = await p;
@@ -193,7 +218,7 @@ export async function drawTeacherPlan(el, sid, prog = null) {
   const seenLine = (plan || tasks.length) && prog ? `<p class="muted small pl-seen">${esc(seenAt && seenAt >= sentAt - 60000 ? t('plan.seen', { d: dayTxt(seenAt) }) : t('plan.notSeen'))}</p>` : '';
   const looseOpen = tasks.filter((x) => !isDone(x) || Date.now() - x.at < 7 * 864e5);
   const item = (x, where, wi = -1) => `<div class="pl-it" draggable="${big && where === 'plan' ? 'true' : 'false'}" data-it="${esc(x.id)}" data-w="${wi}" tabindex="0">
-      ${tchChip(x, prog)}<b>${ICON[x.k]} ${esc(P.taskTitle(x))}</b><small>${esc(P.goalText(x.goal))}${x.note ? ' · „' + esc(x.note) + '“' : ''}</small></div>`;
+      ${tchChip(x, prog)}<b>${ICON[x.k]} ${esc(P.taskTitle(x))}</b><small>${esc(P.goalText(x.goal))}${x.note ? ' · „' + esc(x.note) + '“' : ''}</small>${rhLine(x, P.teacherStatus(x, prog)?.tempo || 0)}</div>`;
   const weeksHTML = plan ? plan.weeks.map((w, i) => {
     const done = w.done || (w.tasks.length && w.tasks.every(isDone));
     const n = w.tasks.filter(isDone).length;

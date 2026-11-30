@@ -130,7 +130,7 @@ export function createRhythmPane(el) {
     if (p) sig = p.sig;
     el.querySelectorAll('[data-sig]').forEach((b) => { const on = b.dataset.sig === sig; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
     const sp = SIGNATURES[sig];
-    $('mBig').innerHTML = p ? patternHTML(p).replace('class="pattern"', 'class="pattern big"')
+    $('mBig').innerHTML = p ? patternHTML(p, { cls: 'big' })
       : `<div class="pulse big">${Array.from({ length: sp.beats }, (_, i) => `<i class="${sp.accents.includes(i) ? 'acc' : ''}"><span>${i + 1}</span></i>`).join('')}</div>`;
     const ch = chords();
     $('mChordNow').textContent = dn(ch[0] || '');

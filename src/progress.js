@@ -175,7 +175,7 @@ export function cleanSummary(d) {
   if (!d || typeof d !== 'object') return null;
   const n = (v, max = 1e9) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
   const str = (v, k) => String(v || '').slice(0, k);
-  const tasks = {}; for (const [k, v] of Object.entries(d.tasks || {}).slice(0, 80)) if (/^[\w-]{1,24}$/.test(k) && Array.isArray(v)) tasks[k] = [n(v[0], 9999), v[1] ? 1 : 0];
+  const tasks = {}; for (const [k, v] of Object.entries(d.tasks || {}).slice(0, 80)) if (/^[\w-]{1,24}$/.test(k) && Array.isArray(v)) tasks[k] = [n(v[0], 9999), v[1] ? 1 : 0, ...(n(v[2], 300) ? [n(v[2], 300)] : [])];
   return { type: 'progress', via: 'msg', start: n(d.start), today: n(d.today), days: Array.from({ length: 7 }, (_, i) => n((d.days || [])[i], 864e5)), total: n(d.total, 7 * 864e5), lastWeek: n(d.lastWeek, 7 * 864e5), streak: n(d.streak, 3650), lastDay: n(d.lastDay), rounds: n(d.rounds, 1e5),
     games: (Array.isArray(d.games) ? d.games : []).slice(0, 6).filter((g) => g && /^[a-z]{2,12}$/.test(g.id)).map((g) => ({ id: g.id, n: n(g.n, 1e5), best: n(g.best, 100) })),
     songs: (Array.isArray(d.songs) ? d.songs : []).slice(0, 4).map((x) => ({ title: str(x && x.title, 80), n: n(x && x.n, 1e5), from: n(x && x.from, 100), to: n(x && x.to, 100) })),

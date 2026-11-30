@@ -681,6 +681,7 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 .rt-stil { justify-content: flex-start; margin: 0 -2px; }
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .rt-stil { flex-wrap: wrap; } }
 .rt-card .pattern { flex-wrap: nowrap; gap: 0; justify-content: space-between; }
+.rt-card .pbeat { flex: 1; min-width: 0; gap: 0; }
 .rt-card .pstep { min-width: 0; flex: 1; padding: 2px 0; }
 .rt-card .p16 .pstep b { font-size: 1.1rem; }
 .rt-card { padding: 12px 14px; margin: 0; text-align: left; }

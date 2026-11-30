@@ -23,7 +23,7 @@ import { tabBlockHTML, layoutTabs, playTab, noteAt, STRING_NAMES } from './tabs.
 import { easiestCapo, localStrum, patternById } from './suggest.js';
 import { isStandalone, isIOS, isComputer, canPromptInstall, promptInstall } from './install.js';
 import { settings } from './db.js';
-import { PATTERNS, patternHTML, patternName, Metronome } from './rhythm.js';
+import { PATTERNS, patternHTML, patternName, Metronome, issuesHTML } from './rhythm.js';
 import { keepAwake, allowSleep, setWakeZone } from './wakelock.js';
 import { getFolders, addFolder, folderLabel, isSystemFolder } from './collections.js';
 import { renderSetlistsPane, editSongFolders, manageFolder, askName } from './setlistsView.js';
@@ -1475,9 +1475,9 @@ export async function renderSong(root, id, nav = null, params = null) {
     const prog = progressionSummary(song);
     $('sDetBody').innerHTML = `
       <div class="det-sec strum-box">
-        ${stored.strum ? `<div class="strum-head"><span class="small muted">${t('strum.label')}</span> <b>${esc(patternName(stored.strum))}</b> <span class="small muted">${stored.strum.sig}</span>
+        ${stored.strum ? `<div class="strum-head"><span class="small muted">${t('strum.label')}</span> <b>${esc(patternName(stored.strum))}</b> <span class="small muted">${stored.strum.sig}${Number(stored.bpm) ? ` · ${Number(stored.bpm)} BPM` : ''}</span>
           <button class="icon-btn pat-play" id="sStrumPlay" aria-label="${t('pat.play')}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>
-          ${patternHTML(stored.strum)}` : ''}
+          ${patternHTML(stored.strum)}${issuesHTML(stored.strum, Number(stored.bpm) || 0)}` : ''}
         <button class="btn small" id="sStrumEdit">${stored.strum ? t('strum.change') : t('strum.add')}</button>
         ${secStrumHTML()}
       </div>
@@ -1751,7 +1751,7 @@ export async function renderSong(root, id, nav = null, params = null) {
     const cur = sec ? sec.strum : stored.strum;
     const title = sec ? t('strum.forSection', { name: sec.name ? sectionLabel(sec.name) : t('strum.section', { n: +target + 1 }) }) : t('strum.title');
     const { openRhythmPicker } = await import('./rhythmPicker.js');
-    const r = await openRhythmPicker({ current: cur || null, title, inherit: !!sec, bpm: await songBpm() });
+    const r = await openRhythmPicker({ current: cur || null, title, inherit: !!sec, bpm: await songBpm(), sig: sec && stored.strum ? stored.strum.sig : null });
     if (!r) return;
     const obj = sec || stored;
     if (r.pattern) obj.strum = { ...(r.pattern.id ? { id: r.pattern.id } : {}), ...(r.pattern.name && !r.pattern.id ? { name: r.pattern.name } : {}), sig: r.pattern.sig, steps: r.pattern.steps, ...(r.pattern.swing ? { swing: true } : {}) };

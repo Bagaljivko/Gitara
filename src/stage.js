@@ -14,7 +14,7 @@ import { transposeSong } from './songformat.js';
 import { renderSectionsHTML, fitLyrics, METRO_ICON } from './songs.js';
 import { songChords } from './songformat.js';
 import { chordSVG } from './diagram.js';
-import { Metronome } from './rhythm.js';
+import { Metronome, patternHTML } from './rhythm.js';
 import { layoutTabs } from './tabs.js';
 import { keepAwake, allowSleep } from './wakelock.js';
 import { cleanTuning } from './tunings.js';
@@ -113,6 +113,7 @@ export async function renderStage(root, setlistId, params, guest = null) {
     $('stRailBtn').hidden = !rail; $('stRailBtn').classList.toggle('on', !!rail && railPref()); $('stRailBtn').setAttribute('aria-pressed', String(!!rail && railPref()));
     $('stBody').innerHTML = `
       ${rail ? `<aside class="st-rail" aria-label="${esc(t('song.diagrams'))}"><div class="st-rail-h"><span>${esc(t('stage.rail'))}</span><button type="button" class="st-rail-x" id="stRailHide">${esc(t('stage.railHide'))} ›</button></div><div class="st-rail-g">${chords.map((c) => `<div class="st-d" data-c="${esc(c)}">${chordSVG(c, { voicing: (s.shapes || {})[c] || 0 })}</div>`).join('')}</div></aside>` : ''}
+      ${s.strum && s.type !== 'tab' ? `<div class="st-pat" aria-label="${esc(t('strum.label'))}">${patternHTML(s.strum, { compact: true })}</div>` : ''}
       <div class="lyrics stage-lyrics">${s.type === 'tab' ? '' : renderSectionsHTML(shapes.sections)}</div>
       <div class="stage-end">${next ? '' : `<p class="muted center">${t('stage.end')}</p>`}</div>`;
     if (s.type === 'tab') {

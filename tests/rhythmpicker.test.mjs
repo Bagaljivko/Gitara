@@ -24,7 +24,7 @@ test('library: ~27 rhythms, ids unique, every pattern valid and named (sr + shor
 test('16ths, swing and bass: grid, counting, cleaning', () => {
   const f = PATTERNS.find((p) => p.id === 'funk16');
   assert.equal(slotsPerBeatOf(f), 4);
-  assert.deepEqual(countLabels(f).slice(0, 5), ['1', '·', 'i', '·', '2']);
+  assert.deepEqual(countLabels(f).slice(0, 5), ['1', 'e', 'i', 'a', '2']); // v2.5.79: „1 e i a“
   assert.equal(slotsPerBeatOf({ sig: '4/4', steps: 'D-DU-UDU' }), 2);
   assert.equal(slotsPerBeatOf({ sig: '6/8', steps: 'D-UD-U' }), 1);
   assert.equal(cleanPattern({ sig: '4/4', steps: 'b-d-b-d-' }).steps, 'B-D-B-D-');
@@ -39,7 +39,8 @@ test('typed / pasted rhythm: chord-site notation, arrows, length → time signat
   assert.equal(parseStrumText('D DUDU').sig, '3/4');
   assert.equal(parseStrumText('D UD U', '6/8').sig, '6/8');
   assert.equal(parseStrumText('D DU').sig, '2/4');
-  assert.deepEqual(parseStrumText('DUxUDUDUDUxUDUDU'), { sig: '4/4', steps: 'DUxUDUDUDUxUDUDU', fit: true, sixteen: true });
+  assert.deepEqual(parseStrumText('DUxUDUDUDUxUDUDU'), { sig: '4/4', steps: 'DUxUDUDUDUxUDUDU', fit: true, matched: 'funk16' }); // v2.5.79: prepoznat iz biblioteke
+  assert.deepEqual(parseStrumText('DUxUDUDUDUxUDUD-'), { sig: '4/4', steps: 'DUxUDUDUDUxUDUD-', fit: true, sixteen: true });
   assert.equal(parseStrumText('B D B D ').steps, 'B-D-B-D-'.slice(0, 7) + '-');
   const short = parseStrumText('D D U', '4/4'); assert.equal(short.steps, 'D-D-U---'); assert.equal(short.fit, false);
   assert.equal(parseStrumText('hello?'), null);

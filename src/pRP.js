@@ -6,7 +6,7 @@
 // „Napravi mi“ (lestvica od 4 vežbe, svaka dodaje jednu novu stvar), „Iz pesme“ (akordi, ritam i tempo pesme).
 // Vežbe se čuvaju u settings 'rpList' (sinhronizuje se); napredak vežbe od nastavnika ide nastavniku (fajl napretka).
 import { strum } from './synth.js';
-import { chordNotes, PATTERNS, patternName } from './rhythm.js';
+import { chordNotes, PATTERNS, patternName, patternLine } from './rhythm.js';
 import { chordSVG } from './diagram.js';
 import { dn } from './naming.js';
 import { esc } from './ui.js';
@@ -26,10 +26,11 @@ const clampB = (v, d) => Math.max(40, Math.min(200, Math.round(Number(v) || d)))
 const PAT = (id) => PATTERNS.find((p) => p.id === id && p.sig === '4/4');
 /** Ritmovi za ovu vežbu (uvek neki obrazac — „samo na 1“ je Promena akorda). */
 export const RP_RHYTHMS = ['downs', 'slowpop', 'eighths', 'folk', 'pop', 'ballad44', 'rock', 'reggae', 'boomchick'].filter((id) => PAT(id));
-const STEPS_RE = /^[DUx-]{4,16}$/;
+const STEPS_RE = /^(?=.*[DUxB])[DUxB-]{4,16}$/;
 /** Obrazac (koraci „D-DU-UDU“) za id ili sopstveni obrazac iz pesme. */
 export const stepsOf = (ex) => (ex.steps && STEPS_RE.test(ex.steps) ? ex.steps : (PAT(ex.rhythm) || PAT('downs')).steps);
-export const arrows = (steps) => steps.split('').map((c) => (c === 'D' ? '↓' : c === 'U' ? '↑' : c === 'x' ? '×' : ' ')).join('').replace(/ +/g, ' ').trim();
+// v2.5.79: isti znaci kao svuda (B, ✕, pauza ·), grupisano po dobi
+export const arrows = (steps) => patternLine({ sig: '4/4', steps });
 export const rhythmName = (ex) => (ex.steps && !ex.rhythm ? tt('rp.songRhythm') : patternName(PAT(ex.rhythm) || PAT('downs')));
 const chordsLabel = (ex) => ex.chords.map((x) => dn(x.c)).join(' – ');
 
@@ -58,6 +59,7 @@ export function cleanRp(x) {
   if (Array.isArray(x.pair) && x.pair.length === 2 && x.pair.every(CS.known)) out.pair = x.pair.map((c) => clip(c, 10));
   if (Array.isArray(x.to)) out.to = x.to.map((s) => clip(s, 40)).slice(0, 60);
   if (x.gen) out.gen = clip(x.gen, 20);
+  if (x.tr) out.tr = 1; // v2.5.79: ritam/tempo zadao nastavnik (zadatak) — „Vežbaj pesmu“ ga ne vraća na ritam pesme
   const pr = x.prog || {};
   out.prog = { step: Math.max(0, Math.round(Number(pr.step) || 0)), clean: Array.isArray(pr.clean) ? pr.clean.map((n) => Math.max(0, Math.round(Number(n) || 0))).slice(0, 12) : [] };
   return out;
@@ -149,22 +151,31 @@ function songSecs(song, t) {
   return (song.sections || []).map((sec, i) => ({ name: sec.name || t('ex.part', { n: i + 1 }), ch: (sec.lines || []).flatMap((l) => [...(l.chords || [])].sort((a, b) => a.position - b.position).map((c) => c.chord)).filter(CS.known) })).filter((x) => x.ch.length >= 2);
 }
 /** v2.4.17: vežba ritma za pesmu bez pitanja — deo sa najviše različitih akorda (#/vezbe/rp?song=ID). */
-export async function songExAuto(id, t) {
+export async function songExAuto(id, t, over = null) {
   const { songs } = await import('./db.js');
   const song = await songs.get(id); if (!song) return null;
   (await import('./chords.js')).setSongGrips(song); // v2.5.5
   const secs = songSecs(song, t); if (!secs.length) return null;
   const n = secs.map((x) => new Set(x.ch).size), si = n.indexOf(Math.max(...n));
-  return songEx(song, secs, si);
+  return songEx(song, secs, si, over);
 }
-function songEx(song, secs, si) {
+/** v2.5.79: ritam/tempo iz zadatka nastavnika (#/vezbe/rp?song=…&rh=…&sig=…&bpm=…) — samo 4/4 ritam ide u ovu vežbu. */
+export function taskOver(params) {
+  const g = (k) => (params && params.get ? params.get(k) : null);
+  const steps = String(g('rh') || '').replace(/[^DUxB-]/g, ''), sig = g('sig') || '4/4', bpm = Math.round(Number(g('bpm')) || 0);
+  const o = {};
+  if (steps && STEPS_RE.test(steps) && sig === '4/4' && (steps.length === 8 || steps.length === 16)) o.steps = steps;
+  if (bpm >= 40 && bpm <= 220) o.bpm = bpm;
+  return Object.keys(o).length ? o : null;
+}
+function songEx(song, secs, si, over = null) {
   const ch = secs[si].ch.filter((c, k, a) => !k || c !== a[k - 1]).slice(0, 8);
   const shapes = song.shapes || {};
-  const bpm = clampB(song.bpm, 80);
-  const st = song.strum || null;
+  const bpm = clampB((over && over.bpm) || song.bpm, 80);
+  const st = over && over.steps ? { steps: over.steps, sig: '4/4', id: RP_RHYTHMS.find((id) => PAT(id).steps === over.steps) } : song.strum || null;
   const rh = st && RP_RHYTHMS.includes(st.id) ? st.id : st && st.steps && STEPS_RE.test(st.steps) && (!st.sig || st.sig === '4/4') ? '' : 'pop';
   const h = CS.hardest(CS.cleanSeq(ch, 4));
-  return cleanRp({ id: 'song-' + song.id + '-' + si, name: song.title, chords: ch.map((c) => ({ c, v: shapes[c] || 0 })), rhythm: rh, steps: rh ? undefined : st.steps, start: Math.max(45, r5(bpm * 0.6)), target: bpm, src: 'song',
+  return cleanRp({ id: 'song-' + song.id + '-' + si, name: song.title, chords: ch.map((c) => ({ c, v: shapes[c] || 0 })), rhythm: rh, steps: rh ? undefined : st.steps, start: Math.max(45, r5(bpm * 0.6)), target: bpm, src: 'song', ...(over ? { tr: 1 } : {}),
     song: { id: song.id, title: song.title, artist: song.artist || '', sec: secs[si].name }, pair: h ? [h.a, h.b] : null, plan: { solo: 1, b16: 0, b8: 0, b4: 0, fin: 3 } });
 }
 
@@ -211,8 +222,15 @@ export function createGame(api) {
     const sid = !songAuto && api.params && api.params.get && api.params.get('song');
     if (sid) {
       songAuto = true;
-      const x = await songExAuto(sid, t);
-      if (x) { const old = all.find((y) => y.id === x.id); await saveEx(old ? { ...x, prog: old.prog } : x); all = await list(); st.tab = 'song'; st.open = x.id; }
+      const over = taskOver(api.params);
+      const x = await songExAuto(sid, t, over);
+      if (x) {
+        const old = all.find((y) => y.id === x.id);
+        // v2.5.79: vežba sa ritmom nastavnika ostaje takva i kad se otvori bez zadatka
+        const keep = old && old.tr && !over ? { rhythm: old.rhythm, steps: old.steps, target: old.target, start: old.start, tr: 1 } : {};
+        const same = old && JSON.stringify(old.chords) === JSON.stringify(x.chords);
+        await saveEx(cleanRp(old ? { ...x, ...keep, prog: same || !over ? old.prog : x.prog } : x)); all = await list(); st.tab = 'song'; st.open = x.id;
+      }
     }
   }
 
@@ -413,7 +431,7 @@ export function createGame(api) {
       const { ex, si, S, s } = R;
       const sc = scores(lastItems);
       const isClean = sc.chordPct >= 80 && sc.rhythmPct >= 70;
-      await api.finish({ score: stats.score, tempo: R.bpm, accuracy: stats.accuracy, quiet: true, noTempoUp: true });
+      await api.finish({ score: stats.score, tempo: R.bpm, accuracy: stats.accuracy, quiet: true, noTempoUp: true, ...(isClean && !drill ? { cleanAt: R.bpm } : {}) }, ex.song && ex.song.id ? [ex.song.id, 'rp'] : null); // v2.5.79: rezultat ide uz pesmu (zadatak sa ritmom vidi tempo)
       const wasDrill = !!drill; drill = null;
       let stepDone = false;
       if (!wasDrill && isClean) {

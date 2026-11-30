@@ -17,6 +17,14 @@ const clip = (s, n) => String(s || '').trim().slice(0, n);
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // ---------------- zadatak ----------------
+const RH_SIGS = ['2/4', '3/4', '4/4', '6/8'];
+/** v2.5.79: ritam uz zadatak pesme (isti zapis kao ritam pesme: koraci D/U/x/B/-). */
+export function cleanRh(r) {
+  if (!r || typeof r !== 'object') return null;
+  const steps = String(r.steps || '').replace(/[^DUxB-]/g, '');
+  if (steps.length < 2 || steps.length > 16 || !/[DUxB]/.test(steps)) return null;
+  return { sig: RH_SIGS.includes(r.sig) ? r.sig : '4/4', steps, ...(r.swing === true ? { swing: true } : {}), ...(typeof r.id === 'string' && /^[a-z0-9]{2,16}$/.test(r.id) ? { id: r.id } : {}) };
+}
 /** Očisti zadatak (iz fajla ili iz dijaloga) — samo poznata polja. */
 export function cleanTask(x) {
   if (!x || typeof x !== 'object' || !KINDS.includes(x.k)) return null;
@@ -24,6 +32,7 @@ export function cleanTask(x) {
   if (x.k === 'g') { if (!GAME_IDS.includes(x.g)) return null; o.g = x.g; if (x.g === 'promena' && Array.isArray(x.pr) && x.pr.length >= 2) o.pr = x.pr.slice(0, 16).map((c) => clip(c, 10)); }
   if (x.k === 'p' || x.k === 'n') { const s = x.song || {}; if (!clip(s.t, 80)) return null; o.song = { t: clip(s.t, 80), a: clip(s.a, 60) }; if (x.part) o.part = clip(x.part, 40); }
   if (x.k === 's') { if (!STEPS.includes(x.st)) return null; o.st = x.st; }
+  if (x.k === 'p') { const r = cleanRh(x.rh); if (r) o.rh = r; const b = Math.round(Number(x.bpm) || 0); if (b >= 40 && b <= 220) o.bpm = b; } // v2.5.79: ritam i tempo od nastavnika
   const g = x.goal || {};
   o.goal = ['r', 'p', 'm'].includes(g.t) ? { t: g.t, n: Math.max(1, Math.min(g.t === 'p' ? 100 : 600, Math.round(Number(g.n) || 1))) } : { t: 'x' };
   if (x.note) o.note = clip(x.note, 200);
@@ -99,7 +108,7 @@ export function taskStatus(x, c, b = null, doneMap = {}) {
     return { v, of, done, pct: Math.max(0, Math.min(1, done ? 1 : v / of)), ...extra };
   };
   const song = x.k === 'p' || x.k === 'n' ? findSong(c.lib, x.song) : null;
-  const extra = x.k === 'p' || x.k === 'n' ? (song ? { songId: song.id } : { missing: true }) : {};
+  const extra = x.k === 'p' || x.k === 'n' ? (song ? { songId: song.id, ...(x.bpm ? { tempo: Math.round(Number(c.st.songs?.[song.id]?.rp?.cleanBpm) || 0) } : {}) } : { missing: true }) : {};
   if (!b || goal.t === 'x') return res(0, extra);
   if (goal.t === 'm') return res(Math.max(0, Math.floor((totalMs(c) - b[2]) / 60000)), extra);
   if (goal.t === 'r') return res(Math.max(0, (cumOf(x, c) ?? b[0]) - b[0]), extra);
@@ -161,7 +170,7 @@ const pruneMap = (map, all) => { const ids = new Set(all.map((x) => x.id)); cons
 /** Za nastavnika (u sažetku napretka): stanje zadataka — samo id i brojevi. */
 export async function summaryTasks() {
   const r = await myTasks().catch(() => null); if (!r) return null;
-  const o = {}; for (const [id, s] of r.status) o[id] = [Math.min(9999, Math.round(s.v)), s.done ? 1 : 0];
+  const o = {}; for (const [id, s] of r.status) o[id] = [Math.min(9999, Math.round(s.v)), s.done ? 1 : 0, ...(s.tempo ? [Math.min(300, s.tempo)] : [])]; // v2.5.79: + čist tempo na ritmu pesme
   return Object.keys(o).length ? o : null;
 }
 
@@ -246,6 +255,8 @@ export async function openTask(x) {
   const lib = (await db.list().catch(() => [])).filter((s) => !s.deleted);
   const s = findSong(lib, x.song);
   if (!s) { toast(t('plan.noSong', { title: x.song.t })); return; }
+  // v2.5.79: zadatak sa ritmom / tempom nastavnika → odmah vežba ritma te pesme, sa tim ritmom i ciljnim tempom
+  if (x.k === 'p' && (x.rh || x.bpm)) { const q = new URLSearchParams({ song: s.id }); if (x.rh) { q.set('rh', x.rh.steps); q.set('sig', x.rh.sig); } if (x.bpm) q.set('bpm', String(x.bpm)); location.hash = '#/vezbe/rp?' + q.toString(); return; }
   location.hash = x.k === 'n' && (!x.goal || x.goal.t === 'x') ? '#/pesma/' + encodeURIComponent(s.id) : '#/vezbe/pesma/' + encodeURIComponent(s.id);
 }
 /** Učenik: ručno „Naučio/la sam“ (nova pesma bez cilja). */
@@ -322,5 +333,5 @@ export function teacherStatus(x, prog) {
   if (x.done) return { done: true, v: null };
   const r = prog && prog.tasks && prog.tasks[x.id];
   if (!r) return null;
-  return { v: r[0], done: !!r[1] };
+  return { v: r[0], done: !!r[1], ...(r[2] ? { tempo: r[2] } : {}) };
 }

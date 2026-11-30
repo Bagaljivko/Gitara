@@ -40,7 +40,7 @@ PRAVILA:
 6. NASLOV i IZVOĐAČ normalnim velikim i malim slovima (npr. „In My Life“, „John Lennon“), NIKAD sve velikim slovima. Izvođač nikad nije izdavač, sajt ni onaj ko je prepisao akorde. TONALITET je naznačen ili ga proceni iz akorda, istim imenovanjem kao akordi na papiru (npr. „Hm“ ako papir koristi H).
 7. Ako nešto ne može da se pročita, napiši najverovatnije čitanje; ne izostavljaj redove.
 8. NESIGURNO (samo zaista nesigurna mesta, najviše 15): akord „[upisano?drugo]“, npr. „[Hm?Em]“; reč „{upisano?drugo}“, npr. „{mrak?mrav}“.
-9. RITAM: ako na papiru postoji ritam udaranja (strelice ↓ ↑ ili „D DU UDU“), red „RITAM: <koraci> <takt>“ — jedan znak po osmini: D dole, U gore, x prigušeno, - pauza (npr. „↓ ↓↑ ↑↓↑“ u 4/4 je „D-DU-UDU 4/4“). Takt je 2/4, 3/4, 4/4 ili 6/8. Ako važi samo za jedan deo, napiši RITAM odmah ispod „# ime“ tog dela.
+9. RITAM: ako na papiru postoji ritam udaranja (strelice ↓ ↑ ili „D DU UDU“), red „RITAM: <koraci> <takt>“ — jedan znak po osmini: D dole, U gore, x prigušeno, B samo bas (palac), - pauza (npr. „↓ ↓↑ ↑↓↑“ u 4/4 je „D-DU-UDU 4/4“). Takt je 2/4, 3/4, 4/4 ili 6/8. Ako važi samo za jedan deo, napiši RITAM odmah ispod „# ime“ tog dela.
 10. TABLATURA (šest linija sa brojevima pragova): u delu kome pripada napiši red „TAB:“, pa TAČNO 6 redova odozgo e, B, G, D, A, E: svaki počinje nazivom žice i „|“, taktovi se odvajaju sa „|“, crtice popunjavaju prazna mesta, kolone poravnate (npr. „e|-----0-----|---------3-|“). Tehnike posle broja: h, p, /, \\, b, ~. Posle tablature, ako je takt naznačen: „TAKT: 3/4“. Ako slika ima samo tablaturu, a nisi siguran kom delu pesme pripada, napravi zaseban deo i dodaj red „TAB-MESTO: nejasno“.
 11. VRSTA: „akordi“ za pesmu sa tekstom i akordima (i kad ima malo tablature), „tab“ ako je ceo list tablatura/notni zapis kompozicije (prebiranje, klasična gitara, bez teksta). Ako nisi siguran: „akordi“.`;
 
@@ -49,10 +49,10 @@ const HEAD = /^(NASLOV|IZVO[ĐD]A[ČC]|TONALITET|VRSTA|RITAM|TAKT|TAB-MESTO)\s*:
 const CHORD = /^[A-H](?:#|b|is|es|s)?(?:[a-z0-9+#°ø()\-]*)(?:\/[A-H](?:#|b|is|es|s)?)?$/;
 const isChord = (c) => CHORD.test(c) && c.length <= 14;
 const strumOf = (s) => {
-  const m = /^([DUx\-.\s]+?)\s+(2\/4|3\/4|4\/4|6\/8)\s*$/i.exec(String(s).trim()) || /^([DUx\-.]+)$/i.exec(String(s).trim());
+  const m = /^([DUxB\-.\s]+?)\s+(2\/4|3\/4|4\/4|6\/8)\s*$/i.exec(String(s).trim()) || /^([DUxB\-.]+)$/i.exec(String(s).trim());
   if (!m) return null;
-  const steps = m[1].replace(/\s+/g, '').replace(/\./g, '-').replace(/d/g, 'D').replace(/u/g, 'U').replace(/X/g, 'x');
-  return steps && /^[DUx-]+$/.test(steps) ? { steps, sig: m[2] || '4/4' } : null;
+  const steps = m[1].replace(/\s+/g, '').replace(/\./g, '-').replace(/d/g, 'D').replace(/u/g, 'U').replace(/X/g, 'x').replace(/b/g, 'B');
+  return steps && /^[DUxB-]+$/.test(steps) && /[DUxB]/.test(steps) ? { steps, sig: m[2] || '4/4' } : null;
 };
 
 /** Jedan red „[G]Zakuni se [D]ljubavi“ → { text, chords:[{chord, position}], unsure:[…] }. */

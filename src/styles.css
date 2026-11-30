@@ -321,12 +321,27 @@ body.tuner-screen .nav { background: rgba(0, 0, 0, .97); }
 .pstep { display: flex; flex-direction: column; align-items: center; min-width: 30px; padding: 4px 2px; border-radius: 8px; transition: background .08s; }
 .pstep b { font-size: 1.5rem; line-height: 1.1; color: var(--text); }
 .pstep i { font-style: normal; font-size: .75rem; color: var(--muted); }
-.pstep.s-rest b { color: var(--line); }
+.pstep.s-rest b { color: var(--muted); opacity: .3; font-weight: 400; }
+/* v2.5.79: koraci grupisani po dobi — red se lomi samo između doba */
+.pbeat { display: flex; gap: 2px; }
+.pbeat + .pbeat { border-left: 1px solid var(--line); padding-left: 3px; }
+.pswing { align-self: center; font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-left: 4px; white-space: nowrap; }
+.pat-note { margin: 6px 0 0; }
+.st-pat { margin: 0 0 10px; }
+.st-pat .pattern { margin-top: 0; }
+.st-pat .pattern.compact .pstep b { font-size: 1.5rem; } /* v2.5.79: Sviraj se gleda iz daljine */
+.st-pat .pattern.compact .pstep i { font-size: .8rem; }
+.st-pat .pattern.compact .pstep { min-width: 26px; }
+@media (min-width: 900px) {
+  .sec-head .pattern.compact .pstep b { font-size: 1.35rem; }
+  .sec-head .pattern.compact .pstep i, .strum-box .pattern .pstep i { font-size: .78rem; }
+}
 .pstep.s-x b { color: var(--muted); font-size: 1.1rem; }
 .pstep.now { background: var(--accent); }
 .pstep.now b, .pstep.now i { color: var(--accent-ink); }
-.pattern.compact .pstep { min-width: 20px; padding: 0 1px; }
-.pattern.compact .pstep b { font-size: 1.05rem; }
+.pattern.compact .pstep { min-width: 22px; padding: 0 1px; }
+.pattern.compact .pstep b { font-size: 1.2rem; }
+.pattern.compact .pbeat + .pbeat { padding-left: 2px; }
 .pattern.compact .pstep i { font-size: .62rem; }
 
 /* Pesma: kapodaster, ritam, skrolovanje, setlista */
@@ -676,6 +691,7 @@ textarea.diag-report, textarea.diag-text { display: block; width: 100%; resize: 
 .rh-chord b.count { color: var(--text); }
 .rh-chord span { color: var(--muted); font-size: .9rem; }
 .pattern.big { justify-content: center; gap: 2px; flex-wrap: nowrap; }
+.pattern.big .pbeat { flex: 1; min-width: 0; justify-content: center; }
 .pattern.big .pstep { min-width: 0; flex: 1; max-width: 46px; padding: 6px 0; }
 .pattern.big .pstep b { font-size: 1.9rem; }
 .pattern.big .pstep i { font-size: .85rem; }
@@ -1233,7 +1249,8 @@ body.stage-mode main { padding-left: max(16px, env(safe-area-inset-left)); paddi
 .sug-mini-body { padding: 4px 6px 6px 0; }
 
 /* v1.56 — izbor ritma: kartice (dodir = svira), napravi svoj, otkucaj, ritam po delovima */
-.rp-backdrop { z-index: 80; } /* iznad panela „Akordi i ritam“ (ranije se otvarao ispod njega) */
+.rp-backdrop { z-index: 80; }
+.rp-backdrop.rp-top { z-index: 270; } /* v2.5.79: iz prozora zadatka (nastavnik) */ /* iznad panela „Akordi i ritam“ (ranije se otvarao ispod njega) */
 .rp-sheet { max-height: 88dvh; display: flex; flex-direction: column; padding-bottom: 0; }
 .rp-in { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; min-height: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 .rp-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 2px 0 10px; padding: 0; background: none; border: 0; }
@@ -1253,6 +1270,7 @@ body.stage-mode main { padding-left: max(16px, env(safe-area-inset-left)); paddi
 .rp-del { width: 32px; height: 32px; margin: -6px -6px -6px 0; }
 .rp-del svg { width: 16px; height: 16px; fill: currentColor; }
 .rp-pat { flex-wrap: nowrap; gap: 0; margin: 2px 0 0; justify-content: space-between; }
+.rp-pat .pbeat { flex: 1; min-width: 0; gap: 0; }
 .rp-pat .pstep { min-width: 0; flex: 1; padding: 2px 0; }
 .rp-pat .pstep b { font-size: 1.3rem; }
 .rp-pat .pstep i { font-size: .62rem; }
@@ -1284,19 +1302,18 @@ body.stage-mode main { padding-left: max(16px, env(safe-area-inset-left)); paddi
 .sec-strum-row > span { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-strum-row .rp-chip { flex: none; max-width: 60%; }
 /* v1.56 — 16-ine, šafl, bas, grupe */
-.pstep.s-B b { color: var(--accent); font-size: 1.05em; font-weight: 900; }
+.pstep.s-B b { color: var(--text); font-size: 1.05em; font-weight: 900; }
 .rp-group { grid-column: 1 / -1; margin: 10px 2px 0; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .rp-group:first-child { margin-top: 0; }
 .rp-card.rp-wide { grid-column: 1 / -1; }
 .rp-tag { flex: none; font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); border: 1px solid rgba(245, 165, 36, .5); border-radius: 6px; padding: 0 5px; }
 .rp-pat.p16 .pstep b { font-size: 1.05rem; }
-.rp-pat.p16 .pstep:nth-child(4n + 1) { border-left: 1px solid var(--line); }
 .rp-cells.p16 { grid-template-columns: repeat(8, 1fr); }
 .rp-cells.p16 .rp-cell { min-height: 54px; }
 .rp-cells.p16 .rp-cell:nth-child(4n + 1) { border-color: var(--muted); }
 .pattern.p16 { gap: 2px; }
-.pattern.compact.p16 .pstep { min-width: 14px; }
-.pattern.compact.p16 .pstep b { font-size: .85rem; }
+.pattern.compact.p16 .pstep { min-width: 15px; }
+.pattern.compact.p16 .pstep b { font-size: 1rem; }
 .rp-feel { margin: 0 0 6px; }
 .rp-head { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-bottom: 2px; }
 .rp-head .rp-opts { margin-bottom: 8px; }
@@ -2307,7 +2324,7 @@ a.ds-it { text-decoration: none; }
 .pl-types button span { display: block; font-size: 1.2rem; margin-bottom: 2px; }
 .pl-types button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .pl-form { display: grid; grid-template-columns: 80px 1fr; gap: 8px 10px; align-items: center; font-size: .86rem; }
-.pl-form > span { color: var(--muted); }
+.pl-form > span { color: var(--muted); align-self: start; padding-top: 8px; }
 .pl-form .chips { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
 .pl-form .chip { min-height: 32px; padding: 0 11px; font-size: .8rem; }
 .pl-form select, .pl-form input { width: 100%; box-sizing: border-box; min-height: 36px; }
@@ -2318,6 +2335,11 @@ a.ds-it { text-decoration: none; }
 .pl-it:hover, .pl-it:focus-visible { border-color: var(--accent); outline: none; }
 .pl-it b { display: block; font-size: .88rem; padding-right: 54px; }
 .pl-it small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.pl-rh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 3px; } /* v2.5.79: ritam uz zadatak */
+.pl-rh .pattern, .pl-rhv .pattern { margin-top: 0; pointer-events: none; }
+.pl-rh small { margin: 0; }
+.pl-rhv { flex-basis: 100%; }
+.pl-form .chips .btn.small { min-height: 32px; }
 .pl-it .pl-st { position: absolute; right: 9px; top: 9px; }
 .pl-it.drag { opacity: .85; background: var(--surface-2); border-radius: 14px; box-shadow: 0 10px 26px rgba(0, 0, 0, .6); outline: 1.5px solid rgba(245, 165, 36, .75); } /* v2.2: isti izgled kao zajedničko prevlačenje */
 .pl-st { display: inline-block; font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
