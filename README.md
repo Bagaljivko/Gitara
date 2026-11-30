@@ -96,4 +96,4 @@ Zvuk gitare (tuner, rečnik akorda, tablature, ritmovi): snimljeni tonovi akusti
 
 ## Prava
 
-© bagaljivko (MARLI). Sva prava zadržana — aplikaciju možeš da koristiš, ali kod ne sme da se kopira, menja ni objavljuje bez pisane dozvole. Delovi drugih autora (zvuci gitare, `vendor/`, `fonts/`) zadržavaju svoje licence. Vidi `LICENSE`.
+© Ilija Milutinović (MARLI). Sva prava zadržana — aplikaciju možeš da koristiš, ali kod ne sme da se kopira, menja ni objavljuje bez pisane dozvole. Delovi drugih autora (zvuci gitare, `vendor/`, `fonts/`) zadržavaju svoje licence. Vidi `LICENSE`.
