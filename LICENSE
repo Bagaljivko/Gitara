@@ -1,0 +1,15 @@
+Copyright (c) 2024-2026 bagaljivko (MARLI). All rights reserved.
+
+This repository and everything in it — source code, design, texts, songs and
+course content, tests, scripts and documentation — is proprietary.
+
+You may use the MARLI app as a user at https://bagaljivko.github.io/gitara/.
+No other permission is granted. Without prior written permission from the
+owner you may not copy, modify, distribute, publish, sublicense, sell, or use
+this code or any part of it in another product or service.
+
+Third-party parts keep their own licenses and are not covered by this notice:
+- assets/guitar/*.mp3 — FluidR3_GM (Frank Wen) via MIDI.js Soundfonts
+  (Benjamin Gleitzman), CC BY 3.0 (see assets/guitar/LICENSE.txt)
+- vendor/ — jsPDF and other bundled libraries, under their own licenses
+- fonts/ — DejaVu Sans Mono, under the DejaVu Fonts license
