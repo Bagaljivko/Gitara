@@ -37,13 +37,31 @@ async function put(sid, item) {
 }
 
 /** Dijalog beleške (jedan ili više učenika). lastHw: „↺ Prošli domaći“ upisuje poslednji domaći. */
-async function noteDialog(title, lock, init = {}, lastHw = '') {
+async function noteDialog(title, lock, init = {}, lastHw = '', sid = null) {
   const p = dialog({ title, html: true, className: 'tch-dlg les-dlg', body: `
     <label class="tch-lab">${t('les.did')}</label><textarea id="lnDid" rows="3" maxlength="600" placeholder="${esc(t('les.didPh'))}">${esc(init.did || '')}</textarea>
     <label class="tch-lab les-hw-lab">${t('les.hw')}${lastHw ? ` <button type="button" class="linkish les-copy" id="lnLast">↺ ${esc(t('les.lastHw'))}</button>` : ''}</label><textarea id="lnHw" rows="3" maxlength="600" placeholder="${esc(t('les.hwPh'))}">${esc(init.hw || '')}</textarea>
+    ${sid ? '<div class="les-tasks" id="lnTasks"></div>' : ''}
     <p class="tch-lock">🔒 ${esc(lock)}</p>`,
   buttons: [{ label: t('common.cancel'), value: null }, { label: t('les.send'), value: 'ok', kind: 'primary' }] });
   const box = [...document.querySelectorAll('.modal-backdrop')].pop();
+  // v2.5.81: jedan domaći — uz tekst domaćeg i zadaci u Vežbama (učenik ih vidi zajedno); „+ Zadatak“ odavde
+  const drawTasks = async () => {
+    const el = box.querySelector('#lnTasks'); if (!el) return;
+    const P = await import('./plan.js'); const d = await P.getStudentPlan(sid); if (!d) return;
+    const cw = d.plan ? P.currentWeek(d.plan, () => false) : -1;
+    const n = d.tasks.filter((x) => !x.done).length + (d.plan && cw >= 0 ? d.plan.weeks[cw].tasks.length : 0);
+    el.innerHTML = `<span class="small muted">${esc(t('les.tasksN', { n }))}</span><button type="button" class="btn small" id="lnTask">${esc(t('les.addTask'))}</button>`;
+    el.querySelector('#lnTask').addEventListener('click', async () => {
+      const st = await (await TM()).getStudent(sid); const V = await import('./planView.js');
+      const r = await V.suggestFlow(st, { hasPlan: !!d.plan }); if (!r) return;
+      const d2 = await P.getStudentPlan(sid);
+      if (r.where === 'plan' && d2.plan) { const wi = Math.max(0, P.currentWeek(d2.plan, () => false)); d2.plan.weeks[wi < 0 ? d2.plan.weeks.length - 1 : wi].tasks.push(r.task); await P.saveStudentPlan(sid, { tasks: d2.tasks, plan: d2.plan }); }
+      else { const { due, ...x } = r.task; await P.saveStudentPlan(sid, { tasks: [...d2.tasks, { ...x, ...(due ? { due } : {}) }], plan: d2.plan }); }
+      drawTasks();
+    });
+  };
+  if (sid) drawTasks().catch(() => {});
   setTimeout(() => box.querySelector(init.hw && !init.did ? '#lnDid' : '#lnDid')?.focus(), 50);
   const val = { did: init.did || '', hw: init.hw || '' };
   box.querySelector('#lnDid').addEventListener('input', (e) => (val.did = e.target.value));
@@ -65,7 +83,7 @@ async function sendNote(sid, n, quiet = false) {
 export async function noteFlow(sid, edit = null, prefill = null) {
   const tm = await TM(); const st = await tm.getStudent(sid); if (!st) return false;
   const last = (st.notes || []).find((x) => x.hw && (!edit || x.id !== edit.id));
-  const v = await noteDialog(t('les.noteT', { name: st.name }), t('les.noteLock', { name: st.name }), edit || prefill || {}, edit ? '' : (last ? last.hw : ''));
+  const v = await noteDialog(t('les.noteT', { name: st.name }), t('les.noteLock', { name: st.name }), edit || prefill || {}, edit ? '' : (last ? last.hw : ''), sid);
   if (!v) return false;
   const { did, hw } = v;
   const n = { id: edit ? edit.id : uid(), at: edit ? edit.at : Date.now(), did, hw };
@@ -149,13 +167,24 @@ export async function goalFlow(sid) {
 }
 
 /** v2.4.9: više učenika odjednom — ista beleška/domaći, cilj ili podsetnik. */
+/** v2.5.81: beleška za celu grupu (grupni čas u rasporedu) — isti tekst svakom učeniku. */
+export async function groupNote(sids) {
+  const v = await noteDialog(t('les.groupNoteT', { n: sids.length }), t('les.groupLock')); if (!v) return 0;
+  const at = Date.now(); let ok = 0;
+  for (const id of sids) if (await sendNote(id, { id: uid(), at, did: v.did, hw: v.hw }, true)) ok++;
+  toast(ok === sids.length ? t('les.groupDone', { n: ok }) : t('les.groupPart', { n: ok, m: sids.length })); return ok;
+}
 export async function groupFlow(preSel = []) {
   const tm = await TM(); const sts = await tm.getStudents();
   if (!sts.length) { toast(t('les.groupNone')); return false; }
   const sel = new Set(preSel.length ? preSel : []);
+  // v2.5.81: sačuvane grupe (sinhronizuju se: settings 'stGroups' = [{ id, name, sids }])
+  let groups = ((await (await import('./db.js')).settings.get('stGroups', [])) || []).filter((g) => g && g.id && Array.isArray(g.sids));
+  const gChips = () => groups.map((g) => `<button type="button" class="chip" data-grpid="${esc(g.id)}">${esc(g.name)} · ${g.sids.filter((id) => sts.some((s) => s.id === id)).length}</button>`).join('');
   const p = dialog({ title: t('les.groupT'), html: true, className: 'tch-dlg les-dlg les-group', body: `
     <p class="muted small">${esc(t('les.groupSub'))}</p>
-    <div class="les-gtop"><button type="button" class="linkish" id="lgAll">${esc(t('les.groupAll'))}</button></div>
+    <div class="chips les-gsaved" id="lgSaved">${gChips()}</div>
+    <div class="les-gtop"><button type="button" class="linkish" id="lgAll">${esc(t('les.groupAll'))}</button><button type="button" class="linkish" id="lgSave">${esc(t('grp.save'))}</button></div>
     <div class="bulk-list les-glist">${sts.map((s) => `<button type="button" class="bulk-it${sel.has(s.id) ? ' on' : ''}" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${sel.has(s.id)}"><span class="bulk-cb">${sel.has(s.id) ? '✓' : ''}</span><span class="bulk-t"><b>${esc(s.name)}</b>${s.box && s.box.f ? '' : `<small class="muted">${esc(t('les.groupNoBox'))}</small>`}</span></button>`).join('')}</div>`,
   buttons: [{ label: t('common.cancel'), value: null }, { label: '🔔 ' + t('les.remind'), value: 'nudge' }, { label: '🎯 ' + t('les.goalBtn'), value: 'goal' }, { label: '📝 ' + t('les.addNote'), value: 'note', kind: 'primary' }] });
   const box = [...document.querySelectorAll('.modal-backdrop')].pop();
@@ -163,7 +192,17 @@ export async function groupFlow(preSel = []) {
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sid]'); if (b) { const id = b.dataset.sid; sel.has(id) ? sel.delete(id) : sel.add(id); sync(); return; }
     if (e.target.closest('#lgAll')) { const all = sel.size === sts.length; sts.forEach((s) => (all ? sel.delete(s.id) : sel.add(s.id))); sync(); }
+    const gc = e.target.closest('[data-grpid]'); if (gc) { const g = groups.find((x) => x.id === gc.dataset.grpid); if (g) { sel.clear(); g.sids.forEach((id) => sts.some((s) => s.id === id) && sel.add(id)); sync(); } return; }
+    if (e.target.closest('#lgSave')) saveGroup();
   });
+  async function saveGroup() {
+    if (!sel.size) { toast(t('grp.pick')); return; }
+    const name = String((await (await import('./setlistsView.js')).askName(t('grp.nameQ'))) || '').trim().slice(0, 40); if (!name) return; // isti prozor kao za ime liste
+    const { settings } = await import('./db.js');
+    groups = [...groups.filter((g) => g.name !== name), { id: 'g' + uid(), name, sids: [...sel] }].slice(-20);
+    await settings.set('stGroups', groups);
+    box.querySelector('#lgSaved').innerHTML = gChips(); toast(t('grp.saved', { name }));
+  }
   sync();
   const what = await p;
   if (!what || !sel.size) return false;

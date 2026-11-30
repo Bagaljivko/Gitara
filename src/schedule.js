@@ -313,13 +313,17 @@ export async function renderSchedule(root, params = new URLSearchParams()) {
       // čas grupe = dan i vreme same kartice (član kome je čas ove nedelje pomeren u grupu ima drugi redovan termin)
       const cid = `c${(new Date(o0.ts).getDay() + 6) % 7}-${hmOf(o0.ts).replace(':', '').padStart(4, '0')}`;
       const pp = dialog({ title: t('sch.grpT', { n: items.length }), html: true, className: 'tch-dlg', buttons: [], body: `<p class="small muted">${esc(L2.lessonWhen(Number(items[0][2])))}</p>${cid ? `<div class="set-grp">${await CD.classRowHTML(cid)}</div>` : ''}
+        <div class="set-grp">${Number(items[0][2]) < Date.now() ? `<button type="button" class="tch-row" data-gall="1"><span class="sr-ic" aria-hidden="true">✓</span><span><b>${esc(t('grp.allHere'))}</b><small>${esc(t('grp.allHereSub'))}</small></span></button>` : ''}<button type="button" class="tch-row" data-gnote="1"><span class="sr-ic" aria-hidden="true">📝</span><span><b>${esc(t('grp.note'))}</b><small>${esc(t('grp.noteSub', { n: items.length }))}</small></span></button></div>
         <p class="tch-sec">${esc(t('tch.students'))}</p><div class="set-grp">${items.map((it, i) => `<button type="button" class="tch-row" data-gi="${i}">${sts[i] ? T.avatarHTML(sts[i], 36) : ''}<span><b>${esc((sts[i] && sts[i].name) || '?')}</b></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
         <p class="muted small">${esc(t('sch.grpB'))}</p>` });
       const gb = [...document.querySelectorAll('.modal-backdrop')].pop();
       let pick = null;
-      gb.addEventListener('click', (ev) => { const r = ev.target.closest('[data-gi],[data-cls]'); if (!r) return; pick = r.dataset.cls ? 'cls' : Number(r.dataset.gi); gb.__close && gb.__close(); });
+      gb.addEventListener('click', (ev) => { const r = ev.target.closest('[data-gi],[data-cls],[data-gall],[data-gnote]'); if (!r) return; pick = r.dataset.cls ? 'cls' : r.dataset.gall ? 'all' : r.dataset.gnote ? 'note' : Number(r.dataset.gi); gb.__close && gb.__close(); });
       await pp;
       if (pick === 'cls') { await CD.openClassDialog(cid); return; }
+      // v2.5.81: jednim dodirom — svi su bili (prisustvo za ceo grupni čas) i beleška za celu grupu
+      if (pick === 'all') { const A = await import('./attendance.js'); for (let i = 0; i < items.length; i++) { const st = sts[i]; if (!st) continue; const [, key, ts] = items[i]; const oc = occurrences(st, Number(ts) - 1, Number(ts) + 1)[0] || { ts: Number(ts), key, slot: !!st.slot }; await A.setMark(st.id, oc.key || key, 'y', oc.slot && !oc.si ? 0 : oc.ts); } toast(t('att.saved')); await draw(); return; }
+      if (pick === 'note') { await L2.groupNote(sts.filter(Boolean).map((s) => s.id)); return; }
       if (pick == null) return;
       const [sid, key, ts] = items[pick]; const st = sts[pick]; if (!st) return;
       const oc = occurrences(st, Number(ts) - 1, Number(ts) + 1)[0] || { ts: Number(ts), key, slot: !!st.slot, dur: 45 };

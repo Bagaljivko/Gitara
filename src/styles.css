@@ -743,6 +743,7 @@ textarea.diag-report, textarea.diag-text { display: block; width: 100%; resize: 
 .cc-chip.warn { background: rgba(245, 165, 36, .2); color: var(--accent); }
 .cc-chip.info { background: rgba(80, 160, 255, .18); color: #8cc4ff; }
 .cc-chip.lower { background: rgba(200, 120, 255, .18); color: #d6a8ff; }
+.cc-cols > div { min-width: 0; } /* v2.5.81: dugi redovi se pomeraju u kartici, ne cela strana */
 .cc-cols { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 720px) { .cc-cols { grid-template-columns: 1fr 1fr; } }
 .cc-h { font-size: .8rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
@@ -1396,7 +1397,7 @@ body.stage-mode main { padding-left: max(16px, env(safe-area-inset-left)); paddi
   }
   body:not(.tuner-screen) :is(.modal, .sheet) .btn.primary { --sec: #f59e0b; --sec2: #ffcc33; --sec-deep: #b45309; color: #1a1203; }
   /* izbori (segmenti, čipovi): izabrano sa prelivom */
-  body:not(.tuner-screen) :is(.chordrec-view, .settings-view, .lib-view, .song-view, .setlist-view, .editor-view, .cc-view) .seg-tabs:not(.lib-tabs) button.active {
+  body:not(.tuner-screen) :is(.chordrec-view, .settings-view, .lib-view, .song-view, .setlist-view, .editor-view, .cc-view, .practice-view) .seg-tabs:not(.lib-tabs) button.active {
     background: linear-gradient(135deg, color-mix(in srgb, var(--sec) 26%, var(--surface-2)), color-mix(in srgb, var(--sec2) 14%, var(--surface-2)));
     color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sec) 35%, transparent);
   }
@@ -1447,7 +1448,7 @@ body.stage-mode main { padding-left: max(16px, env(safe-area-inset-left)); paddi
   }
   body:not(.tuner-screen) :is(.lib-view, .song-view, .chordrec-view, .settings-view, .cc-view, .setlist-view, .editor-view, .shared-view) .btn.primary,
   body:not(.tuner-screen) :is(.modal, .sheet) .btn.primary { box-shadow: 0 2px 8px color-mix(in srgb, var(--sec) 14%, transparent); }
-  body:not(.tuner-screen) :is(.chordrec-view, .settings-view, .lib-view, .song-view, .setlist-view, .editor-view, .cc-view) .seg-tabs:not(.lib-tabs) button.active {
+  body:not(.tuner-screen) :is(.chordrec-view, .settings-view, .lib-view, .song-view, .setlist-view, .editor-view, .cc-view, .practice-view) .seg-tabs:not(.lib-tabs) button.active {
     background: linear-gradient(135deg, color-mix(in srgb, var(--sec) 13%, var(--surface-2)), color-mix(in srgb, var(--sec2) 5%, var(--surface-2)));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sec) 26%, transparent);
   }
@@ -2357,6 +2358,19 @@ a.ds-it { text-decoration: none; }
 .pl-it:hover, .pl-it:focus-visible { border-color: var(--accent); outline: none; }
 .pl-it b { display: block; font-size: .88rem; padding-right: 54px; }
 .pl-it small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.rep-pre { white-space: pre-wrap; font: inherit; font-size: .9rem; background: var(--surface-2); border-radius: var(--radius); padding: 12px; margin: 0 0 8px; } /* v2.5.81 */
+.tw-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.tw-kpis .db-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.tw-kpis .db-kpi small, .tw-kpis .db-kpi em { color: var(--muted); font-style: normal; font-size: .8rem; }
+.tw-kpis .db-kpi b { font: 700 1.4rem var(--sans); }
+.tw-kpis .db-kpi em.up { color: var(--ok, #7ee08a); }
+.lv0 { padding: 14px 14px 6px; margin-bottom: 12px; } /* v2.5.81: Nivo 0 */
+.lv0-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.lv0 .set-grp { margin: 0; }
+.les-gsaved:empty { display: none; }
+.les-gsaved { margin: 6px 0; flex-wrap: wrap; }
+.les-tasks { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; } /* v2.5.81: jedan domaći */
+.les-tasks .btn { white-space: nowrap; flex: none; }
 .pl-rh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 3px; } /* v2.5.79: ritam uz zadatak */
 .pl-rh .pattern, .pl-rhv .pattern { margin-top: 0; pointer-events: none; }
 .pl-rh small { margin: 0; }
@@ -2762,7 +2776,7 @@ html:has(.modal-backdrop.sheet-backdrop), html:has(.modal-backdrop.sheet-backdro
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   body.desk-shell .tuner-view { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 18px 22px; max-width: 1180px; margin: 0 auto; height: calc(100dvh - var(--top-h) - 36px); padding: 18px 8px 0; }
   body.desk-shell .tuner-view > .view-head.tuner-head { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; gap: 10px; margin: 0; }
-  body.desk-shell .tuner-head h1 { color: var(--text); font-size: 1.9rem; margin: 0 !important; flex: none; line-height: 1.2; }
+  body.desk-shell .tuner-head h1 { font-size: 1.9rem; margin: 0 !important; flex: none; line-height: 1.2; }
   body.desk-shell .tuner-head .dtu-sub { color: var(--muted); margin-right: auto; font-size: .95rem; padding-top: 6px; }
   body.desk-shell .tuner-head .dtu-chip { padding: 7px 13px; border-radius: 999px; background: var(--surface-2, var(--surface-2)); border: 1px solid var(--line, var(--line)); font-weight: 650; font-size: .85rem; color: #d4d8de; white-space: nowrap; }
   body.desk-shell .tuner-head .tuner-set { grid-column: auto; grid-row: auto; }
@@ -2783,7 +2797,7 @@ html:has(.modal-backdrop.sheet-backdrop), html:has(.modal-backdrop.sheet-backdro
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   body.desk-shell .chordrec-view { max-width: 1180px; margin: 0 auto; padding: 18px 8px 24px; }
   body.desk-shell .chordrec-view > .view-head { display: flex; align-items: baseline; justify-content: flex-start; gap: 12px; margin: 0 0 16px; }
-  body.desk-shell .chordrec-view > .view-head h1 { color: var(--text) !important; -webkit-text-fill-color: currentColor; background: none; font-size: 1.9rem; margin: 0; }
+  body.desk-shell .chordrec-view > .view-head h1 { font-size: 1.9rem; margin: 0; }
   body.desk-shell .chordrec-view .dch-sub { color: var(--muted); font-size: .95rem; }
   body.desk-shell .chordrec-view > .seg-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; background: none; border: 0; padding: 0; margin-bottom: 20px; height: auto; }
   body.desk-shell .chordrec-view > .seg-tabs > button { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 14px 16px; min-height: 80px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-size: 1rem; font-weight: 800; position: relative; white-space: normal; overflow: visible; }
@@ -2821,7 +2835,7 @@ html:has(.modal-backdrop.sheet-backdrop), html:has(.modal-backdrop.sheet-backdro
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   body.desk-shell .practice-view:not(.pr-game) { max-width: 1180px; margin: 0 auto; padding: 18px 8px 24px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); row-gap: 0; }
   body.desk-shell .practice-view .pr-hub-head { margin: 0 0 18px; align-items: baseline; }
-  body.desk-shell .practice-view .pr-hub-head h1 { background: none !important; color: var(--text) !important; -webkit-text-fill-color: currentColor; font-size: 1.9rem; margin: 0; }
+  body.desk-shell .practice-view .pr-hub-head h1 { font-size: 1.9rem; margin: 0; }
   body.desk-shell .practice-view .dhd-sub { color: var(--muted); font-size: .95rem; margin: 0 auto 0 12px; }
   body.desk-shell .practice-view .pr-hub-head { justify-content: flex-start; }
   body.desk-shell .practice-view:not(.pr-game) > .pr-intro { display: none; }
@@ -2836,7 +2850,7 @@ html:has(.modal-backdrop.sheet-backdrop), html:has(.modal-backdrop.sheet-backdro
   body.desk-shell .practice-view .pr-cards { margin-top: 20px; }
   /* Podešavanja */
   body.desk-shell .settings-view > .view-head { align-items: baseline; justify-content: flex-start; gap: 12px; }
-  body.desk-shell .settings-view > .view-head h1 { background: none !important; color: var(--text) !important; -webkit-text-fill-color: currentColor; font-size: 1.9rem; }
+  body.desk-shell .settings-view > .view-head h1 { font-size: 1.9rem; }
   body.desk-shell .settings-view .dhd-sub { color: var(--muted); font-size: .95rem; margin-right: auto; }
   body.desk-shell .settings-view { max-width: 1180px; margin-left: auto; margin-right: auto; }
 }
@@ -3333,7 +3347,7 @@ body.desk-shell .hint-card.on-song { bottom: 96px; }
 .les-h-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .les-older { display: block; margin: 8px 0 0; font-size: .86rem; }
 .les-group .modal-actions { flex-wrap: wrap; }
-.les-gtop { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.les-gtop { display: flex; justify-content: space-between; margin: -4px 0 6px; }
 .les-glist { max-height: 46dvh; overflow-y: auto; }
 .tch-group { margin: 10px 0 0; }
 .tch-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; color: var(--muted); font-size: .8rem; }
@@ -3792,3 +3806,24 @@ body.class-mode { padding-left: 0; padding-bottom: env(safe-area-inset-bottom); 
 /* v2.5.78: „Za početak časa“ na stranici učenika */
 .sc-card { padding: 10px 14px 12px; margin: 0 0 14px; }
 .sc-card .set-grp { margin: 0; }
+
+/* v2.5.81: dodirne površine bar 40 px (mera dizajna) */
+#sChips .sc-chip { min-height: 40px; height: auto; }
+#sChips .sc-set { width: 40px; height: 40px; }
+.sec-head .od-pill { position: relative; }
+.sec-head .od-pill::after { content: ''; position: absolute; inset: -8px -4px; }
+.song-end .end-chip { min-height: 40px; }
+#lGroup.lib-title { min-height: 44px; }
+#lChips .lib-chip { min-height: 40px; }
+#stRemind.st-remind { min-height: 40px; }
+.nas-sec > a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0 0 12px; }
+#mRange { min-height: 40px; }
+.cs-cb .dl-grip { width: 34px; }
+label.cs-per { min-height: 44px; display: flex; align-items: center; }
+.tch-head .tch-me, .tch-qrcard { min-height: 40px; display: inline-flex; align-items: center; }
+/* v2.5.81: isti zlatni naslov na računaru kao na telefonu (i naslov biblioteke) */
+h1.dk-h { background: linear-gradient(100deg, #f59e0b 0%, #ffcc33 65%, #f59e0b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* v2.5.81: Učenici na računaru — dugmad ne lome reč */
+.tch-dash .db-h-btns { flex-wrap: wrap; justify-content: flex-end; }
+.tch-dash .db-h-btns .btn { white-space: nowrap; }
+.tch-dash .db-h > div:first-child { flex: none; }

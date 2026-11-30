@@ -89,7 +89,7 @@ export function notifyRemote(keys) {
 
 // ---- Sinhronizacija: svaka izmena u istoj transakciji označi stavku „čeka slanje“ (outbox) ----
 // Više izmena iste stavke pre slanja = jedna promena. Verzija (hibridni sat) je uvek veća od one koju zamenjuje.
-export const PREF_KEYS = ['a4', 'lang', 'metBpm', 'tunerRoom', 'tuning', 'wakeMode', 'wakeMinutes', 'noteNames', 'geminiModel', 'geminiModelSel', 'syncMigrated', 'myRhythms', 'strumSuggest', 'weekGoal', 'songBar', 'tunerPrec', 'shareName'];
+export const PREF_KEYS = ['a4', 'lang', 'metBpm', 'tunerRoom', 'tuning', 'wakeMode', 'wakeMinutes', 'noteNames', 'geminiModel', 'geminiModelSel', 'syncMigrated', 'myRhythms', 'strumSuggest', 'weekGoal', 'songBar', 'tunerPrec', 'shareName', 'lsPrefs', 'stGroups']; // v2.5.81: sačuvane grupe učenika // v2.5.81: lsPrefs = podešavanja vežbi i metronoma (prefsSync.js)
 export const LIST_KEYS = { setlists: 'set:', folders: 'folder:', devices: 'dev:', courses: 'course:', studentPhotos: 'sph:', classLinks: 'cls:' }; // v2.5.74: link za čas (svaki čas svoja stavka) // v2.5.1: slike učenika — svaka svoj mali fajl (ne šalje se ponovo uz svaku izmenu učenika) // v2.4.37: kursevi // v2.4.4: uređaji (svaki svoja stavka — ne gaze jedni druge) // nizovi: svaka set lista / folder je posebna stavka
 export const WHOLE_KEYS = ['practice', 'skale', 'activity', 'teacher', 'students', 'myTeacher', 'requests', 'myRequests', 'myEx', 'rpList', 'knownChords', 'dupIgnore', 'marliAdded', 'freeplayRecs']; // v2.5.64: Samo sviraj → Moji snimci // v2.5.1: akordi koje znam, „nisu duplikati“ // v1.97: Moje vežbe // v1.73: activity = svirano/vežbano po uređaju; v1.78: nastava
 /** Stavka liste (set lista, folder, uređaj, kurs, slika učenika…) — ključ sa prefiksom iz LIST_KEYS. */

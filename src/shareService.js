@@ -27,6 +27,7 @@ const devId = () => { try { let d = localStorage.getItem('marli-dev'); if (!d) {
 export const canShareNative = () => !!navigator.share;
 export const shareLinkOf = (fileId) => `${SHARE_BASE}#d/${fileId}`;
 /** v2.5.74: tekst kroz meni telefona (link za čas). false = nema menija / otkazano. */
+export const canShareText = () => !!(typeof navigator !== 'undefined' && navigator.share); // v2.5.81
 export async function shareText(text) { if (!navigator.share) return false; try { await navigator.share({ text }); return true; } catch { return false; } }
 /** v2.5.74: adresa za obično uvoženje deljenog fajla („Sačuvaj u moje pesme“ kod linka za čas). */
 export const importHashOf = (fileId) => '#d/' + fileId;

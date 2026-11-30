@@ -385,7 +385,7 @@ async function renderGame(root, game, args, params) {
     <div class="pr-level" id="prLevel" hidden></div>
     <div class="pr-speed" id="prSpeed">
       <div class="pr-optlabel">${t('pr.speed.label')}</div>
-      <div class="pr-speeds" id="prSpeeds" role="radiogroup"></div>
+      <div class="seg-tabs pr-speeds" id="prSpeeds" role="radiogroup"></div>
       <label class="switch pr-grad"><input type="checkbox" id="prGrad"><span class="switch-track"><span class="switch-thumb"></span></span><span><b>${t('pr.grad.label')}</b><small>${t('pr.grad.hint')}</small></span></label>
       <div class="pr-tempo" id="prTempo">
         <button class="btn round tiny" id="prSlower" aria-label="${t('pr.slower')}">−</button>
@@ -645,7 +645,7 @@ async function renderGame(root, game, args, params) {
     return Math.max(B.min, Math.min(B.max, Math.round(v / B.step) * B.step));
   }
   function drawSpeeds() {
-    $('prSpeeds').innerHTML = SPEEDS.map((x) => `<button role="radio" aria-checked="${x.id === target}" class="pr-sp${x.id === target ? ' on' : ''}" data-sp="${x.id}">${t('pr.speed.' + x.id)}</button>`).join('');
+    $('prSpeeds').innerHTML = SPEEDS.map((x) => `<button role="radio" aria-checked="${x.id === target}" class="pr-sp${x.id === target ? ' active' : ''}" data-sp="${x.id}">${t('pr.speed.' + x.id)}</button>`).join('');
     $('prGrad').checked = gradOn;
   }
   drawSpeeds();

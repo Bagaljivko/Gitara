@@ -599,7 +599,8 @@ export async function renderDashboard(root) {
     </div>
     <div class="db-card db-sent" id="dSent"></div></section>`;
   drawSentPanel(root.querySelector('#dSent'), students, () => renderDashboard(root));
-  import('./lessons.js').then((L) => L.drawIdle(root.querySelector('#tIdle'))).catch(() => {}); // v2.4.2: ko ne vežba + „Podseti“
+  import('./lessons.js').then((L) => L.drawIdle(root.querySelector('#tIdle'))).catch(() => {}); // v2.4.2: ko ne vežba
+  import('./teachReport.js').then((R) => R.drawWeek(root.querySelector('#tWeek'))).catch(() => {}); // v2.5.81: ove nedelje (telefon) + „Podseti“
   const nameOf = (sid) => students.find((s) => s.id === sid)?.name || '?';
   let f = '';
   const drawReqs = () => {
@@ -776,6 +777,7 @@ async function renderStudentsTouch(root) {
     <div class="tch-big"><button class="btn primary" id="tBulk">↗ ${t('bulk.btn')}</button><button class="btn" id="tAdd">＋ ${t('tch.newStudent')}</button></div>
     ${list.length ? `<a class="tch-row tch-ovrow sch-entry" href="#/raspored"><span class="sr-ic" aria-hidden="true">📅</span><span><b>${t('sch.title')}</b><small>${t('sch.entrySub')}</small></span><span class="chev" aria-hidden="true">›</span></a>` : ''}
     ${list.length > 1 ? `<button type="button" class="btn wide tch-group" id="tGroup">👥 ${t('les.groupBtn')}</button>` : ''}
+    <div id="tWeek"></div>
     <div id="tIdle" class="les-idle-box"></div>
     ${list.length ? `<div class="tch-sec"><span>${t('tch.yours')}</span></div><div class="set-grp">${list.map((s) => {
       const pc = V.dashCell(s, null); const sub = [pc && pc !== '—' ? t('tch.planShort', { p: pc }) : '', s.prog ? t('tch.sharesProg') : ''].filter(Boolean).join(' · ') || t('tch.showQrHint');
@@ -820,7 +822,8 @@ async function renderStudentTouch(root, id) {
   import('./lessons.js').then((L) => L.drawTeacher(root.querySelector('#tLes'), id)).catch((e) => console.error(e)); // v2.4.2: časovi
   root.querySelector('#tQr')?.addEventListener('click', () => showInviteQR(s));
   root.querySelector('#tMore').addEventListener('click', async () => {
-    const v = await dialog({ title: s.name, buttons: [{ label: t('tch.editStudent'), value: 'edit' }, ...(conn ? [{ label: '▦ ' + t('tch.reconnect'), value: 'qr' }] : []), { label: t('qr.copy'), value: 'inv' }] });
+    const v = await dialog({ title: s.name, buttons: [{ label: t('tch.editStudent'), value: 'edit' }, { label: t('rep.btn'), value: 'rep' }, ...(conn ? [{ label: '▦ ' + t('tch.reconnect'), value: 'qr' }] : []), { label: t('qr.copy'), value: 'inv' }] });
+    if (v === 'rep') return (await import('./teachReport.js')).parentReport(s); // v2.5.81
     if (v === 'qr') return showInviteQR(s);
     if (v === 'edit') { if (await (await import('./studentProfile.js')).editProfile(s)) renderStudentTouch(root, id); }
     if (v === 'inv') await T.copyInvite(s);

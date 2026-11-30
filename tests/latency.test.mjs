@@ -12,3 +12,27 @@ test('medijana i sistematsko kašnjenje', () => {
   assert.equal(lateBiasOf(late.slice(0, 5)), 0, 'premalo udaraca');
   assert.equal(lateBiasOf([...late, { score: 0 }]), 190, 'promašaji bez dt se ne računaju');
 });
+
+test('v2.5.81: podešavanja vežbi — spajanje uređaja', async () => {
+  globalThis.localStorage ??= undefined;
+  const { mergePrefs, isSyncedPref } = await import('../src/prefsSync.js');
+  assert.ok(isSyncedPref('gitara-rh-sub') && isSyncedPref('gitara-pr-speed-pauk') && !isSyncedPref('gitara-practice-latency') && !isSyncedPref('gitara-tour'));
+  // ovde promenjeno (sub), sa drugog uređaja stiglo (gap): oba ostaju
+  const r = mergePrefs({ 'gitara-rh-sub': '3', 'gitara-rh-gap': '' }, { 'gitara-rh-sub': '1', 'gitara-rh-gap': '' }, { 'gitara-rh-sub': '1', 'gitara-rh-gap': '2:2' });
+  assert.deepEqual(r.merged, { 'gitara-rh-sub': '3', 'gitara-rh-gap': '2:2' });
+  assert.deepEqual(r.apply, { 'gitara-rh-gap': '2:2' });
+  assert.equal(r.push, true);
+  // novi uređaj bez ičega: prima sve, ne šalje
+  const n = mergePrefs({}, {}, { 'gitara-dict-root': 'G' });
+  assert.deepEqual([n.apply, n.push], [{ 'gitara-dict-root': 'G' }, false]);
+  // ključ koji ne sme da se sinhronizuje ne ulazi
+  assert.deepEqual(mergePrefs({ 'gitara-tour': '1' }, {}, {}).merged, {});
+});
+
+test('v2.5.81: izveštaj za roditelja', async () => {
+  const { reportText } = await import('../src/teachReport.js');
+  const w = { days: [600000, 0, 1200000, 0, 0, 0, 0], total: 1800000, streak: 2, songs: [{ title: 'Lane moje', to: 80 }] };
+  const s = reportText({ name: 'Ana', teacher: 'Mile', w, hw: 'G–C 5 min', tasks: { d: 1, n: 3 }, next: 1, when: () => 'sutra u 17:00' });
+  assert.equal(s.split('\n').length, 9);
+  assert.equal(reportText({ name: 'Ana', w: null }).split('\n').length, 4);
+});

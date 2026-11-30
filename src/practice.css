@@ -391,10 +391,6 @@ body.trk-open { overflow: hidden; }
 .pr-wait small { line-height: 1.35; }
 .pr-speed { margin: 4px 0 12px; }
 .pr-speed[hidden] { display: none; }
-.pr-speeds { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 6px 0 2px; }
-.pr-sp { appearance: none; min-height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font: 600 .9rem var(--sans); cursor: pointer; }
-.pr-sp.on { background: var(--gc, var(--accent)); border-color: var(--gc, var(--accent)); color: #111; }
-.pr-sp[data-sp="challenge"]:not(.on) { color: var(--text); }
 .pr-speed .pr-tempo { gap: 10px; margin: 4px 0 0; }
 .pr-speed .pr-tempo b { font-size: 1rem; }
 .btn.round.tiny { width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 1.1rem; } /* v2.5.65: 30 → 40 px (lakše prstom) */
@@ -409,10 +405,6 @@ body.trk-open { overflow: hidden; }
 .trk-speed small { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .trk-speed b { font-size: .85rem; }
 /* brzina: jedna traka (segmenti) umesto čipova u dva reda */
-.pr-speeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin: 6px 0 4px; }
-.pr-sp { min-height: 38px; padding: 0 2px; border: 0; border-radius: 9px; background: none; font-size: .8rem; letter-spacing: -.01em; white-space: nowrap; }
-.pr-sp.on { background: var(--gc, var(--accent)); color: #111; }
-.pr-sp[data-sp="challenge"]:not(.on) { color: var(--muted); }
 /* Delovi pesme */
 .pr-head:empty { display: none; }
 .spr-song { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin: 4px 0 10px; }
@@ -466,9 +458,6 @@ body.trk-open { overflow: hidden; }
   .pr-game .topbar .pr-gtitle b { background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--gc) 70%, var(--text))); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .pr-wait { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 9%, var(--surface)), var(--surface) 70%); border-color: color-mix(in srgb, var(--gc) 24%, var(--line)); }
   .pr-wait:has(#prWait:checked) { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 26%, var(--surface)), color-mix(in srgb, var(--gc) 8%, var(--surface))); border-color: var(--gc-line); box-shadow: 0 0 18px color-mix(in srgb, var(--gc) 18%, transparent); }
-  .pr-speeds { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--gc) 6%, var(--surface))); border-color: color-mix(in srgb, var(--gc) 22%, var(--line)); }
-  .pr-sp.on { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 100%, white 12%), color-mix(in srgb, var(--gc) 75%, #ff5e8a)); box-shadow: 0 2px 10px color-mix(in srgb, var(--gc) 45%, transparent); }
-  .pr-sp[data-sp="challenge"].on { background: linear-gradient(135deg, #ff7a59, #ff3d7f); color: #fff; }
   .pr-game #prGo.primary, .spr-whole { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 100%, white 10%), color-mix(in srgb, var(--gc) 70%, #ff5e8a)); border-color: transparent; box-shadow: 0 6px 22px color-mix(in srgb, var(--gc) 35%, transparent); }
   .pr-explain:not(.compact) { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 10%, var(--surface)), var(--surface) 65%); border-color: color-mix(in srgb, var(--gc) 26%, var(--line)); }
   .pr-ex-i { border-color: var(--gc-line); color: var(--gc); }
@@ -485,8 +474,6 @@ body.trk-open { overflow: hidden; }
 @supports (background: color-mix(in srgb, red 10%, blue)) {
   .pr-wait { background: var(--surface); border-color: color-mix(in srgb, var(--gc) 14%, var(--line)); }
   .pr-wait:has(#prWait:checked) { background: linear-gradient(135deg, color-mix(in srgb, var(--gc) 11%, var(--surface)), var(--surface) 60%); border-color: color-mix(in srgb, var(--gc) 30%, var(--line)); box-shadow: none; }
-  .pr-speeds { background: var(--surface); border-color: var(--line); }
-  .pr-sp.on { box-shadow: 0 1px 6px color-mix(in srgb, var(--gc) 22%, transparent); }
   .pr-game #prGo.primary, .spr-whole { box-shadow: 0 3px 10px color-mix(in srgb, var(--gc) 16%, transparent); }
   .pr-explain:not(.compact) { background: var(--surface); border-color: color-mix(in srgb, var(--gc) 14%, var(--line)); }
   .spr-song { background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--gc) 9%, var(--surface)) 0%, var(--surface) 55%), var(--surface); border-color: color-mix(in srgb, var(--gc) 22%, var(--line)); box-shadow: none; }
@@ -500,7 +487,7 @@ body.trk-open { overflow: hidden; }
    na kartici igre i ikonici (i na samoj stazi igre). */
 .pr-game :is(.pr-explain, .pr-head, .pr-wait, .pr-level, .pr-speed, .pr-opts, #prGo, .pr-result, .spr-sheet) { --gc: #f59e0b; }
 .pr-game .topbar .pr-gtitle b { background-image: linear-gradient(100deg, #f59e0b, #ffcc33 65%, #f59e0b) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent; }
-.pr-game .pr-sp.on, .pr-game #prGo.primary, .spr-whole, .spr-row.next .spr-go { background-image: linear-gradient(135deg, #ffcc33, #f59e0b 55%, #b45309) !important; color: #1a1203; }
+.pr-game #prGo.primary, .spr-whole, .spr-row.next .spr-go { background-image: linear-gradient(135deg, #ffcc33, #f59e0b 55%, #b45309) !important; color: #1a1203; }
 .pr-wait, .spr-rows { border-radius: var(--radius); }
 /* v1.60 — „Postepeno ubrzavaj“ kao poseban prekidač ispod četiri brzine */
 .pr-grad { display: flex; align-items: center; gap: 10px; margin: 10px 2px 4px; cursor: pointer; }
@@ -721,3 +708,7 @@ p.ins .sw { display: inline-block; min-width: 2.8em; color: var(--muted); }
 /* v2.5.81: Sluh — odgovor dodirom */
 .ear-ans { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 4px; }
 .ear-ans .btn { min-width: 128px; }
+
+/* v2.5.81: brzina je obični .seg-tabs (jedan izgled segmenata u celoj aplikaciji) */
+.pr-speeds { display: grid; grid-template-columns: repeat(4, 1fr); margin: 6px 0 2px; }
+.pr-speeds button { white-space: nowrap; padding: 0 2px; font-size: .82rem; }

@@ -61,7 +61,8 @@ export async function drawHubCard(el, { compact = false } = {}) {
   await texts();
   const r = await P.myTasks(); if (!r) { el.innerHTML = ''; return; }
   const list = weekTasks(r);
-  if (!list.length && !(r.plan && r.cw < 0)) { el.innerHTML = ''; return; }
+  const hw0 = String(((r.m.notes || [])[0] || {}).hw || '').trim();
+  if (!list.length && !(r.plan && r.cw < 0) && !hw0) { el.innerHTML = ''; return; } // v2.5.81: i samo domaći sa časa
   const done = list.filter((x) => r.status.get(x.id).done).length;
   const undone = list.filter((x) => !r.status.get(x.id).done), nx = undone[0] || null;
   const hw = String(((r.m.notes || [])[0] || {}).hw || '').trim();
@@ -71,7 +72,8 @@ export async function drawHubCard(el, { compact = false } = {}) {
   el.innerHTML = `<div class="pl-card${compact ? ' pl-compact' : ''}" id="${compact ? 'plCardV' : 'plCard'}">
     <div class="pl-h"><span class="pl-k">${t('plan.fromT')} · ${esc(head)}</span><small>${list.length ? t('plan.nOf', { d: done, n: list.length }) : ''}</small></div>
     <div class="pl-from">${(await import('./teach.js')).avatarHTML({ name: r.name || '?', color: '#f5a524' }, 22)}<span>${esc(r.name || t('tch.teacher'))}${r.plan ? ` · ${esc(r.plan.title)}` : ''}</span><a href="#/od-nastavnika" class="pl-all">${t('plan.all')} ›</a></div>
-    ${rows || `<p class="${r.plan && r.cw < 0 ? '' : 'muted small '}pl-none">${r.plan && r.cw < 0 ? '🎉 ' + t('plan.finishedBody') : t('plan.allDone')}</p>`}
+    ${hw && !compact ? `<div class="pl-note pl-hw"><b>${esc(t('les.hw'))}</b><span>${esc(hw)}</span></div>` : ''}
+    ${rows || (list.length || (r.plan && r.cw < 0) ? `<p class="${r.plan && r.cw < 0 ? '' : 'muted small '}pl-none">${r.plan && r.cw < 0 ? '🎉 ' + t('plan.finishedBody') : t('plan.allDone')}</p>` : '')}
     ${hw && compact ? `<div class="pl-note pl-hw"><b>${esc(t('les.hw'))}</b><span>${esc(hw)}</span></div>` : ''}
   </div>`;
   bindRows(el.firstElementChild, r, () => drawHubCard(el, { compact }));

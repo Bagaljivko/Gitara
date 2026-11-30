@@ -30,6 +30,28 @@ async function courseCard(c, href, titles) {
   return `<a class="sp-line lp-entry card crs-card" href="${href}"><span class="sr-ic" aria-hidden="true">${c.marli ? LOGO : esc(c.ic || '🎓')}</span><span class="lp-et"><b>${esc(c.name)}</b><small class="lp-es">${esc(sub)}</small>${n ? barHTML(c, st) : ''}</span>${CHEV}</a>`;
 }
 
+// v2.5.81: „Nivo 0 · prva nedelja“ — pre MARLI puta (prva pesma traži pun G, kapo i sinkopu — preteško za prvu nedelju
+// deteta). Pet kratkih koraka iz postojećih vežbi; ✓ kad je vežba bar jednom odigrana. Ništa novo se ne čuva.
+const LV0 = [
+  { k: 'tuner', ic: '🎯', href: '#/tuner' },
+  { k: 'pauk', ic: '🕷', href: '#/vezbe/pauk', g: 'pauk' },
+  { k: 'emam', ic: '✋', href: '#/vezbe/promena', g: 'promena', ls: ['gitara-pr-promena', () => JSON.stringify({ pair: ['Em', 'Am'], seq: [{ c: 'Em', b: 4 }, { c: 'Am', b: 4 }] })] },
+  { k: 'downs', ic: '⬇', href: '#/vezbe/ritam', g: 'ritam' },
+  { k: 'ear', ic: '👂', href: '#/vezbe/sluh', g: 'sluh', ls: ['gitara-pr-sluh-mode', () => 'hl'] },
+];
+async function level0HTML() {
+  const st = (await settings.get('practice', null)) || {};
+  const done = (x) => !!(x.g && st.games && st.games[x.g] && st.games[x.g].plays);
+  const n = LV0.filter(done).length;
+  return `<div class="card lv0"><div class="lv0-h"><b>${esc(t('lv0.title'))}</b><small class="muted">${esc(t('lv0.sub'))} · ${n}/${LV0.length - 1}</small></div>
+    <div class="set-grp">${LV0.map((x, i) => `<a class="tch-row" href="${x.href}" data-lv0="${i}"><span class="sr-ic" aria-hidden="true">${done(x) ? '✓' : x.ic}</span><span><b>${esc(t('lv0.' + x.k))}</b><small>${esc(t('lv0.' + x.k + 'Sub'))}</small></span>${CHEV}</a>`).join('')}</div></div>`;
+}
+function openLevel0(i) {
+  const x = LV0[Number(i)]; if (!x) return;
+  if (x.ls) try { localStorage.setItem(x.ls[0], x.ls[1]()); } catch {}
+  location.hash = x.href;
+}
+
 /** MARLI put — ugrađeni kursevi (fajl uz aplikaciju; učitava se tek na ovoj kartici). [] ako ih još nema. */
 export async function marliCourses() {
   try { const r = await fetch('./courses/index.json', { cache: 'no-cache' }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j.courses) ? j.courses : []; } catch { return []; }
@@ -44,11 +66,12 @@ export async function renderCoursesPane(el) {
   const marliCards = await Promise.all(list.filter((c) => c.marli).sort((a, b) => String(a.marli).localeCompare(String(b.marli))).map((c) => courseCard(c, '#/kurs/' + encodeURIComponent(c.id), titles)));
   void marli;
   el.innerHTML = `
-    ${marliCards.length ? `<div class="tch-sec"><span>${esc(t('crs.marli'))}</span></div>${marliCards.join('')}` : ''}
+    <div class="tch-sec"><span>${esc(t('crs.marli'))}</span></div>${await level0HTML()}${marliCards.join('')}
     <div class="tch-sec"><span>${esc(t('crs.mine'))}</span></div>
     ${cards.length ? cards.join('') : `<div class="set-grp"><div class="tch-row crs-empty"><span class="sr-ic">🎓</span><span><b>${esc(t('crs.emptyT'))}</b><small>${esc(t('crs.empty'))}</small></span></div></div>`}
     <p class="muted small crs-open">${esc(t('crs.openNote'))}</p>
     <button class="btn wide" id="cNew">+ ${esc(t('crs.new'))}</button>`;
+  el.querySelector('.lv0')?.addEventListener('click', (e) => { const r = e.target.closest('[data-lv0]'); if (!r) return; e.preventDefault(); openLevel0(r.dataset.lv0); });
   el.querySelector('#cNew').addEventListener('click', async () => {
     const { askName } = await import('./setlistsView.js');
     const name = await askName(t('crs.new'));

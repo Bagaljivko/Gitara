@@ -1,6 +1,6 @@
 // v2.5.80 (vlasnik: „uradi ostalo“): metronom sa podelom doba i tihim taktovima, „Čist akord“ iz rečnika akorda
 // (žica po žica, koje žice ne zvone), ritam delova pesme poravnat, „Uz video“ ima brzinu i petlju A–B.
-import { open, boot, addSong, expect, eq, overflowCheck } from '../lib.mjs';
+import { open, boot, addSong, expect, eq, overflowCheck, appModule } from '../lib.mjs';
 export const name = 'Vežbanje: podela doba, tihi taktovi, čist akord, Sluh dodirom, poravnat ritam delova';
 export const timeout = 120;
 const SHOT = process.env.MARLI_SHOTS || '';
@@ -13,6 +13,10 @@ export async function run(ctx) {
     await tap('[data-pane="rhythm"]'); await p.waitForTimeout(800); if (!(await p.locator('#mSubs').count())) throw new Error('nema #mSubs: ' + (await p.evaluate(() => document.querySelector('#rhPane')?.innerHTML.slice(0, 300))));
     await tap('[data-sub="3"]');
     eq(await p.evaluate(() => [localStorage.getItem('gitara-rh-sub'), document.querySelector('[data-sub="3"]').classList.contains('active')]), ['3', true], dev + ': triole izabrane');
+    // v2.5.81: izbor ide na druge uređaje (sinhronizovan zapis lsPrefs)
+    const ps = await appModule(p, 'prefsSync.js'); await ps.evaluate((m) => m.syncPrefs());
+    const lp = await p.evaluate(async () => { const { settings } = await import('./src/db.js'); return ((await settings.get('lsPrefs', null)) || {}).v || {}; });
+    eq(lp['gitara-rh-sub'], '3', dev + ': podela doba ide u sinhronizaciju');
     await tap('#mGap');
     await p.waitForTimeout(200);
     expect(await p.evaluate(() => !document.querySelector('#mGapBox').hidden), dev + ': tihi taktovi — izbor se vidi');
