@@ -171,6 +171,8 @@ export class Metronome {
     this.maxBars = 0;      // > 0: posle toliko taktova sam stane (npr. pregled ritma pesme), pa onEnd()
     this.onEnd = null;
     this.timer = 0;
+    this.sub = 1;          // v2.5.80: podela doba bez obrasca (1, 2 osmine, 3 triole, 4 šesnaestine) — tih klik
+    this.gap = null;       // v2.5.80: tihi taktovi { on, off }: svira „on“ taktova, pa „off“ taktova ćuti (drži tempo sam)
   }
 
   get spec() { return SIGNATURES[this.sig] || SIGNATURES['4/4']; }
@@ -196,7 +198,8 @@ export class Metronome {
   schedule() {
     const c = audioCtx();
     const sp = this.spec;
-    const slotsPerBar = this.pattern ? this.pattern.steps.length : sp.beats * sp.slotsPerBeat;
+    const sub = this.pattern ? 1 : [1, 2, 3, 4].includes(this.sub) ? this.sub : 1;
+    const slotsPerBar = this.pattern ? this.pattern.steps.length : sp.beats * sp.slotsPerBeat * sub;
     this.pendingUi = (this.pendingUi || []).filter(Boolean);
     while (this.next < c.currentTime + 0.12) {
       const i = this.slot % slotsPerBar;
@@ -218,7 +221,8 @@ export class Metronome {
         const b = this.bpm, d = Math.max(0, (this.next - c.currentTime) * 1000);
         this.pendingUi.push(setTimeout(() => this.running && this.onTempo && this.onTempo(b), d));
       }
-      const spb = this.pattern ? slotsPerBeatOf(this.pattern) : sp.slotsPerBeat;
+      const spb = this.pattern ? slotsPerBeatOf(this.pattern) : sp.slotsPerBeat * sub;
+      const silent = !countIn && this.gap && this.gap.on > 0 && this.gap.off > 0 && bar % (this.gap.on + this.gap.off) >= this.gap.on;
       // šafl: osmina „na doba“ traje 2/3 doba, „na i“ 1/3 (triolski osećaj)
       const sw = this.pattern && this.pattern.swing && spb === 2 && !countIn;
       const slotDur = sw ? (60 / this.bpm) * (i % 2 ? 1 / 3 : 2 / 3) : 60 / this.bpm / spb;
@@ -226,8 +230,9 @@ export class Metronome {
       const beat = isBeat ? Math.floor(i / spb) % sp.beats : null;
       const accent = isBeat && sp.accents.includes(beat) && (beat === 0 || this.sig === '6/8');
       const chord = this.chords && this.chords.length && !countIn ? this.chords[bar % this.chords.length] : null;
-      if (isBeat && (this.clicks || countIn)) click(this.next, beat === 0);
-      if (this.pattern && !countIn) {
+      if (!silent && isBeat && (this.clicks || countIn)) click(this.next, beat === 0);
+      else if (!silent && !isBeat && sub > 1 && this.clicks) click(this.next, false, true);
+      if (this.pattern && !countIn && !silent) {
         const s = this.pattern.steps[i];
         const notes = chordNotes(chord);
         if (s === 'D' || s === 'U') strum(this.next, s, { accent: isBeat && beat === 0, notes });
@@ -237,7 +242,7 @@ export class Metronome {
       const delay = Math.max(0, (this.next - c.currentTime) * 1000);
       // at = trenutak kada se klik čuje (performance.now()), za proveru „u ritmu“ u Vežbama
       const at = performance.now() + (this.next - c.currentTime + (c.outputLatency || c.baseLatency || 0)) * 1000;
-      const info = { bar, countIn, chord, countBeat: countIn ? beat : null, at };
+      const info = { bar, countIn, chord, countBeat: countIn ? beat : null, at, silent: !!silent };
       const id = setTimeout(() => this.running && this.onStep && this.onStep(i, beat, accent, info), delay);
       this.pendingUi.push(id);
       if (this.pendingUi.length > 64) this.pendingUi.splice(0, 32);

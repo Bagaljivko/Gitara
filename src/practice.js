@@ -359,7 +359,9 @@ async function renderGame(root, game, args, params) {
   }
   const isStep = !!songCtx && (game.id !== 'pesma' || (params && params.get && params.get('m') === 'sing'));
   const hubHref = songCtx ? '#/vezbe/pesma/' + encodeURIComponent(songCtx.id) : '';
-  const backHTML = songCtx
+  const fromDict = game.id === 'bare' && params && params.get && params.get('ch'); // v2.5.80: „Čist akord“ iz Rečnika
+  const backHTML = fromDict ? `<a href="#/akordi?p=dict" class="back">‹ ${esc(t('nav.chords'))}</a>`
+    : songCtx
     ? `<a href="${isStep ? hubHref : '#/pesma/' + encodeURIComponent(songCtx.id)}" class="back pr-songback">‹ ${esc(songCtx.title)}</a>`
     : `<a href="#/vezbe" class="back">‹ ${document.body.classList.contains('nastava-on') ? t('nav.teaching') : t('pr.title')}</a>`;
   root.innerHTML = `
@@ -595,8 +597,11 @@ async function renderGame(root, game, args, params) {
   gameObj = await mod.createGame(api);
   api.pulse(null, gameObj.beats ?? 4); // tačke otkucaja odmah (ekran ne „skače“ na startu)
   // Objašnjenje (2–3 rečenice) i „Pogledaj demo“ — demo se pušta samo na dugme, nikad sam
-  const explain = t('pr.x.' + game.id);
-  if (explain !== 'pr.x.' + game.id || gameObj.demo) {
+  // v2.5.80: igra može da ima drugo ime i objašnjenje za poseban način (npr. Barré → „Čist akord: G“)
+  if (gameObj.title) { const tb = root.querySelector('.pr-gtitle b'); if (tb) tb.textContent = gameObj.title; root.querySelector('.pr-gtitle svg, .pr-gtitle .pr-ico')?.remove(); }
+  const explain = gameObj.explain || t('pr.x.' + game.id);
+  if (gameObj.explain) { $('prExplain').hidden = false; $('prExplain').classList.remove('compact'); $('prExplain').innerHTML = `<p>${esc(gameObj.explain)}</p>`; }
+  else if (explain !== 'pr.x.' + game.id || gameObj.demo) {
     // Objašnjenje ceo tekst samo prvi put; posle toga mali red „ⓘ Kako se igra“ (otvara tekst) i „Demo“
     const IKEY = 'gitara-pr-intro-' + game.id;
     let seen = false;

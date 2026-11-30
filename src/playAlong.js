@@ -127,6 +127,9 @@ function openStrip(ctx, { clock = false } = {}) {
       <button class="pa-b" data-pa="back" type="button" aria-label="${esc(t('pa.back10'))}">${svg('back')}</button>
       <button class="pa-b pa-play" data-pa="play" type="button" aria-label="${esc(t('pa.play'))}">${svg('play')}</button>
       <button class="pa-b" data-pa="fwd" type="button" aria-label="${esc(t('pa.fwd10'))}">${svg('fwd')}</button>
+      <i class="pa-br" aria-hidden="true"></i>
+      <button class="pa-b pa-txt" data-pa="rate" type="button" aria-label="${esc(t('pa.rate'))}">1×</button>
+      <button class="pa-b pa-txt" data-pa="ab" type="button" aria-label="${esc(t('pa.abSetA'))}">A–B</button>
       <button class="pa-adbig" data-pa="adplay" type="button" hidden><b>${esc(t('pa.adTitle'))}</b><span>${esc(t('pa.ad'))}</span></button>
     </div>
     <button class="pa-x" data-pa="close" type="button" aria-label="${esc(t('pa.close'))}">${svg('x')}</button>`;
@@ -184,6 +187,7 @@ function openStrip(ctx, { clock = false } = {}) {
   function tick() {
     raf = requestAnimationFrame(tick);
     if (ready && !clock) { try { adCheck(); } catch {} }
+    if (ready && loop && loop.b != null && now() >= loop.b) seek(loop.a); // v2.5.80: petlja A–B
     if (!ready || user || !dur || adMode) return;
     const target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, yFor(posAt(now(), dur, anchors))));
     const d = target - window.scrollY;
@@ -223,7 +227,20 @@ function openStrip(ctx, { clock = false } = {}) {
     if (k === 'play') { if (playing) { wantPlay = false; player.pauseVideo(); } else { wantPlay = true; player.playVideo(); } }
     if (k === 'adplay') { wantPlay = true; player.playVideo(); } // ako telefon nije dao da video sam krene — dodir na natpis ga pokreće
     if (k === 'back' || k === 'fwd') seek(now() + (k === 'back' ? -10 : 10));
+    // v2.5.80: sporije (1× → 0,75× → 0,5×) i petlja A–B (prvi dodir = A, drugi = B i ponavlja, treći = isključi)
+    if (k === 'rate') { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1; try { player.setPlaybackRate(rate); } catch {} lastRead = -1; b.textContent = String(rate).replace('.', t('pa.dec')) + '×'; b.classList.toggle('on', rate !== 1); }
+    if (k === 'ab') {
+      const n = now();
+      if (!loop) loop = { a: Math.max(0, n - 0.3) };
+      else if (loop.b == null) { if (n - loop.a < 1) return; loop.b = n; }
+      else loop = null;
+      b.textContent = !loop ? 'A–B' : loop.b == null ? 'A–…' : 'A⟲B';
+      b.classList.toggle('on', !!loop);
+      b.setAttribute('aria-label', t(!loop ? 'pa.abSetA' : loop.b == null ? 'pa.abSetB' : 'pa.abOff'));
+      if (loop && loop.b != null) toast(t('pa.abOn', { a: fmt(loop.a), b: fmt(loop.b) }));
+    }
   });
+  let rate = 1, loop = null;
   function seek(s) { s = Math.max(0, Math.min(dur ? dur - 0.5 : s, s)); player.seekTo(s, true); lastRead = -1; lastT = s; lastWall = performance.now(); }
 
   // prevlačenje preko videa = premotavanje (uživo), dodir = pauza/pusti
@@ -365,13 +382,14 @@ async function blockedFlow(ctx, id, code) {
 /** Sat sa istim „jezikom“ kao YouTube plejer — za „Sviraj uz YouTube aplikaciju“ (pesma ide po vremenu). */
 class ClockPlayer {
   constructor(dur) { this.t = 0; this.st = 5; this.since = 0; this.dur = dur; this.cb = null; }
-  getCurrentTime() { return this.st === 1 ? Math.min(this.dur, this.t + (performance.now() - this.since) / 1000) : this.t; }
+  getCurrentTime() { return this.st === 1 ? Math.min(this.dur, this.t + (performance.now() - this.since) / 1000 * (this.rate || 1)) : this.t; }
   getPlayerState() { return this.st === 1 && this.getCurrentTime() >= this.dur ? 0 : this.st; }
   playVideo() { if (this.st === 1) return; this.since = performance.now(); this.st = 1; this.cb && this.cb(1); }
   pauseVideo() { if (this.st !== 1) return; this.t = this.getCurrentTime(); this.st = 2; this.cb && this.cb(2); }
   seekTo(s) { this.t = Math.max(0, Math.min(this.dur, s)); this.since = performance.now(); }
   getDuration() { return this.dur; }
-  getPlaybackRate() { return 1; }
+  getPlaybackRate() { return this.rate || 1; }
+  setPlaybackRate(r) { this.t = this.getCurrentTime(); this.since = performance.now(); this.rate = r; }
   destroy() {}
 }
 

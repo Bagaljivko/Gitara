@@ -43,6 +43,9 @@ export function createRhythmPane(el) {
   let trainer = { on: false, step: 5, every: 4, target: 120 };
   try { trainer = { ...trainer, ...JSON.parse(lsGet('gitara-rh-trainer', '{}')) }; } catch {}
   let startBpm = 90;
+  // v2.5.80: podela doba (samo klik) i tihi taktovi
+  let sub = Number(lsGet('gitara-rh-sub', '1')) || 1;
+  let gap = lsGet('gitara-rh-gap', '');
 
   const pattern = () => (patId === 'met' ? null : PATTERNS.find((p) => p.id === patId));
   const chords = () => (progId === 'custom' ? parseProgression(custom) : (PROGRESSIONS.find((p) => p.id === progId) || PROGRESSIONS[0]).chords);
@@ -71,8 +74,11 @@ export function createRhythmPane(el) {
       <div class="seg-tabs sig-tabs" id="mSigs" role="radiogroup" aria-label="${t('met.sig')}">
         ${Object.keys(SIGNATURES).map((s) => `<button role="radio" data-sig="${s}">${s}</button>`).join('')}
       </div>
+      <div class="rh-sub" id="mSubBox"><span class="small muted">${t('rh.sub')}</span>
+        <div class="seg-tabs" id="mSubs" role="radiogroup" aria-label="${t('rh.sub')}">${[1, 2, 3, 4].map((n) => `<button role="radio" data-sub="${n}" aria-label="${t('rh.sub' + n)}">${['♩', '♪♪', '3', '♬'][n - 1]}</button>`).join('')}</div></div>
       <div class="rh-stage" id="mStage" aria-live="off">
         <div class="rh-chord" id="mChord"><b id="mChordNow"></b><span id="mChordNext"></span></div>
+        <span class="rh-silent" id="mSilent" hidden>${t('rh.silentNow')}</span>
         <div class="rh-big" id="mBig"></div>
       </div>
       <div id="mChordsBox">
@@ -85,6 +91,9 @@ export function createRhythmPane(el) {
         <input id="mCustom" class="rh-custom" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('rh.customPh')}" aria-label="${t('rh.customProg')}">
       </div>
       <label class="switch rh-switch"><input type="checkbox" id="mCount"><span class="switch-track"><span class="switch-thumb"></span></span><span>${t('rh.countIn')}</span></label>
+      <label class="switch rh-switch"><input type="checkbox" id="mGap"><span class="switch-track"><span class="switch-thumb"></span></span><span>${t('rh.gap')}</span></label>
+      <div class="rh-gapbox" id="mGapBox" hidden><p class="small muted">${t('rh.gapHelp')}</p>
+        <div class="seg-tabs" id="mGaps" role="radiogroup" aria-label="${t('rh.gap')}">${['1:1', '2:2', '4:4', '3:1'].map((g) => `<button role="radio" data-gap="${g}">${t('rh.gapN', { a: g.split(':')[0], b: g.split(':')[1] })}</button>`).join('')}</div></div>
       <label class="switch rh-switch"><input type="checkbox" id="mTrain"><span class="switch-track"><span class="switch-thumb"></span></span><span>${t('rh.trainer')}</span></label>
       <div class="rh-trainer" id="mTrainBox" hidden>
         <div class="rh-step"><span>${t('rh.trStep')}</span><button class="btn round small" data-tr="step:-1" aria-label="−">−</button><b id="trStep"></b><button class="btn round small" data-tr="step:1" aria-label="+">+</button></div>
@@ -125,6 +134,10 @@ export function createRhythmPane(el) {
   function drawStage() {
     const p = pattern();
     $('mSigs').hidden = !!p;
+    $('mSubBox').hidden = !!p;
+    el.querySelectorAll('[data-sub]').forEach((b) => { const on = +b.dataset.sub === sub; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
+    $('mGap').checked = !!gap; $('mGapBox').hidden = !gap;
+    el.querySelectorAll('[data-gap]').forEach((b) => { const on = b.dataset.gap === (gap || '2:2'); b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
     $('mChordsBox').hidden = !p;
     $('mChord').hidden = !p;
     if (p) sig = p.sig;
@@ -156,6 +169,10 @@ export function createRhythmPane(el) {
   $('mProg').addEventListener('change', (e) => { progId = e.target.value; lsSet('gitara-rh-prog', progId); drawStage(); restartIfRunning(); if (progId === 'custom') $('mCustom').focus(); });
   $('mCustom').addEventListener('input', (e) => { custom = e.target.value; lsSet('gitara-rh-custom', custom); drawStage(); if (running) met.chords = chords(); });
   el.querySelectorAll('[data-sig]').forEach((b) => b.addEventListener('click', () => { sig = b.dataset.sig; drawStage(); restartIfRunning(); }));
+  el.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => { sub = +b.dataset.sub; lsSet('gitara-rh-sub', String(sub)); drawStage(); if (running) met.sub = sub; }));
+  const gapOf = () => { if (!gap) return null; const [on, off] = gap.split(':').map(Number); return { on, off }; };
+  $('mGap').addEventListener('change', (e) => { gap = e.target.checked ? (lsGet('gitara-rh-gap-last', '2:2') || '2:2') : ''; lsSet('gitara-rh-gap', gap); drawStage(); if (running) met.gap = gapOf(); });
+  el.querySelectorAll('[data-gap]').forEach((b) => b.addEventListener('click', () => { gap = b.dataset.gap; lsSet('gitara-rh-gap', gap); lsSet('gitara-rh-gap-last', gap); drawStage(); if (running) met.gap = gapOf(); }));
   $('mCount').addEventListener('change', (e) => { countIn = e.target.checked; lsSet('gitara-rh-countin', countIn ? '1' : '0'); });
   $('mTrain').addEventListener('change', (e) => { trainer.on = e.target.checked; lsSet('gitara-rh-trainer', JSON.stringify(trainer)); drawTrainer(); if (running) met.trainer = trainer.on ? trainer : null; });
   el.querySelectorAll('[data-tr]').forEach((b) => b.addEventListener('click', () => {
@@ -179,6 +196,8 @@ export function createRhythmPane(el) {
       $('mChordNow').textContent = dn(info.chord || '');
       $('mChordNext').textContent = ch.length > 1 ? t('rh.next', { c: dn(ch[(info.bar + 1) % ch.length]) }) : '';
     }
+    $('mBig').classList.toggle('silent', !!info.silent); $('mStage').classList.toggle('silent', !!info.silent);
+    $('mSilent').hidden = !info.silent || info.countIn;
     if (p) el.querySelectorAll('#mBig .pstep').forEach((s) => s.classList.toggle('now', !info.countIn && +s.dataset.i === i));
     if (beat !== null) el.querySelectorAll('#mBig .pulse i').forEach((d, k) => d.classList.toggle('on', k === beat));
   };
@@ -190,6 +209,7 @@ export function createRhythmPane(el) {
     met.sig = sig;
     met.chords = p ? chords() : null;
     met.countIn = countIn ? 1 : 0;
+    met.sub = p ? 1 : sub; met.gap = gapOf();
     met.trainer = trainer.on ? { ...trainer } : null;
     startBpm = met.bpm;
     met.start();

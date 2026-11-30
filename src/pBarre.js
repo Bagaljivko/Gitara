@@ -17,9 +17,9 @@ const STAGES = ['prst', 'mali', 'ceo', 'prom'];
 const midiOf = (it) => OPEN_MIDI[it.s] + it.f;
 
 /** Note za korak: žica po žica nagore pa nadole. */
-export function barreNotes(chord, stage) {
+export function barreNotes(chord, stage, vi = null) {
   const vs = getVoicings(chord);
-  const full = vs.find((v) => v.barre && !v.easy) || vs[0];
+  const full = (vi != null && vs[vi]) || vs.find((v) => v.barre && !v.easy) || vs[0];
   if (!full) return [];
   if (stage === 'prst') { // samo kažiprst na pragu barréa, preko žica koje barré pokriva
     const b = full.barre || { fret: Math.min(...full.frets.filter((f) => f > 0)), from: 0, to: 5 };
@@ -44,11 +44,17 @@ export async function createGame(api) {
       fromSong = ch.filter((c) => { const v = getVoicings(c)[0]; return v && v.barre; }).slice(0, 4);
     } catch {}
   }
-  const list = fromSong.length ? fromSong : BARRE.slice(0, 4);
+  // v2.5.80: „Čist akord“ — bilo koji akord (iz rečnika akorda: #/vezbe/bare?ch=G&v=0), ceo hvat žicu po žicu
+  const only = api.params && api.params.get && api.params.get('ch');
+  const onlyV = only ? Math.max(0, Math.round(Number(api.params.get('v')) || 0)) : null;
+  const list = only && getVoicings(only).length ? [only] : fromSong.length ? fromSong : BARRE.slice(0, 4);
   let chord = list.includes(localStorage.getItem('gitara-bare-ch')) ? localStorage.getItem('gitara-bare-ch') : list[0];
   let stage = STAGES.includes(localStorage.getItem('gitara-bare-st')) ? localStorage.getItem('gitara-bare-st') : 'prst';
-  const save = () => { try { localStorage.setItem('gitara-bare-ch', chord); localStorage.setItem('gitara-bare-st', stage); } catch {} };
+  const clean = list.length === 1 && list[0] === only;
+  if (clean) stage = 'ceo';
+  const save = () => { if (clean) return; try { localStorage.setItem('gitara-bare-ch', chord); localStorage.setItem('gitara-bare-st', stage); } catch {} };
   const draw = () => {
+    if (clean) { api.opts.innerHTML = ''; return; }
     api.opts.innerHTML = `<div class="pr-optlabel">${esc(t('br.chord'))}${fromSong.length ? ` <span class="muted">· ${esc(t('br.fromSong'))}</span>` : ''}</div>
       <div class="pr-chips">${list.map((c) => `<button class="chip${c === chord ? ' active' : ''}" data-ch="${esc(c)}">${esc(dn(c))}</button>`).join('')}</div>
       <div class="pr-optlabel">${esc(t('br.stage'))}</div>
@@ -64,14 +70,17 @@ export async function createGame(api) {
   draw();
   api.stage.hidden = true;
   const log = createHitLog();
-  return trackGame(api, {
+  const g = trackGame(api, {
     levels: [{ id: 'beg', label: t('pr.lvl.beg') }, { id: 'normal', label: t('pr.lvl.normal') }],
     bpm: { start: 45, min: 30, max: 120, step: 5 },
     firstBpm: 40,
     round() {
       log.clear();
-      const notes = barreNotes(chord, stage === 'prom' ? 'ceo' : stage);
-      return { items: notes.map((n, i) => ({ kind: 'note', beat: i, ...n })), lagMs: 180, hintOf: (it) => noteHint(t, it), key: sid ? [sid, 'bare'] : null };
+      const notes = barreNotes(chord, stage === 'prom' ? 'ceo' : stage, clean ? onlyV : null);
+      const items = notes.map((n, i) => ({ kind: 'note', beat: i, ...n }));
+      // v2.5.80: koje žice nisu zazvonile čisto (posle runde, u rezultatu)
+      const lines = () => { const bad = [...new Set(items.filter((it) => !(it.score > 0)).map((it) => it.s))].sort((a, b) => b - a); return [{ label: t('clean.bad'), value: bad.length ? bad.map((s) => t('clean.str', { n: 6 - s })).join(', ') : t('clean.allOk') }]; };
+      return { items, lagMs: 180, hintOf: (it) => noteHint(t, it), key: sid ? [sid, 'bare'] : null, lines };
     },
     listen(round, input) { return { onPluck: notePluck(api, log, input, t, 'bare', midiOf) }; },
     demo: {
@@ -82,4 +91,6 @@ export async function createGame(api) {
       captions: { 0: t('br.demo2'), 3: t('br.demo3') },
     },
   });
+  if (clean) { g.title = t('clean.title', { c: dn(chord) }); g.explain = t('clean.help'); g.demo = null; } // v2.5.80
+  return g;
 }

@@ -301,6 +301,7 @@ export function createChordRec(root) {
     if (pane === 'dict' && !dict) dict = createChordDict($('dictPane'));
     setWakeZone(pane === 'dict' ? 'dict' : null);
   }));
+  { const want = (/[?&]p=(\w+)/.exec(location.hash) || [])[1]; if (want) setTimeout(() => root.querySelector(`[data-pane="${want}"]`)?.click(), 0); } // v2.5.80: povratak iz „Čist akord“ na Rečnik
   return {
     show() { if (!$('dictPane').hidden) setWakeZone('dict'); },
     hide() { stop(); rhythm?.stop(); free?.then((f) => f.stop()); setWakeZone(null); },

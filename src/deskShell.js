@@ -25,6 +25,7 @@ function crumbs() {
     out[0] = { label: t('nav.songs'), href: '#/pesme' }; out.push({ label: a.textContent.replace(/^‹\s*/, ''), href: '#/pesma/' + sid });
     if (g === 'pesma' && !/[?&]m=sing/.test(location.hash)) out.push({ label: t('lp.entry') }); else { out.push({ label: t('lp.entry'), href: '#/vezbe/pesma/' + sid }); out.push({ label: t('pr.g.' + g) }); }
   }
+  else if (pg === 'vezbe' && /^#\/vezbe\/bare\?(.*&)?ch=/.test(location.hash)) { out[0] = { label: t('nav.chords'), href: '#/akordi?p=dict' }; const g = document.querySelector('.pr-gtitle b'); if (g) out.push({ label: g.textContent }); } // v2.5.80: Akordi › Čist akord
   else if (pg === 'vezbe' && location.hash.split('/')[2]) { const g = location.hash.split('/')[2].split('?')[0]; out.push({ label: t('pr.g.' + g) !== 'pr.g.' + g ? t('pr.g.' + g) : (h1 || g) }); }
   else if (pg === 'kurs') { out.push({ label: t('pr.tab.k'), href: '#/vezbe?t=k' }); if (h1) out.push({ label: h1 }); } // v2.5.78: Škola › Kursevi › kurs
   else if (['ucenik', 'od-nastavnika', 'uredi'].includes(pg) && h1) out.push({ label: h1 });

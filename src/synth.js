@@ -156,14 +156,14 @@ export function pluck(freq, { when = 0, gain = 0.35, duration = 2.6, mute = fals
 }
 
 /** Kratak klik metronoma (naglašen za prvu dobu). */
-export function click(when, accent = false) {
+export function click(when, accent = false, soft = false) {
   const c = audioCtx();
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = 'square';
-  o.frequency.value = accent ? 1760 : 1175;
+  o.frequency.value = accent ? 1760 : soft ? 880 : 1175; // v2.5.80: tih klik za podelu doba
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.2, when + 0.002);
+  g.gain.exponentialRampToValueAtTime(accent ? 0.35 : soft ? 0.07 : 0.2, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
   o.connect(g).connect(c.destination);
   o.start(when);

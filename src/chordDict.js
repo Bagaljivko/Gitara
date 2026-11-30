@@ -51,6 +51,7 @@ export function createChordDict(root) {
       <div class="dict-actions">
         <button class="btn primary" id="dPlay">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>${t('dict.play')}</button>
+        <button class="btn" id="dClean">${t('clean.btn')}</button>
       </div>
     </div>`;
   const $ = (id) => root.querySelector('#' + id);
@@ -68,9 +69,10 @@ export function createChordDict(root) {
     $('dSub').textContent = `${t('q.' + qual)} · ${t('dict.notes')}: ${notes.join(' – ')}${v && v.approx ? ' · ' + t('dict.approx') : ''}`;
     $('dDiagram').innerHTML = chordSVG(name, { voicing, showName: false });
     $('dNav').innerHTML = shapeNavHTML(name, voicing);
-    $('dPlay').disabled = !v;
+    $('dPlay').disabled = !v; $('dClean').disabled = !v;
   }
 
+  $('dClean').addEventListener('click', () => { location.hash = '#/vezbe/bare?ch=' + encodeURIComponent(rootName + qual) + '&v=' + voicing; }); // v2.5.80: čist akord, žicu po žicu
   root.addEventListener('click', (e) => {
     const r = e.target.closest('[data-r]'), q = e.target.closest('[data-q]');
     if (r) { rootName = r.dataset.r; voicing = 0; localSet('gitara-dict-root', rootName); draw(); }

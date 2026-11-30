@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.79
+Last updated: 2026-11-30 · current release: 2.5.80
 
 ---
 
@@ -16,8 +16,8 @@ Last updated: 2026-11-30 · current release: 2.5.79
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **Rhythm styles: check on a real guitar; score the palm slap (×)** | needs input | M | owner; teacher, QA, acoustics, design agents | Compact plan card at the top of Vežbe (next task, note, homework), notification names the plan, "plan opened" for the teacher; track handles 3/4, 6/8 and swing; three more styles. Needs a check on a real guitar. |
-| **2.5.79 — Strumming: one display, check, teacher rhythm** | shipped — needs a check with Mile | M | owner ("do all 3"); competition, guitar, teacher, design agents | Mic "Strum it" entry and replacing percentage scores for children were left for later. Design agent notes not yet done: patterns in section headers don't line up between parts. |
+| **Rhythm styles: check on a real guitar; score the palm slap (×)** | needs input | M | owner; teacher, QA, acoustics, design agents | Styles shipped in 2.5.75–2.5.76 (Um-pa, Dvojka, Valcer, 6/8, Šafl, Rege, Rumba, Bosa nova). Needs a check on a real guitar; the palm slap (×) is not scored yet. |
+| **2.5.79 — Strumming: one display, check, teacher rhythm** | shipped — needs a check with Mile | M | owner ("do all 3"); competition, guitar, teacher, design agents | Mic "Strum it" entry and replacing percentage scores for children were left for later.  |
 | **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | shipped — needs a check on a real guitar | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |
 
 ## Next (agreed direction, not started)
@@ -37,12 +37,6 @@ Last updated: 2026-11-30 · current release: 2.5.79
 | **One homework instead of two** (lesson note + tasks) | M | teacher agent | |
 | **Weekly overview on the phone; parent weekly summary** | S / M | teacher agent | |
 | **More tunings + custom tuning; chromatic mode** | M | acoustics + competition agents | 5 tunings today; Fender Tune has 26 for free. Tuner code — owner approval. |
-| **Slow-down and A–B loop in "Uz video"** | S–M | acoustics agent | |
-| **Ear training that trains the ear** (higher/lower, major/minor, intervals) | M | acoustics + game-design agents | Tap-to-answer, no microphone. |
-| **Latency calibration offered before timed games** | S | acoustics agent | Bluetooth headphones make every hit "late". |
-| **"Clean chord" check** (per-string, reuse Barré listening) | S–M | acoustics + game-design agents | |
-| **Left-handed mode** | M | acoustics + teacher agents | No trace in the code today. |
-| **Metronome: triplets, sixteenths, "silent bars"** | S | acoustics agent | |
 | **Settings that should sync** (pinned chips, game difficulty, chord-change setup) | M | product-fit agent | ~60 values go into backup but never sync. |
 | **Design consistency** | S each | design agent | Small tap targets, chord-check page scrolls sideways on phone, two segment styles in game setup, title colour on computers, crowded Učenici header. |
 | **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Tuner code — owner approval. |
@@ -64,6 +58,7 @@ Last updated: 2026-11-30 · current release: 2.5.79
 | **Live "follow the teacher"** over Google Drive | No server. With a full class it could pause students' own sync and backup for up to 15 minutes. Needs a real server — a separate decision. *All agents.* |
 | **Students seeing each other** (member lists, rankings, class streaks, group chat) | The app promises "ne vide jedni druge"; many users are children. |
 | **Licensed song catalogue, video courses, invoicing/payments** | Cost and legal burden far from the app's core. *Competition agent.* |
+| **Left-handed mode** | Owner: not needed. |
 | **Microphone scoring in a room full of guitars** | It would credit a neighbour's playing. *Game-design agent.* |
 
 ## Known limits
@@ -87,6 +82,7 @@ Last updated: 2026-11-30 · current release: 2.5.79
 
 | Version | What |
 |---|---|
+| 2.5.80 | Metronome subdivision + silent bars, ear training without mic (higher/lower, major/minor, interval), Clean chord (string by string), sound-delay offer after late rounds, Play-along slow-down + A–B loop, aligned part rhythms |
 | 2.5.79 | Strumming: one pattern display everywhere (beats, 1 e & a, faint-arrow rests, swing label, on stage), quiet pattern check, typed stroke order recognized, rumba/bossa fixed; teacher sets rhythm + tempo in a song task, student practises it, teacher sees clean tempo |
 | 2.5.78 | Danas · 3 vežbe, quick start, tempo ladder, tuner far-off string, game listening fixes, teacher lesson-start card |
 | 2.5.77 | Song navigation: learning stays with the song, one back rule, "next step" after a result, "what now" after import, list keeps its place, dead-link screen fixed; Ritam "Učitavanje…" fix; palm-slap tip |

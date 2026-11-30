@@ -17,6 +17,7 @@ import { hitSound, placeOf, quizPluck } from './practiceCommon.js';
 import { OPEN_MIDI, noteLabel } from './practiceBoard.js';
 import { Metronome } from './rhythm.js';
 import { judgeTiming, getLatency, debugLog } from './practiceListen.js';
+import { lateBiasOf } from './latencyCalib.js';
 import { dn } from './naming.js';
 import { getVoicings } from './chords.js';
 import { audioCtx } from './synth.js';
@@ -608,7 +609,8 @@ export function runTrack({ api, track, t, items, bpm, wait = null, mode = 'norma
     const wrongs = judged.reduce((a, it) => a + (it.wrong || 0), 0);
     const onTime = judged.filter((it) => it.kindHit === 'hit').length, offTime = judged.filter((it) => it.kindHit === 'early' || it.kindHit === 'late').length;
     track.caption(''); track.handLight([]); track.clearGhost();
-    onEnd?.({ score, accuracy: hits / n, maxCombo: track.maxCombo, wrongs, n, hits, onTime, offTime, misses: n - hits, extras, clean: beg ? wrongs <= Math.max(1, Math.round(n * 0.1)) : hits / n >= 0.85, tempo: bpm, beginner: beg, waited: beg });
+    const lateBias = beg ? 0 : lateBiasOf(judged); // v2.5.80: udarci uvek kasne isto → verovatno kašnjenje zvuka (slušalice)
+    onEnd?.({ lateBias, score, accuracy: hits / n, maxCombo: track.maxCombo, wrongs, n, hits, onTime, offTime, misses: n - hits, extras, clean: beg ? wrongs <= Math.max(1, Math.round(n * 0.1)) : hits / n >= 0.85, tempo: bpm, beginner: beg, waited: beg });
   }
   // Ulaz igre (trzaj / udarac): nota najbliža trenutku „at“ (Početnik: nota koja čeka)
   function input(at, check) {
@@ -737,6 +739,11 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
   lines.push({ label: t('pr.trk.maxCombo'), value: String(stats.maxCombo) });
   if (!stats.beginner) lines.push({ label: t('pr.tempoReached'), value: `${stats.tempo} BPM` });
   if (stats.metric != null && stats.metricLabel) lines.push({ label: stats.metricLabel, value: t('pr.unit.perMin', { n: stats.metric }) });
+  if (stats.lateBias) { // v2.5.80: istaknuto samo prvi put; posle toga obično dugme
+    let first = true; try { first = !localStorage.getItem('marli-lat-offered'); localStorage.setItem('marli-lat-offered', '1'); } catch {}
+    if (first) for (const b of buttons) if (b.id !== 'back') b.primary = false;
+    buttons.splice(first ? 0 : buttons.length - 1, 0, { id: 'calib', label: t('lat.fix'), primary: first });
+  }
   lines.push(...more); // v1.96: npr. „Najteža promena“
   // v2.5.78: lestvica tempa — stepenici po 10 BPM, pređeni = odsvirano čisto (80+) bar tim tempom; vidi se odmah ispod rezultata
   let ladder = '';
@@ -758,7 +765,7 @@ export async function roundResults({ api, track, t, stats, key = null, extra = [
   const pending = track.results({
     title: stats.beginner ? t(stats.clean ? 'pr.lvl.cleanTitle' : 'pr.lvl.notCleanTitle') : t('pr.trk.res' + stars),
     stars, score: stats.score, lines,
-    note: [info.newBest ? t('pr.newBest') : '', info.challenge ? t('pr.speed.challengeDone') : '', stats.beginner && stats.clean ? t('pr.wait.cleanNote') : ''].filter(Boolean).join(' '),
+    note: [stats.lateBias ? t('lat.note', { ms: stats.lateBias }) : '', info.newBest ? t('pr.newBest') : '', info.challenge ? t('pr.speed.challengeDone') : '', stats.beginner && stats.clean ? t('pr.wait.cleanNote') : ''].filter(Boolean).join(' '),
     buttons, ladder, after: ask ? fb.askRowHTML(ask) : '',
   });
   if (ask) fb.bindAskRow(track.el);
@@ -774,6 +781,7 @@ export function handleChoice(api, choice, next, close) {
   if (choice === 'noWait') { api.setWait(false); api.restart(); return true; }
   if (choice === 'faster') { if (api.speed && api.speed !== 'grad') { if (api.nextSpeed) api.setSpeed(api.nextSpeed); } else api.setBpm(next); api.restart(); return true; }
   if (choice === 'again') { api.restart(); return true; }
+  if (choice === 'calib') { close(); setTimeout(() => import('./latencyCalib.js').then((m) => m.calibrateLatency(api)), 0); return true; } // v2.5.80
   return false;
 }
 

@@ -4,7 +4,6 @@
 // Ocenjuje se ritam (rano/kasno); akord se ovde ne proverava. Dugme „Podesi kašnjenje“ važi za sve igre.
 import { Metronome, PATTERNS, chordNotes, patternHTML } from './rhythm.js';
 import { pluck, strum } from './synth.js';
-import { getLatency, setLatency } from './practiceListen.js';
 import { trackGame, chordItem } from './practiceTrack.js';
 
 const pat = (id) => PATTERNS.find((p) => p.id === id);
@@ -110,39 +109,7 @@ export function createGame(api) {
     }
   });
 
-  // ---------------- Podešavanje kašnjenja zvuka (uspravno, 2 takta uz klik) ----------------
-  async function calibrate() {
-    if (api.running) return;
-    api.feedback('info', t('pr.calib.how'));
-    await api.startCustom(async () => {
-      const onsets = [], expect = [];
-      await api.listen({ strums: true, onOnset: (o) => onsets.push(o.at) });
-      const met = new Metronome();
-      met.bpm = 80; met.sig = '4/4'; met.countIn = 1;
-      met.onStep = (slot, beat, accent, info) => {
-        if (beat == null) return;
-        if (info.countIn) { api.feedback('', String(4 - info.countBeat)); return; }
-        if (info.bar >= 2) {
-          met.stop();
-          setTimeout(() => {
-            if (!api.running) return;
-            const assumed = getLatency() ?? 60;
-            const offs = expect.map((at) => { let b = null; for (const o of onsets) if (Math.abs(o - at) < 300 && (b == null || Math.abs(o - at) < Math.abs(b - at))) b = o; return b == null ? null : b - at; }).filter((x) => x != null).sort((a, b) => a - b);
-            if (offs.length < 5) { api.feedback('miss', t('pr.calib.fail')); api.stopNow(); return; }
-            const lat = Math.max(0, Math.min(350, assumed + offs[Math.floor(offs.length / 2)]));
-            setLatency(lat);
-            api.feedback('hit', t('pr.calib.done', { ms: Math.round(lat) }));
-            api.stopNow();
-          }, 500);
-          return;
-        }
-        expect.push(info.at);
-        api.feedback('', '●');
-      };
-      met.start();
-      api.onCleanup(() => met.stop());
-    });
-  }
+  const calibrate = () => import('./latencyCalib.js').then((m) => m.calibrateLatency(api)); // v2.5.80: zajedničko za sve igre
 
   const game = trackGame(api, {
     levels: [{ id: 'beg', label: t('pr.lvl.beg') }, { id: 'normal', label: t('pr.lvl.normal') }, { id: '2', label: '2' }, { id: '3', label: '3' }, { id: '4', label: '4' }],
