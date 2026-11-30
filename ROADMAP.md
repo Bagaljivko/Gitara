@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.83
+Last updated: 2026-11-30 · current release: 2.5.84
 
 ---
 
@@ -76,6 +76,7 @@ Last updated: 2026-11-30 · current release: 2.5.83
 
 | Version | What |
 |---|---|
+| 2.5.84 | Short tour of what's new after an update (cards, "Show ›", once per version, also in What's new); group lessons card in the teacher tour |
 | 2.5.83 | Wording pass 2: "lista" for song groups (folder only for Drive), "set lista" / "setlist" spelling, gender-neutral Serbian, "automatski" instead of "samo/sam", plural fixes (~240 strings) |
 | 2.5.82 | Tuner: 6 more tunings, Custom tuning (per-string −/+, synced), Chromatic mode (any note, with octave; uses the games' any-note detector so string tuning is unchanged); parts per student in a class song (private, via inbox) |
 | 2.5.81 | Level 0 before MARLI put; one homework (note + tasks); group lesson attendance + group note (phone too); saved groups; teacher weekly overview on phone; report for parent; practice settings sync; design consistency pass |

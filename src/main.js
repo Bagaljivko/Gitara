@@ -423,6 +423,7 @@ const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
 idle(() => import('./keys.js').then((m) => m.initKeys()).catch(() => {}));
 // v1.70: „Šta je novo“ — zlatna tačka na Podešavanjima posle ažuriranja
 idle(() => import('./version.js').then((V) => V.navDot()).catch(() => {})); // v2.5.65: bez učitavanja liste novosti
+if (!FIRST_RUN && !hasSharedSong() && !location.hash.startsWith('#c/')) setTimeout(() => import('./whatsnew.js').then((W) => W.maybeNewTour()).catch(() => {}), 3500); // v2.5.84: kratak obilazak novog
 idle(() => import('./activity.js').then((m) => m.startActivity()).catch(() => {})); // v1.73: svirano / vežbano
 idle(() => import('./remind.js').then((m) => m.initRemind()).catch(() => {})); // v2.4.3: podsetnik za vežbanje
 idle(() => import('./session.js').then((m) => m.initSession()).catch(() => {})); // v2.4.3: pregled posle vežbanja

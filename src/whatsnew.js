@@ -5,24 +5,28 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.84', date: '2026-11-30', items: [
+    { i: '🧭', sr: ['Kratak obilazak novog', 'Posle ažuriranja nekoliko kartica pokaže šta je novo, a „Pokaži ›“ odmah otvara to mesto. Obilazak je i u „Šta je novo“.'], en: ['A short tour of what’s new', 'After an update a few cards show what’s new, and “Show ›” opens that place right away. The tour is also in “What’s new”.'] },
+    { i: '👥', go: '#/raspored', sr: ['Grupni časovi u turi za nastavnike', 'Tura posle povezivanja učenika sada objašnjava i grupne časove: link za čas, „Svi su bili“, belešku za celu grupu i delove u pesmi.'], en: ['Group lessons in the teacher tour', 'The tour after connecting a student now also explains group lessons: the class link, “Everyone was here”, a note for the whole group and parts in a song.'] },
+  ] },
   { v: '2.5.83', date: '2026-11-30', items: [
     { i: '✍️', sr: ['Jasniji tekstovi', 'Svuda isti nazivi: „lista“ za tvoje grupe pesama (folder je samo na Google Drive-u), „set lista“ u dve reči. Tekstovi se obraćaju svima isto (npr. „Na času“ i „Propušteno“ umesto „Bio/la je“), a „samo od sebe“ je sada „automatski“. Ispravljeno i „1 pesama“.'], en: ['Clearer wording', 'The same names everywhere: “list” for your groups of songs (a folder is only on Google Drive), “setlist” as one word. Texts address everyone the same way, and “by itself” is now “automatically”. Fixed “1 songs”-type counts too.'] },
   ] },
   { v: '2.5.82', date: '2026-11-30', items: [
-    { i: '🎸', sr: ['Tuner: još štimovanja i „Svoje“', 'Uz Standardno, Drop D, Pola tona niže, DADGAD i Open G sada i Ceo ton niže, Drop C, Open D, Open E, Open A i Open C. „Svoje“: za svaku žicu izabereš ton (−/+), čuva se na svim uređajima.'], en: ['Tuner: more tunings and “Custom”', 'Besides Standard, Drop D, Half step down, DADGAD and Open G there are now Whole step down, Drop C, Open D, Open E, Open A and Open C. “Custom”: pick each string’s note (−/+), saved on all your devices.'] },
-    { i: '👥', sr: ['Delovi u pesmi za grupni čas', 'Nastavnik u grupnom času (Raspored) svakom učeniku dodeli deo pesme: Ritam, Lako, Bas ili Melodiju. Učenik dobija obaveštenje, a na pesmi vidi „Tvoj deo na času“ sa savetom. Svako vidi samo svoj deo.'], en: ['Parts in a song for group lessons', 'In a group lesson (Schedule) the teacher gives each student a part: Rhythm, Easy, Bass or Melody. The student gets a notification and sees “Your part in class” with a tip on the song. Each student sees only their own part.'] },
-    { i: '🎯', sr: ['Hromatski tuner', 'U podešavanjima tunera „Hromatski (bilo koja nota)“ — za ukulele, bas ili bilo koji instrument: pokazuje najbližu notu sa oktavom (npr. A4) i odstupanje u centima.'], en: ['Chromatic tuner', '“Chromatic (any note)” in the tuner settings — for ukulele, bass or any instrument: shows the nearest note with its octave (e.g. A4) and how many cents off it is.'] },
+    { i: '🎸', go: '#/tuner', sr: ['Tuner: još štimovanja i „Svoje“', 'Uz Standardno, Drop D, Pola tona niže, DADGAD i Open G sada i Ceo ton niže, Drop C, Open D, Open E, Open A i Open C. „Svoje“: za svaku žicu izabereš ton (−/+), čuva se na svim uređajima.'], en: ['Tuner: more tunings and “Custom”', 'Besides Standard, Drop D, Half step down, DADGAD and Open G there are now Whole step down, Drop C, Open D, Open E, Open A and Open C. “Custom”: pick each string’s note (−/+), saved on all your devices.'] },
+    { i: '👥', go: '#/raspored', sr: ['Delovi u pesmi za grupni čas', 'Nastavnik u grupnom času (Raspored) svakom učeniku dodeli deo pesme: Ritam, Lako, Bas ili Melodiju. Učenik dobija obaveštenje, a na pesmi vidi „Tvoj deo na času“ sa savetom. Svako vidi samo svoj deo.'], en: ['Parts in a song for group lessons', 'In a group lesson (Schedule) the teacher gives each student a part: Rhythm, Easy, Bass or Melody. The student gets a notification and sees “Your part in class” with a tip on the song. Each student sees only their own part.'] },
+    { i: '🎯', go: '#/tuner', sr: ['Hromatski tuner', 'U podešavanjima tunera „Hromatski (bilo koja nota)“ — za ukulele, bas ili bilo koji instrument: pokazuje najbližu notu sa oktavom (npr. A4) i odstupanje u centima.'], en: ['Chromatic tuner', '“Chromatic (any note)” in the tuner settings — for ukulele, bass or any instrument: shows the nearest note with its octave (e.g. A4) and how many cents off it is.'] },
   ] },
   { v: '2.5.81', date: '2026-11-30', items: [
-    { i: '🌱', sr: ['Nivo 0 · prva nedelja', 'Na Školi → Kursevi, pre MARLI puta: pet kratkih koraka za potpune početnike — štimovanje, prsti, Em i Am, udaranje nadole, viši ili niži ton.'], en: ['Level 0 · first week', 'On School → Courses, before MARLI put: five short steps for complete beginners — tuning, fingers, Em and Am, down strums, higher or lower.'] },
-    { i: '👩‍🏫', sr: ['Za nastavnike', 'Jedan domaći: u belešci sa časa vidiš i zadatke u Vežbama („+ Zadatak“), a učenik vidi domaći i zadatke zajedno. Grupni čas: „Svi su bili“ i beleška za celu grupu (i na telefonu). Sačuvane grupe učenika. Na telefonu „Ove nedelje“, a kod učenika „Izveštaj za roditelja“ — tekst koji šalješ sam.'], en: ['For teachers', 'One homework: the lesson note shows practice tasks too (“+ Task”), and the student sees homework and tasks together. Group lesson: “Everyone was here” and a note for the whole group (also on phone). Saved student groups. “This week” on the phone, and “Report for parent” on a student — text you send yourself.'] },
+    { i: '🌱', go: '#/vezbe?t=k', sr: ['Nivo 0 · prva nedelja', 'Na Školi → Kursevi, pre MARLI puta: pet kratkih koraka za potpune početnike — štimovanje, prsti, Em i Am, udaranje nadole, viši ili niži ton.'], en: ['Level 0 · first week', 'On School → Courses, before MARLI put: five short steps for complete beginners — tuning, fingers, Em and Am, down strums, higher or lower.'] },
+    { i: '👩‍🏫', go: '#/ucenici', sr: ['Za nastavnike', 'Jedan domaći: u belešci sa časa vidiš i zadatke u Vežbama („+ Zadatak“), a učenik vidi domaći i zadatke zajedno. Grupni čas: „Svi su bili“ i beleška za celu grupu (i na telefonu). Sačuvane grupe učenika. Na telefonu „Ove nedelje“, a kod učenika „Izveštaj za roditelja“ — tekst koji šalješ sam.'], en: ['For teachers', 'One homework: the lesson note shows practice tasks too (“+ Task”), and the student sees homework and tasks together. Group lesson: “Everyone was here” and a note for the whole group (also on phone). Saved student groups. “This week” on the phone, and “Report for parent” on a student — text you send yourself.'] },
     { i: '🔄', sr: ['Podešavanja vežbi na svim uređajima', 'Izbor u igrama, metronomu i rečniku akorda (brzina, težina, podela doba, parovi akorda…) prati te na telefonu i računaru.'], en: ['Practice settings on every device', 'Your choices in games, the metronome and the chord dictionary (speed, difficulty, subdivision, chord pairs…) follow you on phone and computer.'] },
     { i: '✨', sr: ['Doteran izgled', 'Veća dugmad za prst, Provera akorda se više ne pomera u stranu, isti izgled izbora brzine u svim igrama, zlatni naslovi i na računaru, uredniji Učenici.'], en: ['Polish', 'Bigger touch targets, Chord check no longer scrolls sideways, the same speed selector in every game, gold titles on computers too, a tidier Students header.'] },
   ] },
   { v: '2.5.80', date: '2026-11-30', items: [
-    { i: '⏱️', sr: ['Metronom: podela doba i tihi taktovi', 'Uz klik se čuju i osmine, triole ili šesnaestine. „Tihi taktovi“: metronom svira pa ćuti (npr. 2 + 2) — ti sam držiš tempo, a kad se vrati čuješ da li si ostao u ritmu.'], en: ['Metronome: subdivision and silent bars', 'Hear eighths, triplets or sixteenths between clicks. “Silent bars”: the metronome plays, then goes quiet (e.g. 2 + 2) — you keep the tempo yourself and hear whether you stayed in time when it comes back.'] },
-    { i: '👂', sr: ['Sluh bez mikrofona', 'U igri Sluh tri nova načina: viši ili niži ton, dur ili mol, interval (kvarta, kvinta, oktava…). Samo slušaš i dodirneš odgovor.'], en: ['Ear training without a microphone', 'Three new modes in the Ear game: higher or lower, major or minor, interval (fourth, fifth, octave…). Just listen and tap the answer.'] },
-    { i: '✅', sr: ['Čist akord', 'U Rečniku akorda dugme „Čist akord“: drži akord i trzaj žicu po žicu — aplikacija kaže koja žica ne zvoni čisto.'], en: ['Clean chord', 'A “Clean chord” button in the chord dictionary: hold the chord and pick string by string — the app tells you which string isn’t ringing clearly.'] },
+    { i: '⏱️', go: '#/akordi', sr: ['Metronom: podela doba i tihi taktovi', 'Uz klik se čuju i osmine, triole ili šesnaestine. „Tihi taktovi“: metronom svira pa ćuti (npr. 2 + 2) — ti sam držiš tempo, a kad se vrati čuješ da li si ostao u ritmu.'], en: ['Metronome: subdivision and silent bars', 'Hear eighths, triplets or sixteenths between clicks. “Silent bars”: the metronome plays, then goes quiet (e.g. 2 + 2) — you keep the tempo yourself and hear whether you stayed in time when it comes back.'] },
+    { i: '👂', go: '#/vezbe/sluh', sr: ['Sluh bez mikrofona', 'U igri Sluh tri nova načina: viši ili niži ton, dur ili mol, interval (kvarta, kvinta, oktava…). Samo slušaš i dodirneš odgovor.'], en: ['Ear training without a microphone', 'Three new modes in the Ear game: higher or lower, major or minor, interval (fourth, fifth, octave…). Just listen and tap the answer.'] },
+    { i: '✅', go: '#/akordi', sr: ['Čist akord', 'U Rečniku akorda dugme „Čist akord“: drži akord i trzaj žicu po žicu — aplikacija kaže koja žica ne zvoni čisto.'], en: ['Clean chord', 'A “Clean chord” button in the chord dictionary: hold the chord and pick string by string — the app tells you which string isn’t ringing clearly.'] },
     { i: '🎧', sr: ['Kašnjenje zvuka i „Uz video“', 'Kad udarci u igrama stalno kasne isto (npr. bluetooth slušalice), posle runde je ponuđeno „Podesi kašnjenje zvuka“. „Uz video“ ima sporije (0,75× i 0,5×) i petlju A–B. Ritam delova pesme počinje na istom mestu.'], en: ['Sound delay and “Play along”', 'When your hits in games are always late by the same amount (e.g. Bluetooth headphones), the result offers “Set sound delay”. “Play along” has slow-down (0.75× and 0.5×) and an A–B loop. Part rhythms in a song now line up.'] },
   ] },
   { v: '2.5.79', date: '2026-11-30', items: [
@@ -532,6 +536,32 @@ export const unseen = () => { try { return localStorage.getItem(SEEN) !== major(
 export const markSeen = () => { try { localStorage.setItem(SEEN, major(APP_VERSION)); } catch {} document.querySelectorAll('.wn-dot').forEach((d) => d.remove()); };
 export const moreUrl = (v = major(APP_VERSION)) => 'docs/novosti/' + (getLang() === 'en' ? '?lang=en' : '') + '#v' + v;
 
+// v2.5.84: kratak obilazak novog — kartice za stavke novijih verzija od poslednjeg obilaska (najviše 6), „Pokaži ›“.
+const TOURED = 'marli-tour-ver';
+const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+export function newCards(since = null, max = 6) {
+  const en = getLang() === 'en', out = [];
+  for (const n of NOTES) { if (since && cmpV(n.v, since) <= 0) break; for (const x of n.items) { const [a, b] = en ? x.en : x.sr; out.push({ ic: x.i, h: a, p: b, raw: true, ...(x.go ? { go: x.go } : {}) }); } if (!since) break; }
+  return out.slice(0, max);
+}
+export async function showNewTour(since = null) {
+  const cards = newCards(since); if (!cards.length) return false;
+  try { localStorage.setItem(TOURED, APP_VERSION); } catch {}
+  const { showCards } = await import('./teachTour.js');
+  showCards(cards, { kicker: (v) => t('wn.tourK', v) });
+  return true;
+}
+/** Posle ažuriranja (ne prvo pokretanje): jednom po verziji. Stari korisnik bez zapisa vidi samo najnoviju verziju. */
+export async function maybeNewTour() {
+  let last = null, known = false;
+  try { if (navigator.webdriver && !localStorage.getItem('marli-tour-test')) return; } catch {} // testovi: samo kad ga test traži
+  try { last = localStorage.getItem(TOURED); known = !!(localStorage.getItem(SEEN) || localStorage.getItem('gitara-node')); } catch { return; }
+  if (!last && !known) { try { localStorage.setItem(TOURED, APP_VERSION); } catch {} return; } // prvo pokretanje — bez obilaska
+  if (last && cmpV(APP_VERSION, last) <= 0) return;
+  if (document.querySelector('.tr-dim, .modal-backdrop')) return;
+  showNewTour(last || (NOTES[1] && NOTES[1].v) || null);
+}
+
 /** Panel „Šta je novo u X“ (najnovija verzija, ranije na dodir). */
 export async function showWhatsNew(all = false) {
   const en = getLang() === 'en';
@@ -541,8 +571,9 @@ export async function showWhatsNew(all = false) {
   const v = await dialog({
     title: all ? t('wn.allTitle') : t('wn.title', { v: NOTES[0].v }), html: true, className: 'wn-modal',
     body: html,
-    buttons: [...(all ? [] : [{ label: t('wn.older'), value: 'older' }]), { label: t('wn.more') + ' ↗', value: 'more', kind: 'primary' }],
+    buttons: [...(all ? [] : [{ label: t('wn.older'), value: 'older' }, { label: '▶ ' + t('wn.tourBtn'), value: 'tour' }]), { label: t('wn.more') + ' ↗', value: 'more', kind: 'primary' }],
   });
+  if (v === 'tour') { showNewTour(null); return; }
   if (v === 'more') window.open(moreUrl(), '_blank', 'noopener');
   if (v === 'older') showWhatsNew(true);
 }
