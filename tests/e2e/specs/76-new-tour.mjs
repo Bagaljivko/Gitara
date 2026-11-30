@@ -5,14 +5,13 @@ export const name = 'Kratak obilazak novog (posle ažuriranja, Pokaži ›, jedn
 export const timeout = 90;
 const SHOT = process.env.MARLI_SHOTS || '';
 export async function run(ctx) {
-  const p = await open(ctx, 'phone', { init: () => { localStorage.setItem('marli-tour-test', '1'); if (!localStorage.getItem('marli-tour-ver')) localStorage.setItem('marli-tour-ver', '2.5.82'); localStorage.setItem('marli-seen-ver', '2.5'); } });
+  const p = await open(ctx, 'phone', { init: () => { localStorage.setItem('marli-tour-test', '1'); if (!localStorage.getItem('marli-tour-ver')) localStorage.setItem('marli-tour-ver', '2.5.84'); localStorage.setItem('marli-seen-ver', '2.5'); } });
   await boot(p, ctx, '#/pesme', 900);
   await p.waitForSelector('.tr-dim .tr', { timeout: 8000 });
   const c = await p.evaluate(() => ({ k: document.querySelector('.tr-k').textContent, h: document.querySelector('.tr h3').textContent, dots: document.querySelectorAll('.tr-dots i').length }));
-  expect(/Novo · 1 od/.test(c.k) && /Kratak obilazak novog/.test(c.h) && c.dots >= 3 && c.dots <= 6, 'obilazak: prva kartica', c);
+  expect(/Novo · 1 od/.test(c.k) && /Izazov nedelje/.test(c.h) && c.dots >= 3 && c.dots <= 6, 'obilazak: prva kartica', c);
   if (SHOT) await p.screenshot({ path: `${SHOT}phone-1-obilazak.png` });
-  await p.click('.tr-go'); await p.waitForTimeout(200);
-  expect(await p.locator('.tr .tr-show').count() === 1, 'druga kartica ima „Pokaži ›“');
+  expect(await p.locator('.tr .tr-show').count() === 1, 'kartica ima „Pokaži ›“');
   await p.click('.tr .tr-show'); await p.waitForTimeout(800);
   eq([await p.evaluate(() => location.hash), await p.locator('.tr-dim').count()], ['#/raspored', 0], '„Pokaži ›“ otvara Raspored i zatvara obilazak');
   await p.reload(); await p.waitForTimeout(4500);

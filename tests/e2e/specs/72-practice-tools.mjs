@@ -38,7 +38,7 @@ export async function run(ctx) {
     await p.go('#/vezbe/sluh', 1500);
     await tap('[data-m="mm"]'); await p.waitForTimeout(300);
     const ear = await p.evaluate(() => ({ m: localStorage.getItem('gitara-pr-sluh-mode'), chips: document.querySelectorAll('.pr-chips [data-m]').length, info: document.body.innerText.includes('dur (vedar) ili mol') }));
-    eq(ear, { m: 'mm', chips: 5, info: true }, dev + ': Sluh — način „Dur ili mol“');
+    eq(ear, { m: 'mm', chips: 6, info: true }, dev + ': Sluh — način „Dur ili mol“');
     await tap('#prGo'); let ans = 0; for (let i = 0; i < 40 && !ans; i++) { await p.waitForTimeout(250); ans = await p.evaluate(() => document.querySelectorAll('#eaAns [data-ans]').length); }
     expect(ans === 2, dev + ': Sluh dodirom — dva odgovora (dur, mol)', ans);
     await shot('4-sluh');
