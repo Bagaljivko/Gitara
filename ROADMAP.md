@@ -35,11 +35,13 @@ Last updated: 2026-11-30 · current release: 2.5.83
 
 ## Ideas (not decided)
 
+- **Show a song on a TV** (owner: "we need to think more about this" — nothing built). What we know: *Chromecast* — Chrome (Android, computer) can cast a page straight to a Chromecast; needs a real-device test. *Apple* — AirPlay Screen Mirroring to Apple TV / AirPlay TVs; a website cannot start it, the app could only show steps. *Samsung* — Smart View from Samsung phones; most Samsung TVs from 2018 also accept AirPlay. *TV browser* — a TV cannot scan a QR code and the song link is ~70 characters to type; a short code needs a paid server (out). Open questions: which TVs do teachers/students have; is a guide enough or is a real Cast button expected; class only or at home too. Today: Sviraj full screen + the phone's own screen mirroring already works.
+
 
 - New games: One-minute changes (S), Play-it-back melody (M), Riff of the day (M), Strum-along groove (M), teacher/class weekly challenge — completion only, no ranking of children (L). *Game-design agent.*
 - Shared warm-up on the teacher's device only; anonymous class goal ("5 of 8 parts ready for Sunday"). *Game-design agent.*
 - Intonation check, string-change assistant, backing drums, spaced review of learned songs. *Acoustics agent.*
-- Play Store listing; starter content for new users; scanning without a personal Gemini key. *Competition agent.*
+- Starter content for new users. *Competition agent.*
 - Capo suggestion ("easier shapes with capo 2"). *Acoustics agent.*
 
 ## Decided against (and why)
@@ -50,6 +52,7 @@ Last updated: 2026-11-30 · current release: 2.5.83
 | **Students seeing each other** (member lists, rankings, class streaks, group chat) | The app promises "ne vide jedni druge"; many users are children. |
 | **Licensed song catalogue, video courses, invoicing/payments** | Cost and legal burden far from the app's core. *Competition agent.* |
 | **Left-handed mode** | Owner: not needed. |
+| **Paid services** (Play Store listing, scanning without a personal Gemini key via a server, short TV codes) | Owner: no paid services. Everything stays free: own Google Drive, own Gemini key. |
 | **Microphone scoring in a room full of guitars** | It would credit a neighbour's playing. *Game-design agent.* |
 
 ## Known limits
