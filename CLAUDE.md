@@ -39,7 +39,8 @@
   simulacija više uređaja), `marli-nastavnik` (pedagogija i strana nastavnik–učenik), `marli-utisci` (tabela „MARLI utisci“ —
   samo ID korisnika, bez imejlova), `marli-tekst` (tekstovi, srpski i engleski).
   `marli-ux` (UX vođa: prođe aplikaciju kao učenik, dete i nastavnik, pa napravi zadatke za `marli-qa` i opis za `marli-dizajn`;
-  glavna sesija im ih prosleđuje, a sve se vraća korisniku na odluku).
+  glavna sesija im ih prosleđuje, a sve se vraća korisniku na odluku). Izuzetak: `marli-ux` se pokreće kad korisnik traži **ili kad je
+  potrebno** (nov tok ili veća vidljiva promena kroz više ekrana) — uz kratku najavu korisniku zašto; ne za sitne izmene.
   `marli-plan` vodi `ROADMAP.md` (plan razvoja i ideje) — jedini agent koji sme da menja fajl, i to samo taj.
 - Pokreću se **samo kad korisnik izričito traži agente / provere** — nikad sami. Samo čitaju i izveštavaju; ništa ne menjaju.
   Probni izuzetak: `marli-dizajn` daje mišljenje o svakoj maketi vidljive promene; korisnik ga dobija zajedno sa maketom (vidi „Pravilo dizajna“).
