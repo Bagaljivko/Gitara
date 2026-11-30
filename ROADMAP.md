@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.82
+Last updated: 2026-11-30 · current release: 2.5.83
 
 ---
 
@@ -24,7 +24,6 @@ Last updated: 2026-11-30 · current release: 2.5.82
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **Wording pass 2** | planned | M | wording agent | "folder" vs "lista", "set lista" spelling, gendered forms, "samo/by itself" (~250 strings). 30 most visible fixes shipped in 2.5.72. |
 
 ## Later
 
@@ -74,6 +73,7 @@ Last updated: 2026-11-30 · current release: 2.5.82
 
 | Version | What |
 |---|---|
+| 2.5.83 | Wording pass 2: "lista" for song groups (folder only for Drive), "set lista" / "setlist" spelling, gender-neutral Serbian, "automatski" instead of "samo/sam", plural fixes (~240 strings) |
 | 2.5.82 | Tuner: 6 more tunings, Custom tuning (per-string −/+, synced), Chromatic mode (any note, with octave; uses the games' any-note detector so string tuning is unchanged); parts per student in a class song (private, via inbox) |
 | 2.5.81 | Level 0 before MARLI put; one homework (note + tasks); group lesson attendance + group note (phone too); saved groups; teacher weekly overview on phone; report for parent; practice settings sync; design consistency pass |
 | 2.5.80 | Metronome subdivision + silent bars, ear training without mic (higher/lower, major/minor, interval), Clean chord (string by string), sound-delay offer after late rounds, Play-along slow-down + A–B loop, aligned part rhythms |

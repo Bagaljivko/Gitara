@@ -5,6 +5,9 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.83', date: '2026-11-30', items: [
+    { i: '✍️', sr: ['Jasniji tekstovi', 'Svuda isti nazivi: „lista“ za tvoje grupe pesama (folder je samo na Google Drive-u), „set lista“ u dve reči. Tekstovi se obraćaju svima isto (npr. „Na času“ i „Propušteno“ umesto „Bio/la je“), a „samo od sebe“ je sada „automatski“. Ispravljeno i „1 pesama“.'], en: ['Clearer wording', 'The same names everywhere: “list” for your groups of songs (a folder is only on Google Drive), “setlist” as one word. Texts address everyone the same way, and “by itself” is now “automatically”. Fixed “1 songs”-type counts too.'] },
+  ] },
   { v: '2.5.82', date: '2026-11-30', items: [
     { i: '🎸', sr: ['Tuner: još štimovanja i „Svoje“', 'Uz Standardno, Drop D, Pola tona niže, DADGAD i Open G sada i Ceo ton niže, Drop C, Open D, Open E, Open A i Open C. „Svoje“: za svaku žicu izabereš ton (−/+), čuva se na svim uređajima.'], en: ['Tuner: more tunings and “Custom”', 'Besides Standard, Drop D, Half step down, DADGAD and Open G there are now Whole step down, Drop C, Open D, Open E, Open A and Open C. “Custom”: pick each string’s note (−/+), saved on all your devices.'] },
     { i: '👥', sr: ['Delovi u pesmi za grupni čas', 'Nastavnik u grupnom času (Raspored) svakom učeniku dodeli deo pesme: Ritam, Lako, Bas ili Melodiju. Učenik dobija obaveštenje, a na pesmi vidi „Tvoj deo na času“ sa savetom. Svako vidi samo svoj deo.'], en: ['Parts in a song for group lessons', 'In a group lesson (Schedule) the teacher gives each student a part: Rhythm, Easy, Bass or Melody. The student gets a notification and sees “Your part in class” with a tip on the song. Each student sees only their own part.'] },

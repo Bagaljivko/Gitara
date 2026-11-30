@@ -24,7 +24,7 @@ export async function run(ctx) {
     // profil: red „Dolasci na časove“
     await p.go('#/ucenik/' + r.id, 1500);
     const row = await p.evaluate(() => [...document.querySelectorAll('[data-sp="att"]')].map((x) => x.innerText.replace(/\s+/g, ' ')).join('|'));
-    expect(/Dolasci na časove/.test(row) && /bio\/la \d+ od \d+/.test(row), dev + ': red „Dolasci“ na profilu', row);
+    expect(/Dolasci na časove/.test(row) && /na času \d+ od \d+/.test(row), dev + ': red „Dolasci“ na profilu', row);
     await p.click('[data-sp="att"]'); await p.waitForTimeout(500);
     const before = await p.evaluate(() => ({ rows: document.querySelectorAll('.att-r').length, hist: document.querySelectorAll('.att-hb').length, sum: document.querySelector('.att-sum')?.innerText.replace(/\s+/g, ' ') }));
     expect(before.rows >= 1 && before.hist === 6, dev + ': prozor dolazaka (časovi meseca, 6 meseci)', before);
@@ -47,7 +47,7 @@ export async function run(ctx) {
     if (past && dev === 'phone') {
       await p.evaluate(() => document.querySelector('.sch-c.past')?.click()); await p.waitForTimeout(400);
       const btns = await p.evaluate(() => [...document.querySelectorAll('.modal-backdrop:last-child .btn')].map((b) => b.textContent.trim()).join('|'));
-      expect(/Bio\/la je/.test(btns) && /Nije došao/.test(btns) && !/Pomeri/.test(btns), dev + ': prošao čas u rasporedu nudi Bio / Nije došao', btns);
+      expect(/Na času/.test(btns) && /Propušteno/.test(btns) && !/Pomeri/.test(btns), dev + ': prošao čas u rasporedu nudi Bio / Nije došao', btns);
       await p.keyboard.press('Escape');
     }
     expect(!p.errs.length, dev + ': greške', p.errs);

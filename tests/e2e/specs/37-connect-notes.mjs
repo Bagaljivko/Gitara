@@ -19,7 +19,7 @@ export async function run(ctx) {
   });
   await s.waitForTimeout(1500);
   const st1 = await s.evaluate(async () => ({ hash: location.hash, notes: (await (await import('./src/notify.js')).list()).map((n) => n.t), tour: !!document.querySelector('.tr-dim'), k: document.querySelector('.tr-k')?.textContent || '' }));
-  expect(st1.notes.some((x) => /Povezan si sa nastavnikom: Mile/.test(x)), 'učenik: nema obaveštenja „Povezan si“', st1);
+  expect(st1.notes.some((x) => /Povezano sa nastavnikom: Mile/.test(x)), 'učenik: nema obaveštenja „Povezan si“', st1);
   expect(st1.tour && /1 od 4/.test(st1.k), 'učenik: tura se ne pokazuje', st1);
   if (SHOT) await s.screenshot({ path: SHOT + 'tura.png' });
   for (let i = 0; i < 3; i++) { await s.click('.tr-go'); await s.waitForTimeout(150); }
