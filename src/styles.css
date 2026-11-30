@@ -2364,13 +2364,13 @@ a.ds-it { text-decoration: none; }
 .tw-kpis .db-kpi small, .tw-kpis .db-kpi em { color: var(--muted); font-style: normal; font-size: .8rem; }
 .tw-kpis .db-kpi b { font: 700 1.4rem var(--sans); }
 .tw-kpis .db-kpi em.up { color: var(--ok, #7ee08a); }
-.lv0 { padding: 14px 14px 6px; margin-bottom: 12px; } /* v2.5.81: Nivo 0 */
-.lv0-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
-.lv0 .set-grp { margin: 0; }
+.lv0 { margin-bottom: 14px; } /* v2.5.81: Nivo 0 */
+.lv0-h { display: flex; flex-direction: column; gap: 2px; margin: 0 4px 8px; }
 .les-gsaved:empty { display: none; }
-.les-gsaved { margin: 6px 0; flex-wrap: wrap; }
+.les-gsaved { margin: 6px 0; padding: 0 0 4px; flex-wrap: wrap; }
 .les-tasks { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; } /* v2.5.81: jedan domaći */
 .les-tasks .btn { white-space: nowrap; flex: none; }
+button.sch-tg { appearance: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--accent); border-radius: 999px; font: 700 .78rem var(--sans); min-height: 40px; padding: 0 12px; cursor: pointer; } /* v2.5.81: grupni čas i na telefonu */
 .pl-rh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 3px; } /* v2.5.79: ritam uz zadatak */
 .pl-rh .pattern, .pl-rhv .pattern { margin-top: 0; pointer-events: none; }
 .pl-rh small { margin: 0; }

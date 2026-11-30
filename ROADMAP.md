@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.80
+Last updated: 2026-11-30 · current release: 2.5.81
 
 ---
 
@@ -32,13 +32,7 @@ Last updated: 2026-11-30 · current release: 2.5.80
 |---|---|---|---|
 | **Parts per student in a class song** (Bas / Lako / Ritam / Melodija) | M | owner; teacher + game-design agents | The teacher assigns all parts. For connected students the part arrives privately; never names in a public link. After the class link. |
 | **Class link from home** | S | owner | The link already works anywhere. Cannot carry sound or keep people in time; useful beside a video call. Do not call it a "virtual classroom". |
-| **Saved groups, group attendance, group note** | M | teacher + product-fit agents | Owner: not in V1. One-tap attendance for everyone in a slot is the first piece to add if needed. |
-| **"Level 0" before the MARLI put course** | M | teacher agent | Song 1 needs a full G, capo and a syncopated strum — too hard for a child's first week. |
-| **One homework instead of two** (lesson note + tasks) | M | teacher agent | |
-| **Weekly overview on the phone; parent weekly summary** | S / M | teacher agent | |
 | **More tunings + custom tuning; chromatic mode** | M | acoustics + competition agents | 5 tunings today; Fender Tune has 26 for free. Tuner code — owner approval. |
-| **Settings that should sync** (pinned chips, game difficulty, chord-change setup) | M | product-fit agent | ~60 values go into backup but never sync. |
-| **Design consistency** | S each | design agent | Small tap targets, chord-check page scrolls sideways on phone, two segment styles in game setup, title colour on computers, crowded Učenici header. |
 | **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Tuner code — owner approval. |
 | **Clean up after the move** | S | product-fit agent | Pre-move safety copy stays on devices forever; "Get songs from the old connection" row is permanent; unused texts. Cleanup release planned ~60 days after 2.5.66. |
 
@@ -82,6 +76,7 @@ Last updated: 2026-11-30 · current release: 2.5.80
 
 | Version | What |
 |---|---|
+| 2.5.81 | Level 0 before MARLI put; one homework (note + tasks); group lesson attendance + group note (phone too); saved groups; teacher weekly overview on phone; report for parent; practice settings sync; design consistency pass |
 | 2.5.80 | Metronome subdivision + silent bars, ear training without mic (higher/lower, major/minor, interval), Clean chord (string by string), sound-delay offer after late rounds, Play-along slow-down + A–B loop, aligned part rhythms |
 | 2.5.79 | Strumming: one pattern display everywhere (beats, 1 e & a, faint-arrow rests, swing label, on stage), quiet pattern check, typed stroke order recognized, rumba/bossa fixed; teacher sets rhythm + tempo in a song task, student practises it, teacher sees clean tempo |
 | 2.5.78 | Danas · 3 vežbe, quick start, tempo ladder, tuner far-off string, game listening fixes, teacher lesson-start card |

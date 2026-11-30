@@ -35,7 +35,7 @@ export async function parentReport(s) {
     tasks: tk.length ? { d: tk.filter((x) => x[1]).length, n: tk.length } : null, next: S.nextOf(s) || s.next || 0, when: L.lessonWhen, dur: fmtDur });
   const { dialog } = await import('./ui.js'); const SS = await import('./shareService.js');
   const v = await dialog({ title: t('rep.title', { name: s.name }), html: true, className: 'tch-dlg', body: `<pre class="rep-pre">${esc(text)}</pre><p class="tch-lock">🔒 ${esc(t('rep.lock'))}</p>`,
-    buttons: [{ label: t('common.cancel'), value: null }, { label: t('rep.copy'), value: 'copy' }, ...(SS.canShareText() ? [{ label: t('rep.share'), value: 'share', kind: 'primary' }] : [])] });
+    buttons: [{ label: t('common.cancel'), value: null }, { label: t('rep.copy'), value: 'copy', ...(SS.canShareText() ? {} : { kind: 'primary' }) }, ...(SS.canShareText() ? [{ label: t('rep.share'), value: 'share', kind: 'primary' }] : [])] });
   if (v === 'share') await SS.shareText(text);
   if (v === 'copy') { try { await navigator.clipboard.writeText(text); toast(t('rep.copied')); } catch { toast(t('common.error'), 'error'); } }
 }

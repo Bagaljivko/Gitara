@@ -41,14 +41,16 @@ const LV0 = [
 ];
 async function level0HTML() {
   const st = (await settings.get('practice', null)) || {};
-  const done = (x) => !!(x.g && st.games && st.games[x.g] && st.games[x.g].plays);
+  let tuned = false; try { tuned = !!localStorage.getItem('marli-fs-tuner') || !!localStorage.getItem('marli-lv0-tuner'); } catch {}
+  const done = (x) => (x.k === 'tuner' ? tuned : !!(x.g && st.games && st.games[x.g] && st.games[x.g].plays));
   const n = LV0.filter(done).length;
-  return `<div class="card lv0"><div class="lv0-h"><b>${esc(t('lv0.title'))}</b><small class="muted">${esc(t('lv0.sub'))} · ${n}/${LV0.length - 1}</small></div>
+  return `<div class="lv0"><div class="lv0-h"><b>${esc(t('lv0.title'))}</b><small class="muted">${esc(t('lv0.sub'))} · ${n}/${LV0.length}</small></div>
     <div class="set-grp">${LV0.map((x, i) => `<a class="tch-row" href="${x.href}" data-lv0="${i}"><span class="sr-ic" aria-hidden="true">${done(x) ? '✓' : x.ic}</span><span><b>${esc(t('lv0.' + x.k))}</b><small>${esc(t('lv0.' + x.k + 'Sub'))}</small></span>${CHEV}</a>`).join('')}</div></div>`;
 }
 function openLevel0(i) {
   const x = LV0[Number(i)]; if (!x) return;
   if (x.ls) try { localStorage.setItem(x.ls[0], x.ls[1]()); } catch {}
+  if (x.k === 'tuner') try { localStorage.setItem('marli-lv0-tuner', '1'); } catch {}
   location.hash = x.href;
 }
 

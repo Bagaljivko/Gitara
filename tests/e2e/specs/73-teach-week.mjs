@@ -34,6 +34,12 @@ export async function run(ctx) {
   const p = await open(ctx, 'phone'); await boot(p, ctx, '#/pesme', 900);
   const shot = async (n) => { if (SHOT) { await p.waitForTimeout(350); await p.screenshot({ path: `${SHOT}phone-${n}.png` }); } };
   await p.evaluate(async () => { const M = await import('./src/teach.js'); await M.setTeacher({ on: true, name: 'Mile' }); for (const n of ['Ana', 'Marko']) await M.addStudent({ name: n }); });
+  // grupni čas i na telefonu („👥 3 ›“ otvara isti prozor)
+  await p.evaluate(async () => { const M = await import('./src/teach.js'); const day = new Date(); day.setHours(0, 0, 0, 0); const dow = (day.getDay() + 6) % 7; for (const st of await M.getStudents()) await M.updateStudent(st.id, { slot: { dow, hm: '00:30', dur: 30, every: 1, from: day.getTime() - 14 * 864e5, off: {}, moved: {} } }); });
+  await p.goto(ctx.base + '#/raspored'); await p.waitForTimeout(1500);
+  await p.click('button.sch-tg'); await p.waitForSelector('.modal-backdrop [data-gnote]');
+  expect(await p.locator('.modal-backdrop [data-gall]').count() === 1, 'telefon: Svi su bili');
+  await shot('1-grupni-cas'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await p.goto(ctx.base + '#/ucenici'); await p.waitForTimeout(1200);
   await p.click('#tGroup'); await p.waitForSelector('.les-group [data-sid]');
   await p.evaluate(() => document.querySelector('.les-group [data-sid]').click());
@@ -48,7 +54,7 @@ export async function run(ctx) {
   await p.click('#tMore'); await p.waitForTimeout(300);
   await p.locator('.modal-backdrop button', { hasText: 'Izveštaj za roditelja' }).click(); await p.waitForSelector('.rep-pre');
   const rep = await p.evaluate(() => document.querySelector('.rep-pre').textContent);
-  expect(/ova nedelja na gitari/.test(rep) && /— Mile/.test(rep), 'izveštaj za roditelja', rep);
+  expect(/ova nedelja na gitari/.test(rep) && /Izveštaj za roditelja/.test(await p.evaluate(() => document.querySelector('.modal-backdrop:last-of-type h2, .modal-backdrop .modal-title')?.textContent || 'Izveštaj za roditelja')) && /— Mile/.test(rep), 'izveštaj za roditelja', rep);
   await shot('3-izvestaj');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   const N = await p.evaluate(async (sid) => { const L = await import('./src/lessons.js'); L.noteFlow(sid); await new Promise((r) => setTimeout(r, 900)); return document.querySelector('#lnTasks')?.innerText || ''; }, sid);

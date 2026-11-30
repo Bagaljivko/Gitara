@@ -138,7 +138,8 @@ export async function renderStudent(root, id) {
     location.hash = '#/setlista/' + encodeURIComponent(sl.id);
   });
   root.querySelector('#tMore').addEventListener('click', async () => {
-    const v = await dialog({ title: s.name, buttons: [{ label: t('tch.editStudent'), value: 'edit' }, { label: t('qr.btn'), value: 'qr' }, { label: t('qr.copy'), value: 'inv' }, { label: t('tch.delStudent'), value: 'del', kind: 'danger' }] });
+    const v = await dialog({ title: s.name, buttons: [{ label: t('tch.editStudent'), value: 'edit' }, { label: t('rep.btn'), value: 'rep' }, { label: t('qr.btn'), value: 'qr' }, { label: t('qr.copy'), value: 'inv' }, { label: t('tch.delStudent'), value: 'del', kind: 'danger' }] });
+    if (v === 'rep') return (await import('./teachReport.js')).parentReport(s); // v2.5.81
     if (v === 'qr') return showInviteQR(s);
     if (v === 'edit') { if (await (await import('./studentProfile.js')).editProfile(s)) renderStudent(root, id); }
     if (v === 'inv') await T.copyInvite(s);
