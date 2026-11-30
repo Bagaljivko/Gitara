@@ -20,11 +20,11 @@ export function createGame(api) {
   const { t } = api;
   // v2.5.80/81: uz „odsviraj šta čuješ“ (nota, akord — mikrofon) i čisti trening sluha bez mikrofona, dodirom:
   // viši ili niži ton, dur ili mol, interval
-  const MODES = ['note', 'chord', 'hl', 'mm', 'iv'];
+  const MODES = ['note', 'chord', 'mel', 'hl', 'mm', 'iv'];
   let mode = MODES.includes(localStorage.getItem('gitara-pr-sluh-mode')) ? localStorage.getItem('gitara-pr-sluh-mode') : 'note';
   const tapMode = () => ['hl', 'mm', 'iv'].includes(mode);
   api.opts.innerHTML = `<div class="pr-optlabel">${t('pr.sluh.what')}</div>
-    <div class="pr-chips" role="radiogroup">${['note', 'chord'].map((m) => `<button role="radio" data-m="${m}" class="chip${mode === m ? ' active' : ''}">${t('pr.sluh.' + m)}</button>`).join('')}</div>
+    <div class="pr-chips" role="radiogroup">${['note', 'chord', 'mel'].map((m) => `<button role="radio" data-m="${m}" class="chip${mode === m ? ' active' : ''}">${m === 'mel' ? t('ear.m.mel') : t('pr.sluh.' + m)}</button>`).join('')}</div>
     <div class="pr-optlabel">${t('ear.tapLabel')}</div>
     <div class="pr-chips" role="radiogroup">${['hl', 'mm', 'iv'].map((m) => `<button role="radio" data-m="${m}" class="chip${mode === m ? ' active' : ''}">${t('ear.m.' + m)}</button>`).join('')}</div>`;
   api.opts.addEventListener('click', (e) => {
@@ -46,7 +46,7 @@ export function createGame(api) {
     <div class="small muted" id="eaCount"></div>`;
   const $ = (id) => api.stage.querySelector('#' + id);
   const beg = () => api.level === 'beg';
-  const ready = () => { $('eaTimer').hidden = beg(); api.feedback('info', t(tapMode() ? 'ear.ready.' + mode : beg() ? 'pr.sluh.readyBeg' : 'pr.sluh.ready')); };
+  const ready = () => { $('eaTimer').hidden = beg(); api.feedback('info', t(tapMode() || mode === 'mel' ? 'ear.ready.' + mode : beg() ? 'pr.sluh.readyBeg' : 'pr.sluh.ready')); };
   ready();
 
   let n = 0, cur = null, prev = null, tries = 0, results = [], quietUntil = 0, timer = 0, t0 = 0, listener = null, lastWrong = -1e9, streak = 0;
@@ -55,7 +55,14 @@ export function createGame(api) {
   const secs = (ms) => (ms / 1000).toLocaleString(getLang() === 'en' ? 'en' : 'sr-Latn', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const flash = (k) => { const r = $('eaRing'); r.className = 'pr-qring' + (k === 'miss' ? ' bad' : ''); r.animate([{ opacity: 1, transform: 'scale(.92)' }, { opacity: 0, transform: 'scale(1.12)' }], { duration: 480, easing: 'ease-out' }); };
   let revBoard = null; // vrat kad je prikazan (posle saveta) — tu se pokaže i pogrešna nota
-  const nameOf = (q) => (q.tap ? t(q.label) : q.chord ? dn(q.chord) : noteLabel(q.midi));
+  const nameOf = (q) => (q.tap ? t(q.label) : q.mel ? q.mel.map((n) => noteLabel(n.midi)).join(' – ') : q.chord ? dn(q.chord) : noteLabel(q.midi));
+  // v2.5.86: „Odsviraj melodiju“ — tri note jedna za drugom (prva pozicija, blizu jedna druge); odsviraj ih istim redom
+  function melQuestion() {
+    const a = NOTE_POOL[Math.floor(Math.random() * NOTE_POOL.length)];
+    const near = NOTE_POOL.filter((n) => Math.abs(n.midi - a.midi) <= 5 && n.midi !== a.midi);
+    const pick = () => near[Math.floor(Math.random() * near.length)] || a;
+    const mel = [a, pick(), pick()]; return { mel, pos: 0, midi: mel[0].midi, s: mel[0].s, f: mel[0].f, key: mel.map((n) => n.midi).join('-') };
+  }
   // ---- pitanja „dodirni odgovor“ ----
   const IV = (lv) => (lv === 'beg' ? [5, 7, 12] : [3, 4, 5, 7, 12]);
   const ROOTS = ['C', 'D', 'E', 'G', 'A'];
@@ -90,6 +97,7 @@ export function createGame(api) {
   function play(q) {
     const c = audioCtx(), when = c.currentTime + 0.05;
     stopGroup('practice');
+    if (q.mel) { q.mel.forEach((n, i) => pluck(440 * Math.pow(2, (n.midi - 69) / 12), { when: when + i * 0.6, gain: 0.9, duration: 1.0, group: 'practice' })); quietUntil = performance.now() + 2100; listener?.mute(2100); return; }
     if (q.notes) { q.notes.forEach((m, i) => pluck(440 * Math.pow(2, (m - 69) / 12), { when: when + i * 0.75, gain: 0.9, duration: 1.2, group: 'practice' })); quietUntil = performance.now() + 1700; return; }
     if (q.chord) strum(when, 'D', { notes: chordNotes(q.chord), group: 'practice' });
     else pluck(440 * Math.pow(2, (q.midi - 69) / 12), { when, gain: 0.9, duration: 1.6, group: 'practice' });
@@ -101,6 +109,7 @@ export function createGame(api) {
     if (n >= ROUND) return finish();
     let q;
     if (tapMode()) { do { q = tapQuestion(); } while (prev && prev.key === q.key); }
+    else if (mode === 'mel') { do { q = melQuestion(); } while (prev && prev.key === q.key); }
     else do { q = mode === 'chord' ? { chord: CHORDS[Math.floor(Math.random() * CHORDS.length)] } : NOTE_POOL[Math.floor(Math.random() * NOTE_POOL.length)]; }
     while (prev && (q.chord ? q.chord === prev.chord : q.midi === prev.midi)); // isto pitanje nikad dva puta zaredom
     cur = { ...q }; prev = cur; n++; tries = 0; lastWrong = -1e9;
@@ -156,7 +165,12 @@ export function createGame(api) {
   function onPluck(p) {
     if (!cur || cur.chord || performance.now() < quietUntil) return;
     const q = cur;
-    quizPluck(api, log, p, q.midi, 'sluh', () => cur === q && answer(true),
+    const okNote = () => {
+      if (cur !== q) return;
+      if (q.mel && q.pos < q.mel.length - 1) { q.pos++; q.midi = q.mel[q.pos].midi; q.s = q.mel[q.pos].s; q.f = q.mel[q.pos].f; hitSound(); api.feedback('hit', t('ear.melNext', { n: q.pos + 1, of: q.mel.length })); return; }
+      answer(true);
+    };
+    quizPluck(api, log, p, q.midi, 'sluh', okNote,
       (m) => {
         if (cur !== q || m == null) return;
         if (revBoard) { const pos = placeOf(m, q.s); if (pos && pos.f <= 5) revBoard.ghost(pos.s, pos.f); }

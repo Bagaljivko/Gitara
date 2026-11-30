@@ -85,16 +85,42 @@ export async function createGame(api) {
       ${perChord ? `<div class="cs-perlist">${seq.map((x, i) => `<button type="button" class="cs-perrow" data-ri="${i}"><b>${esc(dn(x.c))}</b><span>${esc(rhythmLabel(t, x.r || rhythm))} ▾</span></button>`).join('')}</div>`
         : `<div class="pr-chips">${RHYTHMS.map((id) => `<button class="chip${rhythm === id ? ' active' : ''}" data-rh="${id}">${esc(rhythmLabel(t, id))}</button>`).join('')}</div>`}
       ${h ? `<div class="cs-hard"><b>${esc(t('cs.hardest', { a: dn(h.a), b: dn(h.b) }))}</b><small>${esc(CS.tipOf(h))}</small></div>` : ''}
-      <div class="cs-acts"><button type="button" class="btn small" data-act="song">♪ ${t('ex.fromSong')}</button><button type="button" class="btn small" data-act="save">💾 ${t('ex.saveBtn')}</button>${teacher ? `<button type="button" class="btn small" data-act="send">↗ ${t('ex.send')}</button>` : ''}</div>`;
+      <div class="cs-acts"><button type="button" class="btn small" data-act="minute">⏱ ${t('min.btn')}</button><button type="button" class="btn small" data-act="song">♪ ${t('ex.fromSong')}</button><button type="button" class="btn small" data-act="save">💾 ${t('ex.saveBtn')}</button>${teacher ? `<button type="button" class="btn small" data-act="send">↗ ${t('ex.send')}</button>` : ''}</div>`;
     // v2.2: redosled akorda — prevuci ≡ (isto kao u svim listama)
     const box = api.opts.querySelector('.cs-seq');
     if (box) dragList(box, { item: '.cs-cb[data-i]', grid: true, onDrop: (els) => { const q = els.map((el) => seq[+el.dataset.i]).filter(Boolean); if (q.length === seq.length && q.some((x, k) => x !== seq[k])) { seq = q; save(); } drawOpts(); } });
+  }
+  // v2.5.86: „Minut promena“ — 60 sekundi, broji se svaka čista promena na sledeći akord niza (bez tempa)
+  async function oneMinute() {
+    if (api.running) return;
+    const cyc = seq.map((x) => x.c).filter((c, i, a) => !i || c !== a[i - 1]); if (cyc.length < 2) return;
+    let n = 0, k = 1, end = 0, timer = 0, listener = null;
+    const P = await import('./practice.js'); const prev = ((await P.loadStats()).games.minut || {}).bestMetric || 0;
+    await api.startCustom(async () => {
+      listener = await api.listen({ chords: true, onOnset: () => setTimeout(() => {
+        if (!api.running || !end || !listener) return;
+        const want = cyc[k % cyc.length], other = cyc[(k - 1) % cyc.length];
+        if (checkChord(listener, want, other).ok) { n++; k++; api.feedback('hit', t('min.count', { n, c: dn(cyc[k % cyc.length]) })); }
+      }, 350) });
+      api.feedback('info', t('min.start', { c: dn(cyc[1]) }));
+      end = performance.now() + 60000;
+      const tick = () => {
+        const left = Math.ceil((end - performance.now()) / 1000);
+        if (left > 0) { if (left % 10 === 0 || left <= 5) api.feedback('', t('min.left', { s: left, n })); timer = setTimeout(tick, 1000); return; }
+        api.stopNow();
+        P.saveResult('minut', { score: Math.min(100, n * 3), metric: n, noTempoUp: true }).catch(() => {});
+        api.feedback(n > prev ? 'hit' : 'info', t(n > prev ? 'min.record' : 'min.done', { n, b: Math.max(prev, n) }));
+      };
+      timer = setTimeout(tick, 1000);
+      api.onCleanup(() => { clearTimeout(timer); end = 0; listener = null; });
+    });
   }
   let teacher = false;
   drawOpts();
   import('./db.js').then(async ({ settings }) => { teacher = !!((await settings.get('teacher', null)) || {}).on; if (teacher) drawOpts(); }).catch(() => {});
   api.opts.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-act]');
+    if (act && act.dataset.act === 'minute') { oneMinute(); return; } // v2.5.86
     if (act) {
       const X = await import('./myEx.js');
       if (act.dataset.act === 'save') await X.saveCurrent();

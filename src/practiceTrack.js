@@ -450,9 +450,16 @@ export function createTrack({ t, onExit, lookBeats = 4.5, onInfo = null, speed =
     results({ title, stars = 0, score, lines = [], note = '', buttons = [], after = '', ladder = '' }) {
       const box = q('.trk-res');
       box.hidden = false;
+      // v2.5.85: dečji režim — zvezdice i reč umesto procenata i brojeva
+      let kidWord = '';
+      try { if (localStorage.getItem('marli-kid') === '1') {
+        if (!stars && score != null) stars = score >= 92 ? 3 : score >= 75 ? 2 : score >= 50 ? 1 : 0; // isti pragovi kao zvezdice Vežbi
+        if (stars != null) { kidWord = t('kid.w' + Math.max(0, Math.min(3, stars))); score = null; lines = []; }
+      } } catch { /* */ }
       box.innerHTML = `<div class="trk-res-card${after ? ' has-ask' : ''}">
         ${title ? `<h2>${title}</h2>` : ''}
         ${stars != null ? `<div class="trk-stars" aria-label="${stars}/3">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.22}s">★</span>`).join('')}</div>` : ''}
+        ${kidWord ? `<p class="trk-kid">${kidWord}</p>` : ''}
         ${score != null ? `<div class="pr-score"><b>${Math.round(score)}</b><small>/100</small></div>` : ''}
         ${lines.length ? `<div class="pr-res-row">${lines.map((l) => `<span><small>${l.label}</small><b>${l.value}</b></span>`).join('')}</div>` : ''}
         ${note ? `<p class="trk-res-note">${note}</p>` : ''}

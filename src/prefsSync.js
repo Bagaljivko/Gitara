@@ -7,8 +7,8 @@ import { settings, events } from './db.js';
 const KEY = 'lsPrefs', BASE = 'marli-prefs-base';
 export const PREF_EXACT = ['gitara-pr-promena', 'gitara-pr-sluh-mode', 'gitara-pr-lovac-chords', 'gitara-pr-lovac-range', 'gitara-pr-lovac-what', 'gitara-pr-pauk-start',
   'gitara-pr-pesma-per', 'gitara-pr-skale-sel', 'gitara-pr-ritam-stil', 'gitara-bare-ch', 'gitara-bare-st', 'gitara-dict-root', 'gitara-dict-q',
-  'gitara-rh-countin', 'gitara-rh-custom', 'gitara-rh-pattern', 'gitara-rh-prog', 'gitara-rh-sub', 'gitara-rh-gap', 'gitara-rh-gap-last', 'gitara-rh-trainer',
-  'gitara-notenames', 'marli-chips', 'marli-chip-mp', 'marli-grips', 'marli-level', 'marli-ov-range'];
+  'gitara-rh-countin', 'gitara-rh-custom', 'gitara-rh-pattern', 'gitara-rh-prog', 'gitara-rh-sub', 'gitara-rh-gap', 'gitara-rh-gap-last', 'gitara-rh-trainer', 'gitara-rh-drums', 'gitara-rh-mute',
+  'gitara-notenames', 'marli-chips', 'marli-chip-mp', 'marli-grips', 'marli-level', 'marli-ov-range', 'marli-kid'];
 export const PREF_PREFIX = ['gitara-pr-level-', 'gitara-pr-speed-', 'gitara-pr-grad-'];
 export const isSyncedPref = (k) => PREF_EXACT.includes(k) || PREF_PREFIX.some((p) => k.startsWith(p) && /^[\w-]{1,60}$/.test(k));
 const ok = (v) => typeof v === 'string' && v.length <= 4000;

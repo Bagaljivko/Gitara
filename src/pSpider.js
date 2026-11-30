@@ -7,6 +7,19 @@ import { createHitLog } from './practiceListen.js';
 import { trackGame, noteHint, notePluck } from './practiceTrack.js';
 
 const STARTS = [1, 5, 7];
+// v2.5.86: „Rif dana“ — kratki originalni rifovi u prvoj poziciji (žica 0 = debela E, prag 0–3), svaki dan drugi
+export const RIFFS = [
+  [[0, 0], [0, 0], [0, 3], [0, 0], [1, 2], [1, 0], [0, 3], [0, 0]],
+  [[1, 0], [1, 2], [1, 3], [2, 0], [2, 2], [1, 3], [1, 2], [1, 0]],
+  [[2, 0], [2, 2], [3, 0], [3, 2], [2, 2], [2, 0], [1, 3], [2, 0]],
+  [[0, 0], [0, 0], [1, 0], [1, 2], [0, 0], [0, 0], [1, 0], [1, 3]],
+  [[3, 0], [3, 2], [4, 0], [4, 1], [4, 3], [4, 1], [4, 0], [3, 2]],
+  [[4, 0], [4, 1], [4, 3], [5, 0], [5, 1], [5, 3], [5, 1], [4, 3]],
+  [[1, 3], [1, 2], [1, 0], [0, 3], [0, 2], [0, 0], [0, 2], [0, 3]],
+  [[2, 2], [2, 0], [1, 3], [1, 2], [1, 0], [1, 2], [1, 3], [2, 0]],
+];
+export const riffOfDay = (d = Math.floor(Date.now() / 864e5)) => ((d % RIFFS.length) + RIFFS.length) % RIFFS.length;
+export const riffSequence = (i) => { const r = RIFFS[i].map(([s, f]) => ({ s, f, finger: f })); return [...r, ...r]; };
 
 /** Niz nota za rundu: [{ s, f, finger }] */
 export function spiderSequence(start) {
@@ -20,14 +33,15 @@ const midiOf = (it) => OPEN_MIDI[it.s] + it.f;
 
 export function createGame(api) {
   const { t } = api;
-  let start = Number(localStorage.getItem('gitara-pr-pauk-start')) || 1;
-  if (!STARTS.includes(start)) start = 1;
+  const sv = localStorage.getItem('gitara-pr-pauk-start');
+  let start = sv === 'rif' ? 'rif' : Number(sv) || 1;
+  if (start !== 'rif' && !STARTS.includes(start)) start = 1;
   api.opts.innerHTML = `<div class="pr-optlabel">${t('pr.pauk.from')}</div>
-    <div class="seg-tabs pr-start" role="radiogroup">${STARTS.map((s) => `<button role="radio" data-st="${s}" class="${s === start ? 'active' : ''}">${t('pr.pauk.fret', { n: s })}</button>`).join('')}</div>`;
+    <div class="seg-tabs pr-start" role="radiogroup">${STARTS.map((s) => `<button role="radio" data-st="${s}" class="${s === start ? 'active' : ''}">${t('pr.pauk.fret', { n: s })}</button>`).join('')}<button role="radio" data-st="rif" class="${start === 'rif' ? 'active' : ''}">${t('riff.chip')}</button></div>`;
   api.opts.addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]');
     if (!b) return;
-    start = +b.dataset.st;
+    start = b.dataset.st === 'rif' ? 'rif' : +b.dataset.st;
     try { localStorage.setItem('gitara-pr-pauk-start', String(start)); } catch {}
     api.opts.querySelectorAll('[data-st]').forEach((x) => x.classList.toggle('active', x === b));
   });
@@ -40,6 +54,7 @@ export function createGame(api) {
     firstBpm: 50,
     round(level) {
       log.clear();
+      if (start === 'rif') { const i = riffOfDay(); return { items: toItems(riffSequence(i)), lagMs: 180, hintOf: (it) => noteHint(t, it), key: ['rif-dana', 'r' + 'abcdefgh'[i]] }; } // v2.5.86
       const seq = spiderSequence(start);
       // Početnik: samo put naviše (24 note) — kraće, jer staza čeka na svaku notu
       return { items: toItems(level === 'beg' ? seq.slice(0, 24) : seq), lagMs: 180, hintOf: (it) => noteHint(t, it) };

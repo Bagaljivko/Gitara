@@ -170,6 +170,23 @@ export function click(when, accent = false, soft = false) {
   o.stop(when + 0.06);
 }
 
+// v2.5.86: bubnjevi za metronom (bez uzoraka — sintetizovano): kick, snare, hi-hat
+let noiseBuf = null;
+function noise(c) { if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf; const b = c.createBuffer(1, c.sampleRate * 0.3, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (noiseBuf = b); }
+export function drum(when, kind = 'hat', accent = false) {
+  const c = audioCtx(); const g = c.createGain(); g.connect(c.destination);
+  if (kind === 'kick') {
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(130, when); o.frequency.exponentialRampToValueAtTime(45, when + 0.14);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.75, when + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.25);
+    o.connect(g); o.start(when); o.stop(when + 0.27); return;
+  }
+  const s = c.createBufferSource(); s.buffer = noise(c);
+  const f = c.createBiquadFilter(); f.type = kind === 'snare' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 'snare' ? 1800 : 7000;
+  const len = kind === 'snare' ? 0.16 : 0.045, vol = kind === 'snare' ? 0.45 : accent ? 0.16 : 0.1;
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  s.connect(f).connect(g); s.start(when); s.stop(when + len + 0.02);
+}
+
 // Akord E-mol (otvorene žice + 2. prag) — neutralan zvuk za vežbanje ritma.
 const STRUM_NOTES = [82.41, 123.47, 164.81, 196.0, 246.94, 329.63];
 

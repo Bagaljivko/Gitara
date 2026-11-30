@@ -204,7 +204,8 @@ export function checkBox({ force = false } = {}) {
     for (const it of (d.items || []).slice(-MAX_ITEMS)) {
       if (!it || !it.key || (seen[it.key] || 0) >= (it.at || 1)) continue;
       try {
-        if (it.kind === 'part') { const C = await import('./classParts.js'); const r = await C.receivePart(it, m); if (r) les.push({ it, r }); } // v2.5.82: deo u pesmi za grupni čas
+        if (it.kind === 'chal') { const C = await import('./classChallenge.js'); const r = await C.receiveChal(it, m); if (r) les.push({ it, r }); } // v2.5.85: izazov nedelje
+        else if (it.kind === 'part') { const C = await import('./classParts.js'); const r = await C.receivePart(it, m); if (r) les.push({ it, r }); } // v2.5.82: deo u pesmi za grupni čas
         else if (it.kind === 'note' || it.kind === 'lesson' || it.kind === 'nudge' || it.kind === 'goal') { // v2.4.9: i cilj vežbanja // v2.4.2: beleška sa časa, sledeći čas, podsetnik
           const L = await import('./lessons.js'); const r = await L.receive(it, m); if (r) les.push({ it, r });
         } else if (it.kind === 'cmt') { // v2.4.3: komentar na moj snimak

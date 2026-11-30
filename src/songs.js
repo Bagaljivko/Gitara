@@ -1079,6 +1079,14 @@ let curFitChips = null, fitResizeOn = false;
 // v2.4.6: list „Podešavanja pesme“ pamti poslednji dodirnut red (do kraja sesije) i da li je „Samo u ⚙“ otvoreno
 const ssMem = { k: '', more: (() => { try { return localStorage.getItem('marli-ss-more') === '1'; } catch { return false; } })() };
 let chipPop = null; // v2.3: otvorena mala traka ispod čipa (jedna u isto vreme) // v2.1: red čipova se ponovo uklapa kad se promeni veličina ekrana
+/** v2.5.86: „Odsviraj ritam“ — Ritam igra sa ritmom, akordima i tempom ove pesme (mikrofon ocenjuje udarce). */
+function strumItHref(song) {
+  const p = song.strum; if (!p) return '#/vezbe/ritam';
+  const ch = []; for (const sec of song.sections || []) for (const l of sec.lines || []) for (const c of [...(l.chords || [])].sort((a, b) => a.position - b.position)) { if (c.chord && ch[ch.length - 1] !== c.chord) ch.push(c.chord); if (ch.length >= 4) break; }
+  const q = new URLSearchParams({ rh: p.steps, sig: p.sig || '4/4', bpm: String(Number(song.bpm) || 80), song: song.id });
+  if (p.swing) q.set('sw', '1'); if (ch.length) q.set('ch', ch.slice(0, 4).join('-'));
+  return '#/vezbe/ritam?' + q.toString();
+}
 export async function renderSong(root, id, nav = null, params = null) {
   // v2.5.77 (navigacija): pesma otvorena iz „Od nastavnika“ (?od=n) vraća tamo; posle uvoza (?nova=1) pitanje „šta sad“
   const q = (k) => (params && params.get ? params.get(k) : null);
@@ -1478,6 +1486,7 @@ export async function renderSong(root, id, nav = null, params = null) {
     $('sDetBody').innerHTML = `
       <div class="det-sec strum-box">
         ${stored.strum ? `<div class="strum-head"><span class="small muted">${t('strum.label')}</span> <b>${esc(patternName(stored.strum))}</b> <span class="small muted">${stored.strum.sig}${Number(stored.bpm) ? ` · ${Number(stored.bpm)} BPM` : ''}</span>
+          <a class="btn small strum-mic" href="${strumItHref(stored)}">🎤 ${t('strumit.btn')}</a>
           <button class="icon-btn pat-play" id="sStrumPlay" aria-label="${t('pat.play')}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button></div>
           ${patternHTML(stored.strum)}${issuesHTML(stored.strum, Number(stored.bpm) || 0)}` : ''}
         <button class="btn small" id="sStrumEdit">${stored.strum ? t('strum.change') : t('strum.add')}</button>

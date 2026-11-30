@@ -1,5 +1,5 @@
 // Metronom i ritmovi (strumming): biblioteka obrazaca, precizno zakazivanje preko Web Audio i prikaz strelica.
-import { audioCtx, click, strum } from './synth.js';
+import { audioCtx, drum, click, strum } from './synth.js';
 import { t } from './i18n.js';
 import { getVoicings } from './chords.js';
 
@@ -172,6 +172,8 @@ export class Metronome {
     this.onEnd = null;
     this.timer = 0;
     this.sub = 1;          // v2.5.80: podela doba bez obrasca (1, 2 osmine, 3 triole, 4 šesnaestine) — tih klik
+    this.drums = false;    // v2.5.86: bubnjevi umesto klika (kick na 1 i 3, snare na 2 i 4, hi-hat na osmine)
+    this.guitar = true;    // v2.5.86: false = bez zvuka gitare (ti udaraš uz bubnjeve) — „sviraj uz ritam“
     this.gap = null;       // v2.5.80: tihi taktovi { on, off }: svira „on“ taktova, pa „off“ taktova ćuti (drži tempo sam)
   }
 
@@ -230,9 +232,15 @@ export class Metronome {
       const beat = isBeat ? Math.floor(i / spb) % sp.beats : null;
       const accent = isBeat && sp.accents.includes(beat) && (beat === 0 || this.sig === '6/8');
       const chord = this.chords && this.chords.length && !countIn ? this.chords[bar % this.chords.length] : null;
-      if (!silent && isBeat && (this.clicks || countIn)) click(this.next, beat === 0);
+      if (this.drums && !countIn && !silent) {
+        const half = spb >= 2 ? spb / 2 : 1; // osmina
+        const onHat = spb === 1 || i % half === 0;
+        if (isBeat && (beat === 0 || (sp.beats === 4 && beat === 2) || (this.sig === '6/8' && beat === 3))) drum(this.next, 'kick', beat === 0);
+        else if (isBeat && (beat % 2 === 1 || (this.sig === '3/4' && beat > 0)) && this.sig !== '6/8') drum(this.next, 'snare');
+        if (onHat) drum(this.next, 'hat', isBeat);
+      } else if (!silent && isBeat && (this.clicks || countIn)) click(this.next, beat === 0);
       else if (!silent && !isBeat && sub > 1 && this.clicks) click(this.next, false, true);
-      if (this.pattern && !countIn && !silent) {
+      if (this.pattern && !countIn && !silent && this.guitar) {
         const s = this.pattern.steps[i];
         const notes = chordNotes(chord);
         if (s === 'D' || s === 'U') strum(this.next, s, { accent: isBeat && beat === 0, notes });

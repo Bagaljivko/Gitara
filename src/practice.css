@@ -177,6 +177,7 @@ body.trk-open { overflow: hidden; }
 .trk-res-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px 22px; text-align: center; max-width: 560px; width: 100%; max-height: 100%; overflow: auto; animation: trkIn .3s ease-out; }
 .trk-res-card h2 { margin: 0 0 4px; font-size: 1.3rem; }
 @keyframes trkIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+.trk-kid { font-size: 1.5rem; font-weight: 800; margin: 6px 0 2px; color: var(--accent); }
 .trk-stars { font-size: 2.6rem; line-height: 1; letter-spacing: 6px; }
 /* v1.76: kad je ispod dugmadi retko pitanje, na niskom ekranu (telefon položeno) zvezdice i broj su manji — sve stane */
 @media (max-height: 480px) { .trk-res-card.has-ask .trk-stars { font-size: 1.7rem; } .trk-res-card.has-ask .pr-score b { font-size: 2.3rem; } .trk-res-card.has-ask h2 { font-size: 1.1rem; } .trk-res-card.has-ask .pr-res-row { margin: 4px 0; } .trk-res-card.has-ask { padding-top: 10px; padding-bottom: 10px; } }

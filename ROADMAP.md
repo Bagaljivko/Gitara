@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.84
+Last updated: 2026-11-30 · current release: 2.5.85
 
 ---
 
@@ -16,7 +16,7 @@ Last updated: 2026-11-30 · current release: 2.5.84
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
-| **Rhythm styles: check on a real guitar; score the palm slap (×)** | needs input | M | owner; teacher, QA, acoustics, design agents | Styles shipped in 2.5.75–2.5.76 (Um-pa, Dvojka, Valcer, 6/8, Šafl, Rege, Rumba, Bosa nova). Needs a check on a real guitar; the palm slap (×) is not scored yet. |
+| **Rhythm styles: check on a real guitar (palm slap scored since 2.5.85)** | needs input | M | owner; teacher, QA, acoustics, design agents | Styles shipped in 2.5.75–2.5.76 (Um-pa, Dvojka, Valcer, 6/8, Šafl, Rege, Rumba, Bosa nova). Needs a check on a real guitar; the palm slap (×) is not scored yet. |
 | **2.5.79 — Strumming: one display, check, teacher rhythm** | shipped — needs a check with Mile | M | owner ("do all 3"); competition, guitar, teacher, design agents | Mic "Strum it" entry and replacing percentage scores for children were left for later.  |
 | **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | shipped — needs a check on a real guitar | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |
 
@@ -29,7 +29,6 @@ Last updated: 2026-11-30 · current release: 2.5.84
 
 | Item | Size | Source | Notes |
 |---|---|---|---|
-| **Class link from home** | S | owner | The link already works anywhere. Cannot carry sound or keep people in time; useful beside a video call. Do not call it a "virtual classroom". |
 | **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Decided not to merge (2.5.82): the games' copy is deliberate so game changes can never affect the tuner; the core (yin) is already shared in audio.js. Chromatic mode reuses the games' any-note mode instead. |
 | **Clean up after the move** | S | product-fit agent | Pre-move safety copy stays on devices forever; "Get songs from the old connection" row is permanent; unused texts. Cleanup release planned ~60 days after 2.5.66. | Not before late January 2027 (2.5.66 shipped 2026-11-27). |
 
@@ -38,11 +37,6 @@ Last updated: 2026-11-30 · current release: 2.5.84
 - **Show a song on a TV** (owner: "we need to think more about this" — nothing built). What we know: *Chromecast* — Chrome (Android, computer) can cast a page straight to a Chromecast; needs a real-device test. *Apple* — AirPlay Screen Mirroring to Apple TV / AirPlay TVs; a website cannot start it, the app could only show steps. *Samsung* — Smart View from Samsung phones; most Samsung TVs from 2018 also accept AirPlay. *TV browser* — a TV cannot scan a QR code and the song link is ~70 characters to type; a short code needs a paid server (out). Open questions: which TVs do teachers/students have; is a guide enough or is a real Cast button expected; class only or at home too. Today: Sviraj full screen + the phone's own screen mirroring already works.
 
 
-- New games: One-minute changes (S), Play-it-back melody (M), Riff of the day (M), Strum-along groove (M), teacher/class weekly challenge — completion only, no ranking of children (L). *Game-design agent.*
-- Shared warm-up on the teacher's device only; anonymous class goal ("5 of 8 parts ready for Sunday"). *Game-design agent.*
-- Intonation check, string-change assistant, backing drums, spaced review of learned songs. *Acoustics agent.*
-- Starter content for new users. *Competition agent.*
-- Capo suggestion ("easier shapes with capo 2"). *Acoustics agent.*
 
 ## Decided against (and why)
 
@@ -76,6 +70,7 @@ Last updated: 2026-11-30 · current release: 2.5.84
 
 | Version | What |
 |---|---|
+| 2.5.85 | Weekly class challenge + optional group goal (teacher sees only counts, no names/ranking), "Warm-up for everyone" (G C D Em on the teacher's device), class-link note for remote lessons; spaced review of learned songs (7/14/30/60 days); strings (date, 90-day reminder, steps); intonation check (12th-fret harmonic vs fretted, games' detector, tuner untouched); One-minute changes, Ear → Melody, Riff of the day, mic "Strum it" from a song, palm slap scored; metronome drums + "I strum" mute; children's mode (stars + word). Capo suggestion and starter content already existed ("Lakša verzija", MARLI put + Level 0) |
 | 2.5.84 | Short tour of what's new after an update (cards, "Show ›", once per version, also in What's new); group lessons card in the teacher tour |
 | 2.5.83 | Wording pass 2: "lista" for song groups (folder only for Drive), "set lista" / "setlist" spelling, gender-neutral Serbian, "automatski" instead of "samo/sam", plural fixes (~240 strings) |
 | 2.5.82 | Tuner: 6 more tunings, Custom tuning (per-string −/+, synced), Chromatic mode (any note, with octave; uses the games' any-note detector so string tuning is unchanged); parts per student in a class song (private, via inbox) |

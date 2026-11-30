@@ -257,6 +257,7 @@ async function renderHub(root, params = null) {
     <div class="pr-pane" data-pane="n"${hubTab === 'n' ? '' : ' hidden'}>
     ${three ? todayThreeHTML(three, streak) : todayCardHTML(sug, streak, doneToday)}
     <div id="prFirst"></div>
+    <div id="prChal"></div><div id="prReview"></div>
     <div id="stWeekBox"></div>
     <div id="prTeach"></div>
     <div id="prNudge"></div>
@@ -304,6 +305,8 @@ async function renderHub(root, params = null) {
   const skT = setTimeout(() => skeleton(sec, 'hub'), 120); // v2.4: kostur samo ako čekanje potraje (na brzom uređaju se ne vidi)
   const ready = [];
   ready.push(import('./firstSteps.js').then((F) => F.drawFirstSteps(root.querySelector('#prFirst'), st)).catch(() => {})); // v2.4: Prvi koraci
+  ready.push(import('./classChallenge.js').then((C) => C.drawChallenge(root.querySelector('#prChal'))).catch(() => {}));
+  ready.push(import('./songReview.js').then((R) => R.drawReview(root.querySelector('#prReview'))).catch(() => {})); // v2.5.85: ponovi naučene pesme
   ready.push(import('./myEx.js').then((X) => X.drawHub(root.querySelector('#prMyEx'))).catch(() => {})); // v1.97: Moje vežbe
   ready.push(import('./nastava.js').then((N) => N.drawHub(root.querySelector('#prTeach'), root.querySelector('.pr-hub-head'))).catch(() => {})); // v2.0: Nastava (nastavnik / učenici / poveži se)
   // v1.83: zadaci od nastavnika (samo kod učenika koji ima plan)

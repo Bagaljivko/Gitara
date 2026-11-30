@@ -292,7 +292,7 @@ export async function renderSettings(root) {
   home.innerHTML = `
     <button type="button" class="set-hero" data-open="drive"><span class="sh-ava" id="shAva">M</span><span class="sh-who"><b id="shWho"></b><small id="shWhoSub"></small></span><span class="sr-chev" aria-hidden="true">›</span>
       <span class="sh-stats"><span class="sh-st"><small>${t('set.h.sync')}</small><b id="shSync"></b></span><span class="sh-st"><small>${t('set.h.backup')}</small><b id="shBk"></b></span><span class="sh-st"><small>${t('set.h.key')}</small><b id="shKey"></b></span></span></button>
-    <h3 class="set-sec">${t('set.s.play')}</h3><div class="set-grp">${rowH('tuner', t('set.tunerTitle'), 'g')}${rowH('songs', t('set.songsTitle'))}${rowH('screen', t('set.g.screen'))}</div>
+    <h3 class="set-sec">${t('set.s.play')}</h3><div class="set-grp">${rowH('tuner', t('set.tunerTitle'), 'g')}${rowH('songs', t('set.songsTitle'))}${rowH('screen', t('set.g.screen'))}<button type="button" class="set-row" id="shStrings"><span class="sr-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M9 3v18M13 3v18M17 3v18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></span><span class="sr-t">${t('str.title')}</span><span class="sr-v" id="shStringsV"></span><span class="sr-chev" aria-hidden="true">›</span></button><button type="button" class="set-row" id="shKid"><span class="sr-ic" aria-hidden="true">⭐</span><span class="sr-t">${t('kid.title')}</span><span class="sr-v" id="shKidV"></span><span class="sr-chev" aria-hidden="true">›</span></button><button type="button" class="set-row" id="shInt"><span class="sr-ic" aria-hidden="true">🎯</span><span class="sr-t">${t('int.title')}</span><span class="sr-v">${t('int.row')}</span><span class="sr-chev" aria-hidden="true">›</span></button></div>
     <h3 class="set-sec">${t('set.s.app')}</h3><div class="set-grp">${rowH('lang', t('set.g.lang'))}${rowH('scan', t('set.g.key'))}</div>
     <h3 class="set-sec">${t('set.s.data')}</h3><div class="set-grp">${rowH('drive', t('set.g.sync'))}${rowH('file', t('bk.title'), 'g')}${rowH('shared', t('shared.title'))}</div>
     <h3 class="set-sec">${t('tch.section')}</h3><div class="set-grp">${rowH('teach', t('tch.sectionRow'), 'n')}<a class="set-row set-tch" id="shTch" href="#/ucenici" hidden>${ico('teach', 'g')}<span class="sr-t">${t('tch.students')}</span><span class="sr-v" id="shTchN"></span><span class="sr-chev" aria-hidden="true">›</span></a></div>
@@ -306,6 +306,14 @@ export async function renderSettings(root) {
   // v1.92: Učenici (telefon i tablet: samo ovde) — red ispod „Ja sam nastavnik“ kad je uključeno
   const drawTchRow = () => import('./teach.js').then(async (T) => { const tc = await T.getTeacher(); const r = home.querySelector('#shTch'); if (!r) return; r.hidden = !tc.on; if (tc.on) home.querySelector('#shTchN').textContent = t('tch.nStudents', { n: (await T.getStudents()).length }); }).catch(() => {});
   drawTchRow();
+  // v2.5.85: žice — kada su promenjene i uputstvo
+  { const S = () => import('./strings.js'); const sv = () => S().then(async (m) => { const el = home.querySelector('#shStringsV'); if (el) el.textContent = await m.stringsLine(); }).catch(() => {});
+    sv(); home.querySelector('#shStrings')?.addEventListener('click', () => S().then((m) => m.stringsDialog()).then(sv));
+    if (/[?&]zice=1/.test(location.hash)) setTimeout(() => home.querySelector('#shStrings')?.click(), 300); }
+  home.querySelector('#shInt')?.addEventListener('click', () => import('./intonation.js').then((m) => m.intonationDialog()).catch(() => {})); // v2.5.85: intonacija
+  { // v2.5.85: dečji režim (sinhronizuje se kroz prefsSync, ključ marli-kid)
+    const kv = () => { let on = false; try { on = localStorage.getItem('marli-kid') === '1'; } catch { /* */ } const el = home.querySelector('#shKidV'); if (el) el.textContent = t(on ? 'kid.on' : 'kid.off'); return on; };
+    kv(); home.querySelector('#shKid')?.addEventListener('click', () => { const on = kv(); try { if (on) localStorage.removeItem('marli-kid'); else localStorage.setItem('marli-kid', '1'); } catch { /* */ } kv(); import('./prefsSync.js').then((m) => m.syncPrefs()).catch(() => {}); }); }
   const wide = () => matchMedia('(min-width: 1000px)').matches; // v1.86: i tablet položeno (lista levo, stranica desno)
   const pushed = new Set();
   const openPage = (k, { push = true } = {}) => {

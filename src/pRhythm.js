@@ -54,7 +54,7 @@ function strumItems({ pattern, chords }, bars = chords.length) {
     [...pattern.steps].forEach((s, i) => {
       if (s === '-') return;
       const it = { kind: 'strum', beat: b * BAR + i * slot + (i % 2 ? sw : 0), dir: s === 'U' ? 'U' : 'D', winBeats: Math.min(0.5, slot / 2), winCap: 160 };
-      if (s === 'x') { it.muted = true; it.deco = true; } // prigušeni udarac: vidi se, ne ocenjuje se
+      if (s === 'x') it.muted = true; // v2.5.86: prigušeni udarac / udar dlanom se ocenjuje (jasan udarac, bez visine)
       if (s === 'B') it.bass = true; // v2.5.75: bas (jedna debela žica) — drugačiji znak na stazi
       out.push(it);
     });
@@ -66,6 +66,17 @@ export function createGame(api) {
   const { t } = api;
   api.stage.hidden = true; // igra nema svoj uspravni ekran (staza je položena) — bez ovoga ostaje natpis „Učitavanje…“
   let style = getStyle(), demoMet = null;
+  // v2.5.86: „Odsviraj ritam“ sa pesme (#/vezbe/ritam?rh=…&sig=…&bpm=…&ch=…&song=…) — ritam pesme kao stil, sa mikrofonom
+  { const P = api.params, g = (k) => (P && P.get ? P.get(k) : null);
+    const steps = String(g('rh') || '').replace(/[^DUxB-]/g, ''), sig = ['2/4', '3/4', '4/4', '6/8'].includes(g('sig')) ? g('sig') : '4/4';
+    if (steps.length >= 2 && steps.length <= 16 && /[DUxB]/.test(steps)) {
+      const bpm = Math.max(45, Math.min(200, Math.round(Number(g('bpm')) || 80)));
+      const ch = String(g('ch') || '').split('-').map((x) => x.trim()).filter((x) => /^[A-H][#b]?[a-z0-9]*$/.test(x)).slice(0, 4);
+      const sid = g('song');
+      const i = STYLES.findIndex((x) => x.id === 'pesma'); if (i >= 0) STYLES.splice(i, 1);
+      STYLES.push({ id: 'pesma', steps, sig, swing: g('sw') === '1' || undefined, chords: ch.length ? ch : ['G'], start: Math.max(45, bpm - 20), target: bpm, pattern: { sig, steps, ...(g('sw') === '1' ? { swing: true } : {}) }, key: sid && /^[\w-]{1,80}$/.test(sid) ? [sid, 'strum'] : null });
+      style = 'pesma';
+    } }
   // Stil je prvi izbor: na telefonu stoji iznad „Čekaj me / Korak / Brzina“ (na računaru u desnoj tabli, kao ostale opcije igara)
   const WIDE = '(min-width: 1100px) and (hover: hover) and (pointer: fine)';
   const root = api.opts.closest('.pr-game') || document;
@@ -122,7 +133,7 @@ export function createGame(api) {
       if (st) { // v2.5.75: stil — rezultat i najbolji tempo se pamte po stilu (practice.songs['ritam-stil'][stil] — sinhronizacija i kopija kao i ostalo)
         stopDemo();
         const r = styleRound(st, level);
-        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: ['ritam-stil', st.id], strict: true, sig: st.pattern.sig, hintOf: () => t('pr.stil.tip.' + st.id) };
+        return { items: strumItems({ pattern: st.pattern, chords: r.chords }), fingersOf: () => [], key: st.key || ['ritam-stil', st.id], strict: true, sig: st.pattern.sig, hintOf: () => t('pr.stil.tip.' + st.id) };
       }
       const L = LEVELS[level] || LEVELS[2];
       return { items: strumItems(L), fingersOf: () => [] };
