@@ -19,7 +19,7 @@ export async function run(ctx) {
       return { id: a.id, keys: occ.map((o) => o.key), month: now.getMonth() };
     });
     // izračunato: svi prošli = bio/la, otkazan = otkazano
-    const m0 = await p.evaluate(async ({ id }) => { const A = await import('./src/attendance.js'); const T = await import('./src/teach.js'); const st = await T.getStudent(id); const d = new Date(); const all = []; for (let k = 2; k >= 0; k--) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); all.push(...(await A.monthLessons(st, x.getFullYear(), x.getMonth()))); } return all.map((o) => o.s).join(''); }, r);
+    const m0 = await p.evaluate(async ({ id }) => { const A = await import('./src/attendance.js'); const T = await import('./src/teach.js'); const st = await T.getStudent(id); const d = new Date(); const all = []; for (let k = 2; k >= 0; k--) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); all.push(...(await A.monthLessons(st, x.getFullYear(), x.getMonth()))); } return all.filter((o) => o.s !== 'f').map((o) => o.s).join(''); }, r); // budući časovi meseca (npr. 1. u mesecu) se ne računaju
     expect(/^y+$/.test(m0.replace('x', '')) && (m0.match(/x/g) || []).length === 1 && m0.length >= 5, dev + ': dolasci iz rasporeda (prošli ✓, otkazan –)', m0);
     // profil: red „Dolasci na časove“
     await p.go('#/ucenik/' + r.id, 1500);

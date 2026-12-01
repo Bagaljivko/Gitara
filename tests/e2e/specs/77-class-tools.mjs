@@ -20,11 +20,11 @@ export async function run(ctx) {
   eq(await d.evaluate(() => [...document.querySelectorAll('.modal-backdrop .chip.active')].map((x) => x.textContent)), ['Sluh', '300 min'], 'izbor vežbe i cilja');
   if (SHOT) await d.screenshot({ path: `${SHOT}phone-1-izazov.png` });
   const o = await overflowCheck(d); expect(!o.page && !o.items.length, 'izlazi van ekrana', o);
-  await d.locator('.modal-backdrop button', { hasText: 'Pošalji grupi' }).click(); await d.waitForTimeout(800);
+  await d.locator('.modal-backdrop button', { hasText: 'Pošalji grupi' }).click(); await d.waitForTimeout(1500);
   const saved = await d.evaluate(async () => { const { settings } = await import('./src/db.js'); return Object.values((await settings.get('classChal', null)) || {}).map((x) => [x.g, x.goal]); });
-  eq(saved, [['sluh', 300]], 'izazov sačuvan (sinhronizuje se)');
+  eq(saved, [], 'učenici još bez veze: slanje ne uspe, izazov se ne čuva (nema lažnog „uradilo 0 od 2“)');
   await d.click('button.sch-tg'); await d.waitForSelector('.modal-backdrop #chalSub');
-  expect(/Sluh/.test(await d.textContent('.modal-backdrop #chalSub')), 'red pokazuje izazov ove nedelje');
+  expect(/Jedna vežba za celu grupu/.test(await d.textContent('.modal-backdrop #chalSub')), 'red bez izazova');
   await d.click('.modal-backdrop [data-gwarm]'); await d.waitForTimeout(1500);
   expect(/^#\/vezbe\/ritam\?rh=D-D-D-D-/.test(await d.evaluate(() => location.hash)), 'zagrevanje otvara Ritam sa G C D Em');
   await d.close();
