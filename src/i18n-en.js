@@ -957,6 +957,8 @@ export default {
   'common.undo': 'Undo',
   'room.title': 'Room',
   'scan.stepWriting': 'Gemini is writing…',
+  'guide.title': 'Guide for teachers',
+  'guide.sub': 'Connecting, sending, schedule, group lessons, progress',
   'int.title': 'Intonation check',
   'int.row': 'Is the guitar in tune higher up the neck',
   'int.sub': 'Tune the string first. Then play the harmonic at the 12th fret (finger just touches the string above the fret wire), then the same string pressed at the 12th fret. If they differ, the bridge saddle needs a small move.',

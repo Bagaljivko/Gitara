@@ -58,12 +58,12 @@ export async function challengeFlow(cid, sts) {
   box.addEventListener('click', (e) => { const a = e.target.closest('[data-chg],[data-chm]'); if (!a) return; if (a.dataset.chg) g = a.dataset.chg; else goal = Number(a.dataset.chm) || 0; box.querySelector('#chBody').innerHTML = body(); });
   if ((await p) !== 'ok') return 0;
   const at = Date.now();
-  await put(cid, { g, goal, at });
   const B = await import('./teachBox.js'); let ok = 0;
   for (const s of sts) {
     if (!(s.box && s.box.f)) continue;
     if (await B.boxPut(s.id, [{ key: 'chal', kind: 'chal', at, g, goal, name: t('chal.itemName', { g: names[g] }) }]).catch(() => false)) ok++;
   }
+  if (ok) await put(cid, { g, goal, at }); // sačuva se samo ako je bar jednom poslato
   toast(ok ? t('cpart.sent', { n: ok }) : t('box.failed'), ok ? '' : 'error');
   return ok;
 }

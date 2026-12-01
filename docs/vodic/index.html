@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>MARLI — Vodič za nastavnike</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
+<style>
+  :root { --bg: #000; --surface: #0f1013; --surface-2: #181a1e; --line: #262930; --text: #eceef2; --muted: #9aa1ad; --accent: #f5a524; --accent-soft: rgba(245,165,36,.14); --ok: #3dd68c; --sec: #f59e0b; --sec2: #ffcc33;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  main { max-width: 860px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  header img { width: 48px; height: 48px; border-radius: 22.5%; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(245,165,36,.18); }
+  .gold { background: linear-gradient(100deg, var(--sec) 0%, var(--sec2) 65%, var(--sec) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 { margin: 0; font-size: 1.8rem; letter-spacing: .12em; font-weight: 900; }
+  .acr { font-size: .9rem; } .acr b { color: var(--accent); }
+  .lang { margin-left: auto; display: flex; gap: 6px; }
+  .lang a { color: var(--muted); text-decoration: none; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
+  .lang a.on { color: var(--accent); border-color: var(--accent); }
+  .ver { margin-top: 28px; }
+  .ver > h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: 1.35rem; }
+  .ver > h2 .tag { font-size: .85rem; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .ver > h2 small { color: var(--muted); font-weight: 400; font-size: .85rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+  .card p { margin: .35rem 0; color: var(--muted); }
+  .card ol, .card ul { margin: .4rem 0 .4rem 1.2rem; padding: 0; color: var(--text); }
+  .card li { margin: .2rem 0; }
+  .shot { display: block; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); margin: 10px 0 2px; }
+  .shot.phone { max-width: 300px; }
+  .k { font-size: .78rem; color: var(--accent); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  kbd { font: 600 .78rem ui-monospace, Menlo, monospace; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent); }
+  .imp li::marker { color: var(--ok); }
+  [data-en] { display: none; } body.en [data-sr] { display: none; } body.en [data-en] { display: revert; }
+  footer { margin-top: 40px; color: var(--muted); font-size: .8rem; }
+  .toc { columns: 2; column-gap: 24px; margin: 10px 0 0; padding-left: 1.2rem; } .toc a { color: var(--accent); text-decoration: none; }
+  @media (max-width: 560px) { .toc { columns: 1; } }
+  .tip { border-left: 3px solid var(--accent); padding: 6px 12px; margin: 10px 0; color: var(--text); background: var(--accent-soft); border-radius: 0 10px 10px 0; }
+  .two { display: flex; gap: 12px; flex-wrap: wrap; } .two .shot.phone { max-width: 260px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../../icons/icon-192.png" alt=""><div><h1 class="gold">MARLI</h1>
+    <div class="acr" data-sr><b>Vodič za nastavnike</b></div><div class="acr" data-en><b>Guide for teachers</b></div></div>
+    <nav class="lang"><a href="?lang=sr" id="lSr">SR</a><a href="?lang=en" id="lEn">EN</a></nav></header>
+  <p data-sr>Kako da vodiš učenike i grupne časove u MARLI-ju: povezivanje, slanje, raspored, grupni čas, napredak i privatnost.</p>
+  <p data-en>How to teach students and run group lessons in MARLI: connecting, sending, the schedule, group lessons, progress and privacy.</p>
+  <div class="card">
+      <ol class="toc" data-sr><li><a href="#ukljuci">Uključi nastavu</a></li><li><a href="#povezi">Dodaj i poveži učenika</a></li><li><a href="#salji">Pošalji pesme, belešku i domaći</a></li><li><a href="#plan">Plan učenja</a></li><li><a href="#raspored">Raspored i grupni čas</a></li><li><a href="#grupa">Prozor grupnog časa</a></li><li><a href="#napredak">Napredak učenika i izveštaj za roditelja</a></li><li><a href="#daljina">Čas na daljinu</a></li><li><a href="#privatnost">Privatnost i deca</a></li><li><a href="#uredjaji">Telefon, računar i bez interneta</a></li></ol>
+      <ol class="toc" data-en><li><a href="#ukljuci">Turn on teaching</a></li><li><a href="#povezi">Add and connect a student</a></li><li><a href="#salji">Send songs, a note and homework</a></li><li><a href="#plan">Learning plan</a></li><li><a href="#raspored">Schedule and group lessons</a></li><li><a href="#grupa">The group lesson window</a></li><li><a href="#napredak">Student progress and a parent report</a></li><li><a href="#daljina">Remote lessons</a></li><li><a href="#privatnost">Privacy and children</a></li><li><a href="#uredjaji">Phone, computer and offline</a></li></ol>
+  </div>
+  <section class="ver" id="ukljuci">
+    <h2><span class="tag">1</span> <span data-sr>Uključi nastavu</span><span data-en>Turn on teaching</span></h2>
+    <div class="card">
+      <ol data-sr><li><b>Podešavanja → Nastava → „Ja sam nastavnik“</b> — uključi prekidač.</li><li>Upiši <b>„Tvoje ime u porukama“</b> (kontakt nije obavezan).</li><li>Učenici se pojavljuju u kartici <b>Škola</b>, odeljak <b>Učenici</b>. Na računaru je tu cela tabla za nastavu.</li></ol>
+      <ol data-en><li><b>Settings → Lessons → “I’m a teacher”</b> — turn the switch on.</li><li>Enter <b>“Your name in messages”</b> (contact is optional).</li><li>Students appear in the <b>School</b> tab, section <b>Students</b>. On a computer that is a full teaching dashboard.</li></ol>
+      <p data-sr class="tip">Za slanje treba <b>Google nalog</b> (Podešavanja → „Poveži Google nalog“). Bez njega aplikacija radi, ali ne može ništa da pošalje učenicima.</p>
+      <p data-en class="tip">Sending needs a <b>Google account</b> (Settings → “Connect Google account”). Without it the app works, but nothing can be sent to students.</p>
+      <div class="two"><img class="shot phone" src="img/skola.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="povezi">
+    <h2><span class="tag">2</span> <span data-sr>Dodaj i poveži učenika</span><span data-en>Add and connect a student</span></h2>
+    <div class="card">
+      <ol data-sr><li>Škola → <b>„Svi ›“</b> → <b>„＋ Nov učenik“</b>, upiši ime → <b>„Dodaj učenika“</b>. „Pošalji pozivnicu“ je uključeno.</li><li>Zajedno ste: <b>„QR za povezivanje“</b> — učenik ga skenira telefonom. Niste zajedno: <b>„Kopiraj link“</b> i pošalji ga Viberom ili WhatsApp-om.</li><li>Učenik dodirne <b>„Prihvati“</b>. Od tada sve što pošalješ stiže u njegovo <b>„Od nastavnika“</b>.</li></ol>
+      <ol data-en><li>School → <b>“All ›”</b> → <b>“＋ New student”</b>, enter the name → <b>“Add student”</b>. “Send invite” is on.</li><li>Together: <b>“QR to connect”</b> — the student scans it. Not together: <b>“Copy link”</b> and send it by Viber or WhatsApp.</li><li>The student taps <b>“Accept”</b>. From then on, everything you send arrives in their <b>“From teacher”</b> page.</li></ol>
+      <p data-sr class="tip">Dok učenik ne prihvati, piše <b>„još bez veze“</b> i slanje tom učeniku neće uspeti. Dete se povezuje uz roditelja (Google nalog roditelja).</p>
+      <p data-en class="tip">Until the student accepts, it says <b>“not connected yet”</b> and sending to them will fail. A child connects with a parent (the parent’s Google account).</p>
+      <div class="two"><img class="shot phone" src="img/nov-ucenik.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="salji">
+    <h2><span class="tag">3</span> <span data-sr>Pošalji pesme, belešku i domaći</span><span data-en>Send songs, a note and homework</span></h2>
+    <div class="card">
+      <ol data-sr><li>Na stranici učenika: <b>„Pošalji pesmu“</b>. Za više učenika odjednom: Učenici → <b>„Pošalji pesme“</b>. Sa pesme: <b>⋯ → Nastavnik → „Pošalji učeniku…“</b>.</li><li><b>„Beleška sa časa“</b>: „Šta smo radili“ i „Domaći za sledeći čas“; <b>„+ Zadatak“</b> dodaje vežbu iz aplikacije. Učenik odgovori: Važi / Vežbaću / Ne razumem.</li><li><b>„Cilj vežbanja“</b> (minuta nedeljno) i <b>„Sledeći čas“</b> — oboje dobijate podsetnik dan ranije.</li><li>Na računaru, <b>„Poslato — šta je viđeno“</b> pokazuje šta je stiglo i šta je viđeno; ako nešto ne stigne: ↻ (pošalji ponovo) ili 🔗 (pošalji kao link — Viber, WhatsApp… — bez Google-a).</li></ol>
+      <ol data-en><li>On the student’s page: <b>“Send a song”</b>. For several students: Students → <b>“Send songs”</b>. From a song: <b>⋯ → Teacher → “Send to student…”</b>.</li><li><b>“Lesson note”</b>: “What we covered” and “Homework for next lesson”; <b>“+ Task”</b> adds an exercise from the app. The student answers: OK / Will practise / Don’t understand.</li><li><b>“Practice goal”</b> (minutes per week) and <b>“Next lesson”</b> — you both get a reminder the day before.</li><li>On a computer, <b>“Sent — what was seen”</b> shows what arrived and what was seen; if something didn’t arrive: ↻ (send again) or 🔗 (send as a link — Viber, WhatsApp… — no Google).</li></ol>
+      <div class="two"><img class="shot phone" src="img/beleska.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="plan">
+    <h2><span class="tag">4</span> <span data-sr>Plan učenja</span><span data-en>Learning plan</span></h2>
+    <div class="card">
+      <ol data-sr><li>Stranica učenika → <b>„Zadaci i plan učenja“</b> → <b>„Napravi plan“</b>: gotov plan (Prvi akordi i prva pesma, Ritam i trzanje, Prsti i skale) ili „Prazan plan“.</li><li><b>„+ Predloži vežbu“</b>: igra, par akorda, deo pesme, skala ili nova pesma, sa ciljem i rokom.</li><li><b>„Pošalji plan“</b> samo prvi put — posle toga izmene stižu učeniku same.</li></ol>
+      <ol data-en><li>Student page → <b>“Tasks and learning plan”</b> → <b>“Make a plan”</b>: a ready plan (First chords and first song, Rhythm and strumming, Fingers and scales) or “Empty plan”.</li><li><b>“+ Suggest practice”</b>: a game, chord pair, song part, scale or new song, with a goal and a due date.</li><li><b>“Send plan”</b> only the first time — after that, changes reach the student by themselves.</li></ol>
+      <div class="two"><img class="shot phone" src="img/plan.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="raspored">
+    <h2><span class="tag">5</span> <span data-sr>Raspored i grupni čas</span><span data-en>Schedule and group lessons</span></h2>
+    <div class="card">
+      <ol data-sr><li>Škola → Učenici → <b>„Raspored“</b> → <b>„+ Čas“</b>: učenik, dan, vreme, trajanje i „Ponavlja se“ (Svake nedelje / Na 2 nedelje / Samo jednom).</li><li><b>Grupni čas nastaje sam:</b> daj svakom učeniku grupe <b>isti dan, isto vreme i isto trajanje</b>. U rasporedu se pojavi „👥 3“ (na računaru jedna kartica „👥 3 učenika“); dodir otvara „Grupni čas · 3 učenika“.</li><li>Dodirni budući čas: <b>„Pomeri ovaj čas“</b> ili <b>„Otkaži ovaj čas“</b> — učenik dobije obaveštenje. Posle časa: <b>„✓ Na času“</b> / <b>„✗ Propušteno“</b>.</li></ol>
+      <ol data-en><li>School → Students → <b>“Schedule”</b> → <b>“+ Lesson”</b>: student, day, time, length and “Repeats” (Every week / Every 2 weeks / Just once).</li><li><b>A group lesson forms by itself:</b> give each student in the group the <b>same day, time and length</b>. The schedule shows “👥 3” (on a computer one card “👥 3 students”); tapping it opens “Group lesson · 3 students”.</li><li>Tap an upcoming lesson: <b>“Move this lesson”</b> or <b>“Cancel this lesson”</b> — the student is notified. After the lesson: <b>“✓ Came”</b> / <b>“✗ Missed”</b>.</li></ol>
+      <p data-sr class="tip">„Više učenika odjednom“ (na stranici Učenici) je nešto drugo: ista beleška, cilj ili podsetnik za izabrane učenike, bez rasporeda.</p>
+      <p data-en class="tip">“Several students at once” (on the Students page) is something else: the same note, goal or reminder for chosen students, without the schedule.</p>
+      <div class="two"><img class="shot phone" src="img/raspored.png" alt="" loading="lazy"></div>
+      <img class="shot" src="img/raspored-racunar.png" alt="" loading="lazy">
+    </div>
+  </section>
+  <section class="ver" id="grupa">
+    <h2><span class="tag">6</span> <span data-sr>Prozor grupnog časa</span><span data-en>The group lesson window</span></h2>
+    <div class="card">
+      <p data-sr>Dodirni karticu grupe u Rasporedu. Svaki red radi sledeće:</p>
+      <p data-en>Tap the group card in the Schedule. Each row does this:</p>
+      <ul data-sr><li><b>Link za čas</b> — izaberi set listu, pa „Prikaži QR kod“ / „Kopiraj link“ / „Podeli“. Ko otvori link vidi samo te pesme, bez prijave i instalacije; ne vidi učenike ni tvoju biblioteku. Link ostaje isti kad menjaš listu. Set listu prvo napravi u Pesme → Liste.</li><li><b>Svi su bili</b> — jednim dodirom prisustvo za sve (pojavi se kad čas počne).</li><li><b>Delovi u pesmi</b> — izaberi pesmu i svakom učeniku deo: Ritam, Lako, Bas ili Melodija. Svako vidi samo svoj deo, na toj pesmi.</li><li><b>Izazov nedelje</b> — jedna vežba za celu grupu i, po želji, zajednički cilj u minutima. Vidiš samo koliko je učenika uradilo — bez imena i bez rang liste.</li><li><b>Zagrevanje za sve</b> — na tvom uređaju: G, C, D, Em po 4 udarca nadole, 70 BPM; svi sviraju zajedno.</li><li><b>Beleška za celu grupu</b> — ista beleška i domaći svakom učeniku, svako u svoje sanduče.</li></ul>
+      <ul data-en><li><b>Class link</b> — pick a setlist, then “Show QR code” / “Copy link” / “Share”. Whoever opens it sees only those songs, with no sign-in or install; they don’t see students or your library. The link stays the same when you edit the list. Make the setlist first in Songs → Lists.</li><li><b>Everyone was here</b> — attendance for everyone in one tap (appears once the lesson has started).</li><li><b>Parts in a song</b> — pick a song and give each student a part: Rhythm, Easy, Bass or Melody. Each sees only their own part, on that song.</li><li><b>Weekly challenge</b> — one exercise for the whole group and, if you like, a shared goal in minutes. You only see how many did it — no names, no leaderboard.</li><li><b>Warm-up for everyone</b> — on your device: G, C, D, Em, 4 down-strums each, 70 BPM; everyone plays together.</li><li><b>Note for the whole group</b> — the same note and homework to each student, each in their own inbox.</li></ul>
+      <div class="two"><img class="shot phone" src="img/grupni-cas.png" alt="" loading="lazy"><img class="shot phone" src="img/izazov.png" alt="" loading="lazy"><img class="shot phone" src="img/delovi.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="napredak">
+    <h2><span class="tag">7</span> <span data-sr>Napredak učenika i izveštaj za roditelja</span><span data-en>Student progress and a parent report</span></h2>
+    <div class="card">
+      <ol data-sr><li>Napredak vidiš samo ako učenik uključi <b>„Deli napredak“</b> (na svojoj stranici „Od nastavnika“). Zamoli učenika na času.</li><li>Stranica učenika → <b>„Napredak“</b>: nedelja / mesec / sve, dani vežbanja, niz, vreme po pesmi, igre i domaći.</li><li><b>⋯ → „Izveštaj za roditelja“</b> → „Kopiraj“ ili „Pošalji“. Tekst šalješ ti; ništa se ne šalje samo i ne čuva.</li><li>Snimci: učenik pošalje snimak sa pesme; ti ga otvoriš i ostaviš komentar tekstom ili <b>glasovnom porukom</b>.</li></ol>
+      <ol data-en><li>You see progress only if the student turns on <b>“Share progress”</b> (on their “From teacher” page). Ask them at the lesson.</li><li>Student page → <b>“Progress”</b>: week / month / all, practice days, streak, time per song, games and homework.</li><li><b>⋯ → “Report for parent”</b> → “Copy” or “Send”. You send the text; nothing is sent automatically or stored.</li><li>Recordings: the student sends a recording from a song; you open it and leave a comment as text or a <b>voice message</b>.</li></ol>
+      <div class="two"><img class="shot phone" src="img/roditelj.png" alt="" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="ver" id="daljina">
+    <h2><span class="tag">8</span> <span data-sr>Čas na daljinu</span><span data-en>Remote lessons</span></h2>
+    <div class="card">
+      <p data-sr>MARLI nema svoj video. Pokreni poziv u drugoj aplikaciji (Viber, WhatsApp, Meet) i pošalji <b>Link za čas</b> — pesme se otvore kod učenika, a zvuk ide preko poziva.</p>
+      <p data-en>MARLI has no video of its own. Start the call in another app (Viber, WhatsApp, Meet) and send the <b>Class link</b> — the songs open on the student’s screen and the sound goes through the call.</p>
+    </div>
+  </section>
+  <section class="ver" id="privatnost">
+    <h2><span class="tag">9</span> <span data-sr>Privatnost i deca</span><span data-en>Privacy and children</span></h2>
+    <div class="card">
+      <ul data-sr><li>Učenici ne vide jedni druge ni tvoju biblioteku — razmenjuje se samo ono što namerno pošalješ.</li><li>Grupne stvari (delovi, izazov, beleška) idu svakom u njegovo sanduče; javni link za čas nema imena.</li><li>Slika, rođendan i tvoje beleške o učeniku ostaju kod tebe. Za decu uključi „Dečji režim“ (Podešavanja): zvezdice i reči umesto procenata.</li></ul>
+      <ul data-en><li>Students never see each other or your library — only what you deliberately send is exchanged.</li><li>Group items (parts, challenge, note) go to each student’s own inbox; the public class link has no names.</li><li>Photo, birthday and your notes about a student stay with you. For children, turn on “Children’s mode” (Settings): stars and words instead of percentages.</li></ul>
+    </div>
+  </section>
+  <section class="ver" id="uredjaji">
+    <h2><span class="tag">10</span> <span data-sr>Telefon, računar i bez interneta</span><span data-en>Phone, computer and offline</span></h2>
+    <div class="card">
+      <ul data-sr><li>Na telefonu: dodavanje učenika, QR, slanje pesama, beleške i raspored. Na računaru još i cela tabla („Treba pažnje“, „Zahtevi“), nedelja u mreži i prečice sa tastature.</li><li>Raspored, beleške i prisustvo rade i bez interneta. Slanje traži internet i Google; dok se ne pošalje, piše „Čeka slanje“, a poslaće se samo kad se veza vrati.</li></ul>
+      <ul data-en><li>On a phone: adding students, QR, sending songs, notes and the schedule. On a computer also the full dashboard (“Needs attention”, “Requests”), the week grid and keyboard shortcuts.</li><li>The schedule, notes and attendance work offline. Sending needs internet and Google; until it goes out, it shows “Waiting to send” and is sent later automatically.</li></ul>
+    </div>
+  </section>
+  <footer><span data-sr>MARLI · © Ilija Milutinović · <a href="../../" style="color:var(--accent)">Otvori aplikaciju</a></span><span data-en>MARLI · © Ilija Milutinović · <a href="../../" style="color:var(--accent)">Open the app</a></span></footer>
+</main>
+<script>
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
+  document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'sr';
+  document.getElementById(en ? 'lEn' : 'lSr').classList.add('on');
+  if (en) document.title = 'MARLI — Guide for teachers';
+</script>
+</body>
+</html>
