@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-11-30 · current release: 2.5.85
+Last updated: 2026-12-01 · current release: 2.5.86
 
 ---
 
@@ -16,6 +16,7 @@ Last updated: 2026-11-30 · current release: 2.5.85
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
+| 2.5.86 | Teacher→student inbox fork fix: student remembers and reads all its boxes (follows `moved`, no loops, never switches to an abandoned box, 10-min scan throttle) and merges items; teacher devices don't create a new box when a read fails temporarily, check the previous box after writing and join instead of overwriting a pointer; sim scenarios fork + QA (q-oldlost, q-race, q-cycle, q-back, q-fix3, q-fix3gone). Open: 10 older sim problems in `stale`/`note` scenarios also fail before this change (sim drift, to check); a teacher's Windows PC reported 9 songs vs 95 days earlier (to check) |
 | **Rhythm styles: check on a real guitar (palm slap scored since 2.5.85)** | needs input | M | owner; teacher, QA, acoustics, design agents | Styles shipped in 2.5.75–2.5.76 (Um-pa, Dvojka, Valcer, 6/8, Šafl, Rege, Rumba, Bosa nova). Needs a check on a real guitar; the palm slap (×) is not scored yet. |
 | **2.5.79 — Strumming: one display, check, teacher rhythm** | shipped — needs a check with Mile | M | owner ("do all 3"); competition, guitar, teacher, design agents | Mic "Strum it" entry and replacing percentage scores for children were left for later.  |
 | **2.5.78 — Today·3, quick start, tempo ladder, tuner, listening, teacher card** | shipped — needs a check on a real guitar | L | owner ("build it and we'll go from there"); game-design, acoustics, teacher, QA agents | Built without a mockup round at the owner's request. Tuner: far-off string no longer shown as another in-tune string (Auto mode cannot tell e an octave low from low E). Needs a check on a real guitar. |

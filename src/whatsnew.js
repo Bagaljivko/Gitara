@@ -5,6 +5,9 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.86', date: '2026-12-01', items: [
+    { i: '📬', go: '#/vezbe', sr: ['Pesme od nastavnika ponovo stižu', 'Ako je nastavnik slao sa više uređaja posle prelaska na novu Google vezu, deo pesama je mogao da završi u drugom sandučetu. Sada aplikacija sama pronađe i spoji sva sandučad: otvori „Od nastavnika“ ili dodirni „Proveri sada“.'], en: ['Songs from your teacher arrive again', 'If a teacher sent from several devices after the move to the new Google connection, some songs could end up in a second inbox. The app now finds and joins all of them: open “From teacher” or tap “Check now”.'] },
+  ] },
   { v: '2.5.85', date: '2026-11-30', items: [
     { i: '🏁', go: '#/raspored', sr: ['Izazov nedelje za grupu', 'U grupnom času: jedna vežba za celu grupu i, po želji, zajednički cilj u minutima. Vidiš samo koliko je učenika uradilo — bez imena i bez rang liste. Tu je i „Zagrevanje za sve“ na tvom uređaju.'], en: ['Weekly challenge for a group', 'In a group lesson: one exercise for the whole group and, if you like, a shared goal in minutes. You only see how many students did it — no names, no leaderboard. There is also “Warm-up for everyone” on your device.'] },
     { i: '🔁', go: '#/vezbe', sr: ['Ponovi naučene pesme', 'Pesme koje već znaš vrate se na Progres posle 7, 14, 30 i 60 dana, da ih ne zaboraviš.'], en: ['Review learned songs', 'Songs you already know come back on Progress after 7, 14, 30 and 60 days, so you don’t forget them.'] },
