@@ -3,7 +3,7 @@
 // prelaze sami (predaja), bez gubitka, bez duplikata, bez pokvarenih veza sa učenicima.
 // Stara verzija (2.5.65, git worktree) pravi početno stanje nad starim projektom u simulatoru; isti podaci pregledača
 // zatim otvaraju novu verziju (kao pravo ažuriranje). Svaki scenario kreće od istog sačuvanog stanja (sim.save/load).
-//   node tests/sim/multidevice.mjs [--only orders,simul,tabs,late,offline,wrong,wiped,note,links] [--orders 24]
+//   node tests/sim/multidevice.mjs [--only orders,simul,tabs,late,offline,wrong,wiped,note,links,fork] [--orders 24]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
@@ -406,6 +406,34 @@ if (want('links')) {
   if (!got.includes('Posle prelaska')) problem(sc, 'učenik ne dobija pesmu poslatu posle prelaska');
   if (!got.includes('Za učenika 0')) problem(sc, 'učenik izgubio staru pesmu od nastavnika');
   await closeDev(ds); rs.name = 'student'; summarize(sc, [rs]);
+}
+
+// ======================= 12) dva nova sandučeta (2.5.86, Mile): učenik prati jedno, nastavnik piše u drugo =======================
+// Telefon nastavnika preseli sandučad (staro → NOVO), učenik pređe i prati NOVO. Stari tablet je pre svog prelaska napravio
+// TREĆE sanduče (X) za istog učenika i posle prepisao belešku u starom na X; nastavnik od tada piše u X.
+// Učenik mora i dalje da dobije pesme (prati belešku iz starog sandučeta do X), bez novog povezivanja.
+if (want('fork')) {
+  reset(); const sc = 'dva sandučeta';
+  { const r = await switchDev('phone'); r.name = 'phone'; await waitBg(r.d, 120); await closeDev(r.d); }
+  ROOT = NEW_ROOT;
+  let ds = await openDev('student', 'ucenik@x.test'); const rs = await switchDev('student', { d: ds });
+  const b1 = await ev(ds.p, async () => { const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const m = await (await import('./src/teach.js')).getMyTeacher(); return { box: m.box, prev: m.boxPrev }; });
+  await closeDev(ds);
+  if (!b1.prev || b1.box === b1.prev) problem(sc, 'učenik nije prešao na novo sanduče posle telefona');
+  // „tablet“: treće sanduče X, beleška u starom prepisana na X, zapis učenika kod nastavnika pokazuje na X
+  const d = await openDev('phone', MILE);
+  const x = await ev(d.p, async (sid) => { const tm = await import('./src/teach.js'); const S = await import('./src/shareService.js'); const st = await tm.getStudent(sid); const tc = await tm.getTeacher();
+    const id = await S.putData('', JSON.stringify({ app: 'marli', type: 'box', v: 1, tid: tc.id, sid, at: Date.now(), items: [] }), { name: 'MARLI – za učenika.json' });
+    await tm.updateStudent(sid, { box: { ...st.box, f: id, needPtr: 0 } }); return id; }, T.ids[0]);
+  { const c = JSON.parse(sim.content(b1.prev)); c.moved = x; sim.setContent(b1.prev, JSON.stringify(c)); }
+  await ev(d.p, async (sid) => { const B = await import('./src/teachBox.js'); const db = await import('./src/db.js'); const s = await db.songs.save({ title: 'Posle razdvajanja', artist: 'Mile', sections: [{ name: 'S', lines: [{ text: 'r', chords: [] }] }] }); await B.boxPut(sid, [await B.inlineItem({ kind: 'song', name: s.title, share: { songs: [s] } })]); for (let i = 0; i < 30 && (await B.pendingCount()); i++) { await B.flushOutbox(); await new Promise((r) => setTimeout(r, 1500)); } }, T.ids[0]);
+  await closeDev(d);
+  ds = await openDev('student', 'ucenik@x.test');
+  const got = await ev(ds.p, async () => { const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const db = await import('./src/db.js'); const m = await (await import('./src/teach.js')).getMyTeacher(); return { titles: (await db.songs.list()).map((s) => s.title), box: m.box }; });
+  await closeDev(ds);
+  if (!got.titles.includes('Posle razdvajanja')) problem(sc, 'učenik ne dobija pesmu iz drugog novog sandučeta');
+  if (got.box !== x) problem(sc, `učenik nije prešao na sanduče u koje nastavnik piše (${String(got.box).slice(-4)} umesto ${String(x).slice(-4)})`);
+  rs.name = 'student'; summarize(sc, [rs]);
 }
 
 log(`PROBLEMA: ${problems.length}`); problems.forEach((p) => log('  ' + p));

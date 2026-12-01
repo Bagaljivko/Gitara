@@ -429,6 +429,9 @@ export async function putData(fileId, text, { interactive = false, name = 'MARLI
     // v2.5.68: stari fajl (stara veza) — ako ga je drugi uređaj istog naloga već preselio („preseljeno na …“), piši tamo,
     // ne pravi još jedan nov fajl (učenik prati belešku i čita samo taj jedan)
     const cur = await readData(fileId).catch(() => null);
+    // v2.5.86: fajl trenutno nije mogao da se pročita (Google usporio, mreža) — NE pravi nov fajl (tako je nastajalo drugo
+    // sanduče koje učenik nikad ne čita); pokušaj kasnije
+    if (cur === null) return '';
     const mv = cur && !cur.gone && typeof cur.moved === 'string' && /^[\w-]{6,}$/.test(cur.moved) && cur.moved !== fileId ? cur.moved : '';
     if (mv) {
       try { await drive.driveApi(`${UPLOAD}/files/${encodeURIComponent(mv)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': DATA_MIME }, body: text }); return mv; }

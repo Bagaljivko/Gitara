@@ -54,9 +54,24 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
         await pace();
         const cur = await S.readData(st.box.prev);
         if (cur === null) throw Object.assign(new Error('read'), { code: 'retry' });
+        if (!cur.gone && cur.type === 'box' && typeof cur.moved === 'string' && ID.test(cur.moved) && cur.moved !== st.box.f) {
+          // v2.5.86: drugi uređaj je već preselio sanduče (beleška u starom pokazuje na NJEGOVO novo, a učenik ga možda već čita) —
+          // ne prepisuj belešku; spoji ovo sanduče u to i ovde ostavi belešku „preseljeno“ (oba su na novoj vezi, može se pisati)
+          const main = cur.moved; await pace();
+          const a = await S.readData(main), b = await S.readData(st.box.f);
+          if (a === null || b === null) throw Object.assign(new Error('read'), { code: 'retry' });
+          const items = B.fitBudget(B.mergeItems(a && !a.gone ? a.items || [] : [], b && !b.gone ? b.items || [] : []).slice(-150));
+          const base = a && !a.gone && a.type === 'box' ? a : { app: 'marli', type: 'box', v: 1, tid: tc.id, sid: st.id };
+          const id = await S.putData(main, JSON.stringify({ ...base, at: Date.now(), items }), { name: 'MARLI – za učenika.json' });
+          if (!id) throw Object.assign(new Error('put'), { code: 'retry' });
+          if (b && !b.gone && b.type === 'box' && id !== st.box.f) await S.putData(st.box.f, JSON.stringify({ ...b, moved: id, at: Date.now(), items: [...(b.items || []), { key: 'moved', kind: 'moved', f: id, at: Date.now() }] }), { name: 'MARLI – za učenika.json' }).catch(() => '');
+          await tm.updateStudent(st.id, { box: { ...st.box, f: id, needPtr: 0, v2: 1, at: Date.now() } });
+          L.box[st.id] = id; await save(L);
+        } else {
         if (!cur.gone && cur.type === 'box') await oldNote(st.box.prev, { ...cur, moved: st.box.f, at: Date.now(), items: [...(cur.items || []), { key: 'moved', kind: 'moved', f: st.box.f, at: Date.now() }] });
         await tm.updateStudent(st.id, { box: { ...st.box, needPtr: 0, v2: 1 } });
         L.box[st.id] = st.box.f; await save(L);
+        }
       } else if (st.box && st.box.f && !L.box[st.id] && !st.box.v2) {
         await pace();
         const oldId = st.box.f;
