@@ -432,7 +432,14 @@ export async function putData(fileId, text, { interactive = false, name = 'MARLI
     // v2.5.86: fajl trenutno nije mogao da se pročita (Google usporio, mreža) — NE pravi nov fajl (tako je nastajalo drugo
     // sanduče koje učenik nikad ne čita); pokušaj kasnije
     if (cur === null) return '';
-    const mv = cur && !cur.gone && typeof cur.moved === 'string' && /^[\w-]{6,}$/.test(cur.moved) && cur.moved !== fileId ? cur.moved : '';
+    let mv = cur && !cur.gone && typeof cur.moved === 'string' && /^[\w-]{6,}$/.test(cur.moved) && cur.moved !== fileId ? cur.moved : '';
+    // v2.5.86: drugi uređaj možda baš sada seli ovaj fajl (napravio je novi, beleška „preseljeno“ stiže za tren) — pogledaj još jednom
+    if (!mv && cur && !cur.gone) {
+      await new Promise((r) => setTimeout(r, 4000));
+      const c2 = await readData(fileId).catch(() => null);
+      if (c2 === null) return '';
+      mv = !c2.gone && typeof c2.moved === 'string' && /^[\w-]{6,}$/.test(c2.moved) && c2.moved !== fileId ? c2.moved : '';
+    }
     if (mv) {
       try { await drive.driveApi(`${UPLOAD}/files/${encodeURIComponent(mv)}?uploadType=media&fields=id`, { method: 'PATCH', headers: { 'Content-Type': DATA_MIME }, body: text }); return mv; }
       catch (e) { if (!e || e.code !== 'notfound') { if (interactive) throw e; return ''; } }

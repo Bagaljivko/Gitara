@@ -45,6 +45,27 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
   let done = 0, failed = 0;
   const tick = () => onProgress(++done, total);
   const oldNote = async (oldId, obj) => { try { await O.oldWrite(oldId, JSON.stringify(obj)); return true; } catch (e) { if (e && e.code === 'notfound') return true; throw e; } };
+  // v2.5.86: spoji sanduče „mine“ u „main“ (u koje učenik već gleda), u „mine“ ostavi belešku „preseljeno“ i zapamti „main“.
+  // false = „main“ više ne postoji (tada važi stari put: beleška u starom pokazuje na „mine“).
+  const joinInto = async (main, mine) => {
+    await pace();
+    const a = await S.readData(main), b = await S.readData(mine);
+    if (a === null || b === null) throw Object.assign(new Error('read'), { code: 'retry' });
+    if (a.gone || a.type !== 'box') return false;
+    const items = B.fitBudget(B.mergeItems(a.items || [], b && !b.gone ? b.items || [] : []).slice(-150));
+    const id = await S.putData(main, JSON.stringify({ ...a, at: Date.now(), items }), { name: 'MARLI – za učenika.json' });
+    if (!id || id !== main) throw Object.assign(new Error('put'), { code: 'retry' });
+    if (b && !b.gone && b.type === 'box') await S.putData(mine, JSON.stringify({ ...b, moved: main, at: Date.now(), items: [...(b.items || []), { key: 'moved', kind: 'moved', f: main, at: Date.now() }] }), { name: 'MARLI – za učenika.json' }).catch(() => '');
+    const sid = (b && b.sid) || (a && a.sid);
+    for (const s of await tm.getStudents()) if (s.box && s.box.f === mine && (!sid || s.id === sid)) await tm.updateStudent(s.id, { box: { ...s.box, f: main, needPtr: 0, v2: 1, at: Date.now() } });
+    return true;
+  };
+  // v2.5.86: posle upisa beleške u staro sanduče proveri je ponovo — ako je drugi uređaj u isto vreme upisao svoje, spoji se u njegovo
+  const recheck = async (oldId, mine) => {
+    await pace();
+    const c = await S.readData(oldId).catch(() => null);
+    if (c && !c.gone && typeof c.moved === 'string' && ID.test(c.moved) && c.moved !== mine) await joinInto(c.moved, mine);
+  };
 
   // 1) nastavnik: sanduče i plan svakog učenika
   for (const st of students) {
@@ -54,23 +75,17 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
         await pace();
         const cur = await S.readData(st.box.prev);
         if (cur === null) throw Object.assign(new Error('read'), { code: 'retry' });
-        if (!cur.gone && cur.type === 'box' && typeof cur.moved === 'string' && ID.test(cur.moved) && cur.moved !== st.box.f) {
-          // v2.5.86: drugi uređaj je već preselio sanduče (beleška u starom pokazuje na NJEGOVO novo, a učenik ga možda već čita) —
-          // ne prepisuj belešku; spoji ovo sanduče u to i ovde ostavi belešku „preseljeno“ (oba su na novoj vezi, može se pisati)
-          const main = cur.moved; await pace();
-          const a = await S.readData(main), b = await S.readData(st.box.f);
-          if (a === null || b === null) throw Object.assign(new Error('read'), { code: 'retry' });
-          const items = B.fitBudget(B.mergeItems(a && !a.gone ? a.items || [] : [], b && !b.gone ? b.items || [] : []).slice(-150));
-          const base = a && !a.gone && a.type === 'box' ? a : { app: 'marli', type: 'box', v: 1, tid: tc.id, sid: st.id };
-          const id = await S.putData(main, JSON.stringify({ ...base, at: Date.now(), items }), { name: 'MARLI – za učenika.json' });
-          if (!id) throw Object.assign(new Error('put'), { code: 'retry' });
-          if (b && !b.gone && b.type === 'box' && id !== st.box.f) await S.putData(st.box.f, JSON.stringify({ ...b, moved: id, at: Date.now(), items: [...(b.items || []), { key: 'moved', kind: 'moved', f: id, at: Date.now() }] }), { name: 'MARLI – za učenika.json' }).catch(() => '');
-          await tm.updateStudent(st.id, { box: { ...st.box, f: id, needPtr: 0, v2: 1, at: Date.now() } });
-          L.box[st.id] = id; await save(L);
-        } else {
-        if (!cur.gone && cur.type === 'box') await oldNote(st.box.prev, { ...cur, moved: st.box.f, at: Date.now(), items: [...(cur.items || []), { key: 'moved', kind: 'moved', f: st.box.f, at: Date.now() }] });
-        await tm.updateStudent(st.id, { box: { ...st.box, needPtr: 0, v2: 1 } });
-        L.box[st.id] = st.box.f; await save(L);
+        const mine = st.box.f;
+        const other = !cur.gone && cur.type === 'box' && typeof cur.moved === 'string' && ID.test(cur.moved) && cur.moved !== mine ? cur.moved : '';
+        // v2.5.86: drugi uređaj je već preselio sanduče (beleška u starom pokazuje na NJEGOVO novo, a učenik ga možda već čita) —
+        // ne prepisuj belešku; spoji ovo sanduče u to (ako to postoji) i ovde ostavi belešku „preseljeno“
+        if (other && (await joinInto(other, mine))) {}
+        else {
+          if (!cur.gone && cur.type === 'box') await oldNote(st.box.prev, { ...cur, moved: mine, at: Date.now(), items: [...(cur.items || []), { key: 'moved', kind: 'moved', f: mine, at: Date.now() }] });
+          await recheck(st.box.prev, mine);
+          const s3 = await tm.getStudent(st.id);
+          if (s3 && s3.box && s3.box.f === mine) await tm.updateStudent(st.id, { box: { ...s3.box, needPtr: 0, v2: 1 } });
+          L.box[st.id] = (s3 && s3.box && s3.box.f) || mine; await save(L);
         }
       } else if (st.box && st.box.f && !L.box[st.id] && !st.box.v2) {
         await pace();
@@ -89,6 +104,7 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
         if (!cur.gone) await oldNote(oldId, { ...body, moved: newId, at: Date.now(), items: [...(body.items || []), { key: 'moved', kind: 'moved', f: newId, at: Date.now() }] });
         await tm.updateStudent(st.id, { box: { ...st.box, f: newId, prev: oldId, v2: 1, at: Date.now() } });
         L.box[st.id] = newId; await save(L);
+        if (!cur.gone) { await recheck(oldId, newId); const s3 = await tm.getStudent(st.id); if (s3 && s3.box) { L.box[st.id] = s3.box.f; await save(L); } }
         }
       }
       tick();

@@ -3,7 +3,7 @@
 // prelaze sami (predaja), bez gubitka, bez duplikata, bez pokvarenih veza sa učenicima.
 // Stara verzija (2.5.65, git worktree) pravi početno stanje nad starim projektom u simulatoru; isti podaci pregledača
 // zatim otvaraju novu verziju (kao pravo ažuriranje). Svaki scenario kreće od istog sačuvanog stanja (sim.save/load).
-//   node tests/sim/multidevice.mjs [--only orders,simul,tabs,late,offline,wrong,wiped,note,links,fork] [--orders 24]
+//   node tests/sim/multidevice.mjs [--only orders,simul,tabs,late,offline,wrong,wiped,note,links,fork,q-oldlost,q-race,q-cycle,q-back,q-fix3,q-fix3gone] [--orders 24]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
@@ -402,7 +402,7 @@ if (want('links')) {
   ROOT = NEW_ROOT;
   const ds = await openDev('student', 'ucenik@x.test');
   const rs = await switchDev('student', { d: ds });
-  const got = await ev(ds.p, async () => { const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const db = await import('./src/db.js'); return (await db.songs.list()).map((s) => s.title); });
+  const got = await ev(ds.p, async () => { const tm0 = await import('./src/teach.js'); await tm0.setMyTeacher({ ...(await tm0.getMyTeacher()), boxScanAt: 0 }); /* kao 10 min kasnije */ const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const db = await import('./src/db.js'); return (await db.songs.list()).map((s) => s.title); });
   if (!got.includes('Posle prelaska')) problem(sc, 'učenik ne dobija pesmu poslatu posle prelaska');
   if (!got.includes('Za učenika 0')) problem(sc, 'učenik izgubio staru pesmu od nastavnika');
   await closeDev(ds); rs.name = 'student'; summarize(sc, [rs]);
@@ -429,12 +429,94 @@ if (want('fork')) {
   await ev(d.p, async (sid) => { const B = await import('./src/teachBox.js'); const db = await import('./src/db.js'); const s = await db.songs.save({ title: 'Posle razdvajanja', artist: 'Mile', sections: [{ name: 'S', lines: [{ text: 'r', chords: [] }] }] }); await B.boxPut(sid, [await B.inlineItem({ kind: 'song', name: s.title, share: { songs: [s] } })]); for (let i = 0; i < 30 && (await B.pendingCount()); i++) { await B.flushOutbox(); await new Promise((r) => setTimeout(r, 1500)); } }, T.ids[0]);
   await closeDev(d);
   ds = await openDev('student', 'ucenik@x.test');
-  const got = await ev(ds.p, async () => { const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const db = await import('./src/db.js'); const m = await (await import('./src/teach.js')).getMyTeacher(); return { titles: (await db.songs.list()).map((s) => s.title), box: m.box }; });
+  const got = await ev(ds.p, async () => { const tm0 = await import('./src/teach.js'); await tm0.setMyTeacher({ ...(await tm0.getMyTeacher()), boxScanAt: 0 }); /* kao 10 min kasnije */ const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const db = await import('./src/db.js'); const m = await (await import('./src/teach.js')).getMyTeacher(); return { titles: (await db.songs.list()).map((s) => s.title), box: m.box }; });
   await closeDev(ds);
   if (!got.titles.includes('Posle razdvajanja')) problem(sc, 'učenik ne dobija pesmu iz drugog novog sandučeta');
   if (got.box !== x) problem(sc, `učenik nije prešao na sanduče u koje nastavnik piše (${String(got.box).slice(-4)} umesto ${String(x).slice(-4)})`);
   rs.name = 'student'; summarize(sc, [rs]);
 }
+
+// ======================= 13) QA 2.5.86: više sandučeta — staro posle prelaska, trka za belešku, petlja, napušteno, obrisano glavno =======================
+const SID = () => T.ids[0];
+async function baseMoved() { // telefon preseli; učenik pređe na NOVO
+  reset();
+  { const r = await switchDev('phone'); await waitBg(r.d, 120); await closeDev(r.d); }
+  ROOT = NEW_ROOT;
+  const ds = await openDev('student', 'ucenik@x.test'); await switchDev('student', { d: ds });
+  const b1 = await ev(ds.p, async () => { const B = await import('./src/teachBox.js'); await B.checkBox({ force: true }); const m = await (await import('./src/teach.js')).getMyTeacher(); return { box: m.box, prev: m.boxPrev }; });
+  await closeDev(ds); return b1;
+}
+async function teacher(fn, a) { const d = await openDev('phone', MILE); const r = await ev(d.p, fn, a); await closeDev(d); return r; }
+const mkBox = (setMine) => teacher(async ({ sid, setMine }) => { const tm = await import('./src/teach.js'); const S = await import('./src/shareService.js'); const st = await tm.getStudent(sid); const tc = await tm.getTeacher();
+  const id = await S.putData('', JSON.stringify({ app: 'marli', type: 'box', v: 1, tid: tc.id, sid, at: Date.now(), items: [] }), { name: 'MARLI – za učenika.json' });
+  if (setMine) await tm.updateStudent(sid, { box: { ...st.box, f: id, needPtr: 0 } }); return id; }, { sid: SID(), setMine });
+const send = (title) => teacher(async ({ sid, title }) => { const B = await import('./src/teachBox.js'); const db = await import('./src/db.js'); const s = await db.songs.save({ title, artist: 'Mile', sections: [{ name: 'S', lines: [{ text: 'r', chords: [] }] }] }); await B.boxPut(sid, [await B.inlineItem({ kind: 'song', name: s.title, share: { songs: [s] } })]); for (let i = 0; i < 30 && (await B.pendingCount()); i++) { await B.flushOutbox(); await new Promise((r) => setTimeout(r, 1500)); } return (await (await import('./src/teach.js')).getStudent(sid)).box; }, { sid: SID(), title });
+const item = (title) => teacher(async ({ title }) => { const B = await import('./src/teachBox.js'); const db = await import('./src/db.js'); const s = await db.songs.save({ title, artist: 'Mile', sections: [{ name: 'S', lines: [{ text: 'r', chords: [] }] }] }); return { ...(await B.inlineItem({ kind: 'song', name: s.title, share: { songs: [s] } })), at: Date.now() }; }, { title });
+async function stu(n = 1) { const ds = await openDev('student', 'ucenik@x.test'); const out = [];
+  for (let i = 0; i < n; i++) { const r0 = sim.stats.total; const r = await ev(ds.p, async () => { const tm0 = await import('./src/teach.js'); await tm0.setMyTeacher({ ...(await tm0.getMyTeacher()), boxScanAt: 0 }); /* kao 10 min kasnije */ const B = await import('./src/teachBox.js'); const c = await B.checkBox({ force: true }); const db = await import('./src/db.js'); const m = await (await import('./src/teach.js')).getMyTeacher(); return { c, titles: (await db.songs.list()).map((s) => s.title).filter((x) => /^Q /.test(x)), box: m.box, prev: m.boxPrev }; }); out.push({ ...r, req: sim.stats.total - r0 }); }
+  await closeDev(ds); return out; }
+const sh = (x) => String(x || '').slice(-4);
+const J = (id) => JSON.parse(sim.content(id));
+
+if (false && want('q-fork-plain')) { // kontrola: isto kao fork, broj zahteva po „Proveri sada“
+  const b = await baseMoved(); const OLDID = b.prev, NEWID = b.box;
+  const x = await mkBox(true); { const c = J(OLDID); c.moved = x; sim.setContent(OLDID, JSON.stringify(c)); }
+  await send('Q X1');
+  const r = await stu(3); log('q-fork-plain', JSON.stringify(r.map((y) => ({ ...y, box: sh(y.box), prev: sh(y.prev) }))), 'OLD', sh(OLDID), 'NEW', sh(NEWID), 'X', sh(x));
+}
+if (want('q-oldlost')) { // posle prelaska na X učenik više ne gleda STARO (gde piše uređaj sa starom verzijom)
+  const b = await baseMoved(); const OLDID = b.prev, NEWID = b.box;
+  const x = await mkBox(true); { const c = J(OLDID); c.moved = x; sim.setContent(OLDID, JSON.stringify(c)); }
+  await send('Q X1');
+  const r1 = await stu(1);
+  const it = await item('Q OLDVER'); { const c = J(OLDID); const { moved, ...rest } = c; void moved; sim.setContent(OLDID, JSON.stringify({ ...rest, at: Date.now(), items: [...(c.items || []).filter((z) => z.kind !== 'moved'), it] })); } // stara verzija prepisuje sanduče bez „moved“
+  const r2 = await stu(1);
+  log('q-oldlost', JSON.stringify([...r1, ...r2].map((y) => ({ ...y, box: sh(y.box), prev: sh(y.prev) }))), 'OLD', sh(OLDID), 'NEW', sh(NEWID), 'X', sh(x));
+  if (!r2[0].titles.includes('Q OLDVER')) problem('q-oldlost', 'pesma upisana u STARO (stara verzija) nikad ne stiže posle prelaska na X');
+}
+if (want('q-race')) { // gubitnik trke za belešku: uređaj piše u Y, a STARO pokazuje na NOVO
+  const b = await baseMoved(); const NEWID = b.box;
+  const y = await mkBox(true); await send('Q Y1');
+  log('q-race nastavnik', JSON.stringify(await teacher(async (sid) => { const tm = await import('./src/teach.js'); const b = (await tm.getStudent(sid)).box; let dg = []; try { dg = JSON.parse(localStorage.getItem('gitara-diag') || '[]').slice(-6).map((x) => x.m); } catch {} return { f: b.f.slice(-4), prev: (b.prev || '').slice(-4), chk: !!b.chkAt, dg }; }, SID())));
+  const r = await stu(2); log('q-race', JSON.stringify(r.map((z) => ({ ...z, box: sh(z.box), prev: sh(z.prev) }))), 'NEW', sh(NEWID), 'Y', sh(y));
+  if (!r[1].titles.includes('Q Y1')) problem('q-race', 'pesma u Y nikad ne stiže');
+}
+if (want('q-cycle')) { // NOVO → X → NOVO
+  const b = await baseMoved(); const NEWID = b.box;
+  const x = await mkBox(false);
+  const it = await item('Q CYC');
+  { const c = J(x); sim.setContent(x, JSON.stringify({ ...c, moved: NEWID, items: [it] })); const n = J(NEWID); sim.setContent(NEWID, JSON.stringify({ ...n, moved: x })); }
+  const r = await stu(4); log('q-cycle', JSON.stringify(r.map((z) => ({ ...z, box: sh(z.box), prev: sh(z.prev) }))), 'NEW', sh(NEWID), 'X', sh(x));
+  if (new Set(r.slice(1).map((z) => z.box)).size > 1) problem('q-cycle', 'učenik skače između dva sandučeta (petlja „preseljeno“)');
+  if (!r[r.length - 1].titles.includes('Q CYC')) problem('q-cycle', 'stavka iz petlje nije stigla');
+}
+if (want('q-back')) { // STARO → X, a X → NOVO (X je napušteno): da li učenik ode na napušteno X?
+  const b = await baseMoved(); const OLDID = b.prev, NEWID = b.box;
+  const x = await mkBox(false);
+  { const c = J(OLDID); c.moved = x; sim.setContent(OLDID, JSON.stringify(c)); const xc = J(x); sim.setContent(x, JSON.stringify({ ...xc, moved: NEWID, at: Date.now() + 1000 })); }
+  const r = await stu(3); log('q-back', JSON.stringify(r.map((z) => ({ ...z, box: sh(z.box), prev: sh(z.prev) }))), 'OLD', sh(OLDID), 'NEW', sh(NEWID), 'X', sh(x));
+  if (r.some((z) => z.box === x)) problem('q-back', 'učenik je prešao na napušteno sanduče (ono ima belešku „preseljeno“)');
+}
+async function fix3(delMain) {
+  const b = await baseMoved(); const OLDID = b.prev, NEWID = b.box;
+  const x = await mkBox(false);
+  const it = await item('Q FIX3'); { const c = J(x); sim.setContent(x, JSON.stringify({ ...c, items: [it] })); }
+  const n0 = newNamed('MARLI – za učenika.json');
+  const res = await teacher(async ({ sid, x, OLDID, NEWID, delMain }) => { const tm = await import('./src/teach.js'); const db = await import('./src/db.js'); const S = await import('./src/shareService.js');
+    if (delMain) await S.deleteData(NEWID);
+    const st = await tm.getStudent(sid); await tm.updateStudent(sid, { box: { ...st.box, f: x, prev: OLDID, needPtr: 1, v2: 0 } });
+    const m = (await db.settings.get('mig', null)) || {}; const L = m.links || {}; if (L.box) delete L.box[sid]; await db.settings.set('mig', { ...m, links: L });
+    const ML = await import('./src/migLinks.js'); const r = await ML.moveLinks(() => {}).catch((e) => ({ err: String(e) }));
+    return { r, box: (await tm.getStudent(sid)).box };
+  }, { sid: SID(), x, OLDID, NEWID, delMain });
+  const n1 = newNamed('MARLI – za učenika.json');
+  const xm = J(x).moved, om = J(OLDID).moved;
+  const s = await stu(2);
+  log(`q-fix3${delMain ? '-gone' : ''}`, JSON.stringify({ r: res.r, f: sh(res.box.f), boxes: n1 - n0, xMoved: sh(xm), oldMoved: sh(om), stu: s.map((z) => ({ ...z, box: sh(z.box), prev: sh(z.prev) })) }), 'OLD', sh(OLDID), 'NEW', sh(NEWID), 'X', sh(x));
+  if (!s[1].titles.includes('Q FIX3')) problem('q-fix3' + (delMain ? '-gone' : ''), 'pesma iz X ne stiže posle spajanja');
+}
+if (want('q-fix3')) await fix3(false);
+if (want('q-fix3gone')) await fix3(true);
 
 log(`PROBLEMA: ${problems.length}`); problems.forEach((p) => log('  ' + p));
 console.log(JSON.stringify({ report, problems }).slice(0, 6000));

@@ -56,6 +56,27 @@ const queues = new Map(); // jedno pisanje po sanduču u isto vreme
 async function writeBox(sid, items, interactive) {
   const tm = await TM(); const st = await tm.getStudent(sid); if (!st || !st.box || !st.box.f) return 'no';
   const S = await S_(); const tc = await tm.setTeacher({});
+  // v2.5.86 (QA): jednom dnevno proveri belešku u prethodnom sandučetu — ako pokazuje na DRUGO sanduče (drugi uređaj je
+  // „pobedio“ pri selidbi), učenik čita to; piši tamo i ponesi ono što je bilo samo u ovom
+  let carry = [];
+  if (st.box.prev && st.box.prev !== st.box.f && (st.box.chkF !== st.box.f || Date.now() - (st.box.chkAt || 0) > 864e5)) { // i odmah kad se sanduče promeni
+    const pv = await S.readData(st.box.prev).catch(() => null);
+    diag('box', `provera prethodnog …${String(st.box.prev).slice(-4)}: ${pv === null ? 'nije pročitano' : pv.gone ? 'nema ga' : 'beleška …' + String(pv.moved || '-').slice(-4)}`);
+    if (pv !== null) {
+      let nb = { ...st.box, chkAt: Date.now(), chkF: st.box.f };
+      const tgt = pv && !pv.gone && typeof pv.moved === 'string' && /^[\w-]{6,}$/.test(pv.moved) && pv.moved !== st.box.f ? pv.moved : '';
+      if (tgt) {
+        const [tg, mine] = [await S.readData(tgt), await S.readData(st.box.f)];
+        if (tg === null || mine === null) { diag('box', 'provera prethodnog: čitanje nije uspelo — sledeći put'); nb = { ...st.box }; } // ne beleži proveru — pokušaj ponovo
+        else if (tg && !tg.gone && tg.type === 'box') {
+          if (mine && !mine.gone && mine.type === 'box') { carry = mine.items || []; S.putData(st.box.f, JSON.stringify({ ...mine, moved: tgt, at: Date.now(), items: [...carry, { key: 'moved', kind: 'moved', f: tgt, at: Date.now() }] }), { name: 'MARLI – za učenika.json' }).catch(() => ''); }
+          diag('box', `učenik …${String(sid).slice(-4)}: sanduče …${String(st.box.f).slice(-4)} → …${tgt.slice(-4)} (beleška u prethodnom)`);
+          nb = { ...nb, f: tgt, chkF: tgt };
+        }
+      }
+      await tm.updateStudent(sid, { box: nb }); st.box = nb;
+    }
+  }
   let cur = await S.readData(st.box.f);
   // v2.5.68: drugi uređaj istog nastavnika je već preselio sanduče (beleška „preseljeno“ u starom), a ovaj uređaj to još
   // nije dobio sinhronizacijom — piši u NOVO sanduče, ne pravi još jedno
@@ -70,7 +91,7 @@ async function writeBox(sid, items, interactive) {
   // (ranije je tako nestajalo sve što učenik još nije preuzeo — pesme, beleške, čas); sačekaj i pošalji kasnije.
   if (cur === null) { diag('box', 'čitanje sanduča nije uspelo — čeka'); return 'retry'; }
   const old = cur && !cur.gone && cur.type === 'box' && Array.isArray(cur.items) ? cur.items : [];
-  const map = new Map(old.filter((x) => x && x.key).map((x) => [x.key, x]));
+  const map = new Map([...carry.filter((x) => x && x.key && x.kind !== 'moved'), ...old].filter((x) => x && x.key).map((x) => [x.key, x]));
   for (const it of items) { const { _ids, ...clean } = it; map.set(it.key, { ...clean, at: it.at || Date.now() }); } // _ids ostaje samo kod nastavnika (za „Pošalji ponovo“)
   const list = fitBudget([...map.values()].sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-MAX_ITEMS));
   const id = await S.putData(st.box.f, JSON.stringify({ app: 'marli', type: 'box', v: 1, tid: tc.id, sid, at: Date.now(), items: list }), { interactive, name: 'MARLI – za učenika.json' }).catch(() => '');
@@ -182,37 +203,32 @@ export function checkBox({ force = false } = {}) {
     if (!m || !m.box) return 0;
     const S = await S_();
     let d = await S.readData(m.box);
-    const okId = (x) => typeof x === 'string' && /^[\w-]{6,}$/.test(x);
     // v2.5.66: nastavnik je prešao na novu Google vezu — sanduče je „preseljeno“: prati ga (bez novog povezivanja).
-    // v2.5.86: prati ceo lanac (do 3 koraka), ne samo jedan
-    for (let hop = 0; hop < 3 && d && !d.gone && d.type === 'box' && okId(d.moved) && d.moved !== m.box; hop++) {
-      const prevItems = d.items || [];
-      const nx = await S.readData(d.moved); if (nx === null) break;
-      await tm.setMyTeacher({ ...m, box: d.moved, boxPrev: m.box }); m = await tm.getMyTeacher();
-      diag('box', `sanduče preseljeno (nova veza) → …${String(m.box).slice(-4)}`);
-      d = nx && !nx.gone && nx.type === 'box' ? { ...nx, items: mergeItems(prevItems, nx.items || []) } : nx;
-    }
-    if (d && !d.gone && d.type === 'box' && m.boxPrev && m.boxPrev !== m.box && (force || Date.now() - (m.boxPrevAt || 0) > 864e5)) {
-      // nastavnikov drugi uređaj (stara verzija) možda još piše u staro sanduče — jednom dnevno (i na „Proveri sada“) pogledaj i njega.
-      // v2.5.86: ako staro sanduče pokazuje na DRUGO novo sanduče (dva uređaja nastavnika napravila dva), pročitaj i to;
-      // ako se tamo piše skorije, ono postaje glavno (ranije učenik tamo nije ni gledao i pesme nisu stizale)
-      const p0 = await S.readData(m.boxPrev).catch(() => null);
-      if (p0 && !p0.gone && p0.type === 'box') {
-        d = { ...d, items: mergeItems(p0.items || [], d.items || []) };
-        let alt = okId(p0.moved) && p0.moved !== m.box && p0.moved !== m.boxPrev ? p0.moved : '', ad = null;
-        for (let hop = 0; alt && hop < 3; hop++) {
-          ad = await S.readData(alt).catch(() => null);
-          if (!ad || ad.gone || ad.type !== 'box') { ad = null; break; }
-          if (okId(ad.moved) && ad.moved !== alt && ad.moved !== m.box) { alt = ad.moved; continue; }
-          break;
-        }
-        if (alt && ad && alt !== m.box && ad.tid === d.tid) {
-          d = { ...d, items: mergeItems(d.items || [], ad.items || []) };
-          diag('box', `drugo sanduče istog nastavnika …${alt.slice(-4)} (${(ad.items || []).length} stavki)`);
-          if ((ad.at || 0) > (d.at || 0)) { await tm.setMyTeacher({ ...m, box: alt, boxPrev: m.box }); m = await tm.getMyTeacher(); diag('box', `glavno sanduče sada …${alt.slice(-4)}`); }
-        }
+    // v2.5.86 (sa QA): nastavnik sa više uređaja je mogao da napravi više novih sandučeta za istog učenika (Mile). Zato:
+    // pamti SVA sandučad koja je učenik ikad čitao (boxAlts, i prvo staro), čitaj ih sve kad treba, prati beleške „preseljeno“
+    // (bez petlji), spoji stavke iz svih, a glavno je najskorije sanduče u koje se još piše (bez beleške „preseljeno“).
+    const okId = (x) => typeof x === 'string' && /^[\w-]{6,}$/.test(x);
+    const isBox = (r) => r && !r.gone && r.type === 'box' && r.tid === m.tid && (!r.sid || !m.sid || r.sid === m.sid);
+    const alts0 = [...new Set([...(Array.isArray(m.boxAlts) ? m.boxAlts : []), m.boxPrev].filter((x) => okId(x) && x !== m.box))];
+    const moved = d && !d.gone && okId(d.moved) && d.moved !== m.box;
+    const due = force ? Date.now() - (m.boxScanAt || 0) > 600000 : Date.now() - (m.boxPrevAt || 0) > 864e5;
+    if (d !== null && (moved || (d && d.gone && alts0.length) || (alts0.length && due))) {
+      const seenIds = new Map([[m.box, d]]); const queue = [...(moved ? [d.moved] : []), ...alts0];
+      while (queue.length && seenIds.size < 8) {
+        const id = queue.shift(); if (!okId(id) || seenIds.has(id)) continue;
+        const r = await S.readData(id).catch(() => null); seenIds.set(id, r);
+        if (r && !r.gone && r.type === 'box' && okId(r.moved) && !seenIds.has(r.moved)) queue.unshift(r.moved);
       }
-      await tm.setMyTeacher({ ...m, boxPrevAt: Date.now() }); m = await tm.getMyTeacher();
+      const boxes = [...seenIds].filter(([, r]) => isBox(r));
+      const live = boxes.filter(([, r]) => !okId(r.moved)).sort((u, v) => (v[1].at || 0) - (u[1].at || 0));
+      const main = live.length ? live[0][0] : (isBox(d) ? m.box : (boxes[0] || [])[0]);
+      if (main) {
+        const items = boxes.reduce((acc, [, r]) => mergeItems(acc, r.items || []), []);
+        d = { ...seenIds.get(main), items };
+        const keep = [...new Set([...(Array.isArray(m.boxAlts) ? m.boxAlts : []), m.boxPrev, ...seenIds.keys()].filter((x) => okId(x) && x !== main && seenIds.get(x) !== undefined && !(seenIds.get(x) && seenIds.get(x).gone)))].slice(0, 5);
+        if (main !== m.box) diag('box', `glavno sanduče sada …${main.slice(-4)} (pročitano ${seenIds.size}, spojeno ${boxes.length})`);
+        await tm.setMyTeacher({ ...m, box: main, boxPrev: main !== m.box ? m.box : m.boxPrev, boxAlts: keep, boxPrevAt: Date.now(), boxScanAt: Date.now() }); m = await tm.getMyTeacher();
+      } else if (!force) { await tm.setMyTeacher({ ...m, boxPrevAt: Date.now() }); m = await tm.getMyTeacher(); }
     }
     const note = (o) => { try { localStorage.setItem('marli-box-last', JSON.stringify({ at: Date.now(), ...o })); } catch {} }; // v2.4.14: za „Proveri sada“
     if (!d) { const G = await import('./driveGate.js'); note({ ok: false, why: G.cooling() ? 'rate' : 'net' }); diag('box', 'sanduče nastavnika nije moglo da se pročita'); return 0; }
