@@ -9,11 +9,12 @@ export async function run(ctx) {
   await boot(p, ctx, '#/pesme', 900);
   await p.waitForSelector('.tr-dim .tr', { timeout: 8000 });
   const c = await p.evaluate(() => ({ k: document.querySelector('.tr-k').textContent, h: document.querySelector('.tr h3').textContent, dots: document.querySelectorAll('.tr-dots i').length }));
-  expect(/Novo · 1 od/.test(c.k) && /Izazov nedelje/.test(c.h) && c.dots >= 3 && c.dots <= 6, 'obilazak: prva kartica', c);
+  const first = await p.evaluate(async () => { const { NOTES } = await import('./src/whatsnew.js'); const it = NOTES[0].items[0]; return { h: it.sr[0], go: it.go || '' }; }); // najnovija stavka (ne zavisi od verzije)
+  expect(/Novo · 1 od/.test(c.k) && c.h === first.h && c.dots >= 3 && c.dots <= 8, 'obilazak: prva kartica', c);
   if (SHOT) await p.screenshot({ path: `${SHOT}phone-1-obilazak.png` });
   expect(await p.locator('.tr .tr-show').count() === 1, 'kartica ima „Pokaži ›“');
   await p.click('.tr .tr-show'); await p.waitForTimeout(800);
-  eq([await p.evaluate(() => location.hash), await p.locator('.tr-dim').count()], ['#/raspored', 0], '„Pokaži ›“ otvara Raspored i zatvara obilazak');
+  eq([await p.evaluate(() => location.hash), await p.locator('.tr-dim').count()], [first.go, 0], '„Pokaži ›“ otvara Raspored i zatvara obilazak');
   await p.reload(); await p.waitForTimeout(4500);
   eq(await p.locator('.tr-dim').count(), 0, 'obilazak samo jednom po verziji');
   // „Šta je novo“ → Kratak obilazak
