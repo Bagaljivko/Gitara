@@ -44,7 +44,7 @@ export function partName(p) {
   return p.from === p.to ? t('tab.bar', { n: p.from + 1 }) : t('tab.bars', { a: p.from + 1, b: p.to + 1 });
 }
 export const barreLabel = (br) => (br.half ? '½' : '') + 'B' + (ROMAN[br.fret] || br.fret);
-const stringNames = () => ['E', 'B', 'G', 'D', 'A', 'E'].map((x, i) => (i === 0 ? dn('E').toLowerCase() : dn(x)));
+export const stringNames = () => ['E', 'B', 'G', 'D', 'A', 'E'].map((x, i) => (i === 0 ? dn('E').toLowerCase() : dn(x)));
 
 // ---------------- Crtanje tablature ----------------
 /**

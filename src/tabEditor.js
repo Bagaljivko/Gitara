@@ -7,7 +7,7 @@ import { useTabTexts } from './tabText.js';
 import { esc, toast, dialog, confirmDialog } from './ui.js';
 import { songs as db, versions } from './db.js';
 import { checkBars, barInfo, cleanTabSong } from './tabSong.js';
-import { drawStaff, playBars } from './tabView.js';
+import { drawStaff, playBars, stringNames } from './tabView.js';
 import { findExisting } from './songIdentity.js';
 
 useTabTexts();
@@ -86,20 +86,32 @@ export function renderTabEditor(root, song0, { isNew = false, scanned = false, i
   async function editNote(bi, ni) {
     const n = tab.bars[bi].notes[ni];
     const p = dialog({
-      title: t('tab.noteTitle', { n: bi + 1, s: n.s }), html: true,
-      body: `<label class="small">${t('tab.fret')} <input id="tnFret" type="number" inputmode="numeric" min="0" max="24" value="${n.f}"></label>`,
+      title: t('tab.bar', { n: bi + 1 }), html: true,
+      body: `<p class="tch-sec">${esc(t('tab.string'))}</p><div class="chips ch-chips" role="radiogroup" id="tnStr">${stringNames().map((nm, i) => `<button type="button" role="radio" class="chip${i + 1 === n.s ? ' active' : ''}" aria-checked="${i + 1 === n.s}" data-ts="${i + 1}">${i + 1} · ${esc(nm)}</button>`).join('')}</div>
+        <label class="small">${t('tab.fret')} <input id="tnFret" type="number" inputmode="numeric" min="0" max="24" value="${n.f}"></label>`,
       buttons: [{ label: t('tab.removeNote'), value: 'del', kind: 'danger' }, { label: t('common.cancel'), value: null }, { label: t('common.save'), value: 'save', kind: 'primary' }],
     });
     const modal = [...document.querySelectorAll('.modal-backdrop')].pop();
     let v = String(n.f);
     modal.querySelector('#tnFret').addEventListener('input', (ev) => (v = ev.target.value));
+    let sv = n.s; // v2.5.87: i žica može da se promeni (Mile)
+    modal.querySelector('#tnStr').addEventListener('click', (ev) => {
+      const c = ev.target.closest('[data-ts]'); if (!c) return; sv = Number(c.dataset.ts);
+      modal.querySelectorAll('#tnStr [data-ts]').forEach((x) => { const on = x === c; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
+    });
     const r = await p;
     if (r === 'del') tab.bars[bi].notes.splice(ni, 1);
     else if (r === 'save') {
       const f = Math.round(Number(v));
       if (!(f >= 0 && f <= 24) || v.trim() === '') { toast(t('tab.badFret'), 'error'); return; }
       n.f = f;
-      if (tab.bars[bi].why === 'fret' || tab.bars[bi].why === 'scan' || tab.bars[bi].why === 'check') delete tab.bars[bi].why; // ispravljeno
+      if (sv !== n.s) {
+        const nb = tab.bars[bi].notes; const clash = nb.findIndex((x) => x !== n && x.s === sv && Math.abs(x.b - n.b) < 1e-6);
+        if (clash >= 0) nb.splice(clash, 1); // na istom mestu i istoj žici može biti samo jedna nota
+        n.s = sv; if (n.f === 0) delete n.fi;
+        nb.sort((x, y) => x.b - y.b || x.s - y.s);
+      }
+      if (tab.bars[bi].why === 'string' || tab.bars[bi].why === 'fret' || tab.bars[bi].why === 'scan' || tab.bars[bi].why === 'check') delete tab.bars[bi].why; // ispravljeno
     } else return;
     drawFlags(); drawTab();
   }

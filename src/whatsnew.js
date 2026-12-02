@@ -5,6 +5,9 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.87', date: '2026-12-02', items: [
+    { i: '🎼', go: '#/pesme', sr: ['Ispravka note u tablaturi: i žica', 'Kad dodirneš notu u tablaturi, pored praga sada možeš da promeniš i žicu (1 · e do 6 · E).'], en: ['Fixing a note in a tab: string too', 'When you tap a note in a tab, you can now change its string (1 · e to 6 · E) as well as the fret.'] },
+  ] },
   { v: '2.5.86', date: '2026-12-01', items: [
     { i: '📬', go: '#/vezbe', sr: ['Pesme od nastavnika ponovo stižu', 'Ako je nastavnik slao sa više uređaja posle prelaska na novu Google vezu, deo pesama je mogao da završi u drugom sandučetu. Sada aplikacija sama pronađe i spoji sva sandučad: otvori „Od nastavnika“ ili dodirni „Proveri sada“.'], en: ['Songs from your teacher arrive again', 'If a teacher sent from several devices after the move to the new Google connection, some songs could end up in a second inbox. The app now finds and joins all of them: open “From teacher” or tap “Check now”.'] },
   ] },
