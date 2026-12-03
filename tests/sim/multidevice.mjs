@@ -61,17 +61,17 @@ const VIEW = { desk: [1440, 900], edge: [1366, 768], safari: [1440, 900], phone:
 const kindOf = (name) => name.replace(/\d+$/, '');
 const devices = new Map();
 const MILE = 'mile@x.test';
-async function openDev(name, email, { tabs = 1, offline = false, noOldAuth = false } = {}) {
+async function openDev(name, email, { tabs = 1, offline = false, noOldAuth = false, later = false } = {}) {
   let d = devices.get(name);
   if (!d) { d = { name, email, sim: sim.device({ accounts: [email] }) }; devices.set(name, d); }
   const k = kindOf(name), st = STATE + name + '.json';
   const ctx = await browser.newContext({ viewport: { width: VIEW[k][0], height: VIEW[k][1] }, userAgent: UA[k], serviceWorkers: 'block', ...(existsSync(st) ? { storageState: st } : {}) });
-  await ctx.addInitScript(({ noLocks, off, noOld }) => {
+  await ctx.addInitScript(({ noLocks, off, noOld, later }) => {
     try { localStorage.setItem('gitara-tour', '1'); localStorage.setItem('gitara-upgraded', '9'); localStorage.setItem('marli-fs-off', 'test'); localStorage.setItem('marli-fb-url-test', 'https://feedback.test/exec'); } catch {}
-    window.__marliTest = { ...(window.__marliTest || {}), noHints: true, authStuckMs: 3000, handoffPollMs: 1500, bgDelay: 500, ...(noOld ? { noOldAuth: true } : {}) };
+    window.__marliTest = { ...(window.__marliTest || {}), noHints: true, authStuckMs: 3000, handoffPollMs: 1500, bgDelay: 500, ...(noOld ? { noOldAuth: true } : {}), ...(later ? { helperOldMs: 0 } : {}) }; // later: prošlo je ≥30 min od prelaska (uređaj sa starim ključem preuzima veze)
     if (noLocks) { try { Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true }); } catch {} }
     if (off) { window.__online = false; Object.defineProperty(Navigator.prototype, 'onLine', { get() { return !!window.__online; }, configurable: true }); } // telefon bez mreže (aplikacija se otvara iz keša)
-  }, { noLocks: k === 'ios', off: offline, noOld: noOldAuth });
+  }, { noLocks: k === 'ios', off: offline, noOld: noOldAuth, later });
   await installSim(sim, ctx, d.sim, { initScript: true });
   d.events = d.events || [];
   await ctx.route('https://feedback.test/**', (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.kind === 'event') d.events.push(j); } catch {} return r.fulfill({ status: 200, body: 'ok' }); });
@@ -162,7 +162,7 @@ async function waitBg(d, s = 60) { for (let i = 0; i < s; i++) { const m = await
 async function stateOf(d) {
   return ev(d.p, async () => {
     const db = await import('./src/db.js'); const tm = await import('./src/teach.js'); const S = await import('./src/sync.js');
-    for (let i = 0; i < 15; i++) { S.syncNow(); await new Promise((r) => setTimeout(r, 1000)); if (!(await db.syncMeta.pending())) break; }
+    for (let i = 0; i < 30; i++) { S.syncNow(); await new Promise((r) => setTimeout(r, 1000)); if (!(await db.syncMeta.pending()) && (!S.syncState || S.syncState().status !== 'syncing')) break; } // i dok se ne završi tekuća sinhronizacija
     const songs = (await db.songs.list()).filter((s) => !s.demo).map((s) => s.title).sort(); // primer pesme (po uređaju) se ne broji
     return { songs, key: await db.settings.get('geminiKey', ''), students: (await tm.getStudents()).length, pend: await db.syncMeta.pending(), status: S.syncState ? S.syncState().status : '' };
   });
@@ -191,6 +191,7 @@ async function checkAll(sc, names, { links = true } = {}) {
   if (links) {
     const nb = newNamed('MARLI – za učenika.json'), np = newNamed('MARLI – plan.json');
     if (nb !== T.ids.length) problem(sc, `nova sandučad: ${nb} (treba ${T.ids.length} — po jedno)`);
+    if (nb !== T.ids.length && process.env.SIM_DUMP) for (const f of sim.listFiles({ owner: MILE, project: 'NEW', appData: false, name: 'MARLI – za učenika.json' })) { const j = f.json(); console.log('  box', f.id, f.ua, f.createdTime, 'sid', j.sid, 'moved', j.moved || '-', 'items', (j.items || []).map((x) => x.kind).join(',')); }
     if (np !== T.ids.length) problem(sc, `novi planovi: ${np} (treba ${T.ids.length})`);
   }
   return sts;
@@ -308,7 +309,7 @@ if (want('late')) {
 
 // ======================= 2b) stvaran dan: stare kratke prijave istekle (samo računar ima dugotrajnu staru) =======================
 if (want('stale')) {
-  for (const order of [['phone', 'desk', 'tab', 'ios'], ['tab', 'phone', 'desk', 'ios'], ['desk', 'tab', 'phone', 'ios']]) {
+  for (const order of (process.env.SIM_ORDER ? [process.env.SIM_ORDER.split(',')] : [['phone', 'desk', 'tab', 'ios'], ['tab', 'phone', 'desk', 'ios'], ['desk', 'tab', 'phone', 'ios']])) {
     reset(); const sc = 'istekle prijave ' + order.join('→');
     sim.expireTokens((t) => t.client === OLD.client);
     const rs = [];
@@ -323,7 +324,8 @@ if (want('stale')) {
     // sat kasnije: novi ključevi istekli — svi uređaji rade bez ijednog prozora
     sim.expireTokens((t) => t.client === NEW.client);
     for (const n of order) {
-      const d = await openDev(n, MILE); const before = d.sim.log.length;
+      const d = await openDev(n, MILE, { later: true }); const before = d.sim.log.length;
+      if (n === 'desk') await waitBg(d); // posle 30 min uređaj sa starim ključem (računar) seli veze umesto prvog uređaja
       const st = await stateOf(d);
       const pop = d.sim.log.slice(before).filter((x) => x.prompt !== 'none').length;
       if (st.status !== 'synced' || pop) problem(sc, `${n} sat kasnije: ${st.status}, prozora ${pop}`);
@@ -387,7 +389,7 @@ if (want('note')) {
     sim.setContent(f.id, mk(cur)); // ista beleška, pokvarena / izmenjena
     const r2 = await switchDev('phone'); r2.name = 'phone'; await closeDev(r2.d);
     if (!r2.ok) problem(sc, 'telefon nije prešao');
-    if (r2.via !== 'prijava' || !r2.taps) problem(sc, `loša beleška je prihvaćena (via ${r2.via}) — treba obična prijava`);
+    if (!r2.taps || !r2.gateSeen) problem(sc, `loša beleška je prihvaćena (bez prijave, via ${r2.via}) — treba obična prijava`); // posle prijave via može postati „auto“ (beleška na novoj vezi) — to je ispravno
     summarize(sc, [r1, r2]);
   }
 }

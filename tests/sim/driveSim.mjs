@@ -194,7 +194,7 @@ export function createSim(opts = {}) {
     const parents = (meta.parents && meta.parents.length ? meta.parents : ['root']).map((p) => (p === 'appDataFolder' ? appDataId(user, project) : p === 'root' ? user.rootId : p));
     const appData = parents.some((p) => p === appDataId(user, project));
     const f = { id: id(), owner: user.permissionId, project, name: meta.name ?? 'Untitled', mimeType: meta.mimeType || mime || 'application/octet-stream', parents, appData,
-      appProperties: {}, properties: {}, description: meta.description, bytes: bytes || new Uint8Array(), createdTime: iso(), modifiedTime: meta.modifiedTime || iso(), trashed: !!meta.trashed, version: 1,
+      appProperties: {}, properties: {}, description: meta.description, bytes: bytes || new Uint8Array(), createdTime: iso(), modifiedTime: meta.modifiedTime || iso(), trashed: !!meta.trashed, version: 1, ua: sim._ua,
       perms: [{ id: user.permissionId, type: 'user', role: 'owner', emailAddress: user.email }] };
     setProps(f.appProperties, meta.appProperties); setProps(f.properties, meta.properties);
     files.set(f.id, f); record(f);
@@ -631,7 +631,7 @@ export function createSim(opts = {}) {
 
   // ---------------- pomoć za testove ----------------
   const view = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, owner: byPid.get(f.owner).email, project: f.project, appData: f.appData, parents: [...f.parents], appProperties: { ...f.appProperties },
-    size: f.bytes.length, trashed: f.trashed, public: isPublic(f), modifiedTime: f.modifiedTime, createdTime: f.createdTime, bytes: f.bytes, text: () => dec.decode(f.bytes), json: () => JSON.parse(dec.decode(f.bytes)) });
+    ua: f.ua, size: f.bytes.length, trashed: f.trashed, public: isPublic(f), modifiedTime: f.modifiedTime, createdTime: f.createdTime, bytes: f.bytes, text: () => dec.decode(f.bytes), json: () => JSON.parse(dec.decode(f.bytes)) });
   /** Fajlovi (filter: owner = email ili permissionId, project, appData, name). */
   sim.listFiles = (flt = {}) => [...files.values()].filter((f) => (!flt.owner || f.owner === userOf(flt.owner).permissionId) && (!flt.project || f.project === flt.project) && (flt.appData == null || f.appData === flt.appData) && (!flt.name || f.name === flt.name)).map(view);
   sim.file = (fid) => (files.has(fid) ? view(files.get(fid)) : null);
@@ -681,7 +681,7 @@ export function routeHandler(sim) {
     const r = route.request(), h = r.headers(), origin = h.origin;
     if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(origin) });
     let o;
-    try { o = await sim.handle({ url: r.url(), method: r.method(), headers: h, body: r.postDataBuffer() || undefined }); }
+    sim._ua = (h['user-agent'] || '').slice(0, 40) + ' ' + (r.frame && r.frame() ? r.frame().url().slice(-30) : ''); try { o = await sim.handle({ url: r.url(), method: r.method(), headers: h, body: r.postDataBuffer() || undefined }); }
     catch (e) { if (e instanceof TypeError) return route.abort('internetdisconnected').catch(() => {}); throw e; }
     return route.fulfill({ status: o.status, headers: { ...o.headers, ...cors(origin) }, body: o.body ? Buffer.from(o.body) : '' }).catch(() => {});
   };

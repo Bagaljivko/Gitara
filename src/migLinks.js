@@ -97,9 +97,12 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
           L.box[st.id] = cur.moved; await save(L);
         } else {
         const body = cur && !cur.gone && cur.type === 'box' ? cur : { app: 'marli', type: 'box', v: 1, tid: tc.id, sid: st.id, at: Date.now(), items: [] };
-        const newId = L.boxNew?.[st.id] || (await S.putData('', JSON.stringify({ ...body, at: Date.now() }), { name: 'MARLI – za učenika.json' }));
+        // v2.5.88: nov fajl napravljen, a beleška u starom nije uspela (npr. stari ključ ne može da piše) — id se pamti i na
+        // učeniku (sinhronizuje se), pa drugi uređaj nastavlja sa ISTIM sandučetom umesto da napravi još jedno
+        const newId = L.boxNew?.[st.id] || (st.box.nf && st.box.nfOf === oldId ? st.box.nf : '') || (await S.putData('', JSON.stringify({ ...body, at: Date.now() }), { name: 'MARLI – za učenika.json' }));
         if (!newId) throw Object.assign(new Error('put'), { code: 'retry' });
         (L.boxNew = L.boxNew || {})[st.id] = newId; await save(L);
+        if (st.box.nf !== newId) await tm.updateStudent(st.id, { box: { ...st.box, nf: newId, nfOf: oldId } });
         await pace();
         if (!cur.gone) await oldNote(oldId, { ...body, moved: newId, at: Date.now(), items: [...(body.items || []), { key: 'moved', kind: 'moved', f: newId, at: Date.now() }] });
         await tm.updateStudent(st.id, { box: { ...st.box, f: newId, prev: oldId, v2: 1, at: Date.now() } });
@@ -117,9 +120,10 @@ export async function moveLinks(onProgress = () => {}, { sharesOnly = false } = 
         if (!cur.gone && typeof cur.moved === 'string' && ID.test(cur.moved)) { await tm.updateStudent(st.id, { planFile: cur.moved, planPrev: oldId, planV2: 1 }); L.plan[st.id] = cur.moved; await save(L); } // već preseljen (drugi uređaj)
         else if (cur.gone || cur.type !== 'plan') { L.plan[st.id] = '-'; await save(L); }
         else {
-          const newId = L.planNew?.[st.id] || (await S.putData('', JSON.stringify({ ...cur, at: Date.now() }), { name: 'MARLI – plan.json' }));
+          const newId = L.planNew?.[st.id] || (s2.planNf && s2.planNfOf === oldId ? s2.planNf : '') || (await S.putData('', JSON.stringify({ ...cur, at: Date.now() }), { name: 'MARLI – plan.json' }));
           if (!newId) throw Object.assign(new Error('put'), { code: 'retry' });
           (L.planNew = L.planNew || {})[st.id] = newId; await save(L);
+          if (s2.planNf !== newId) await tm.updateStudent(st.id, { planNf: newId, planNfOf: oldId }); // v2.5.88: isto kao sanduče
           await pace();
           await oldNote(oldId, { ...cur, moved: newId, at: Date.now() });
           await tm.updateStudent(st.id, { planFile: newId, planPrev: oldId, planV2: 1 });
