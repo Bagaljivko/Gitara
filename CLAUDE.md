@@ -22,15 +22,28 @@
 - `ROADMAP.md` (plan razvoja, na engleskom): posle svakog izdanja prebaci urađeno u „Recently shipped“ i upiši nove ideje i odluke.
 - Tekst: srpski (ekavica, latinica — bez ćirilice) i engleski. Novi ključevi u `src/i18n.js` i `src/i18n-en.js` posle `'room.title'` (vežbe: `src/practiceText.js`); bez duplih ključeva.
 
-## Testovi (redom, nikad dva odjednom; ako se fajl menja tokom testa — ispočetka)
-1. `npm test`
-2. `node tests/e2e/run.mjs`
-3. `node tests/e2e/run.mjs --built`
+## Testovi (po Cookbook-u, claude-code/testing.md)
+- **Tokom rada:** pokreći samo testove za izmenjeni deo, određene po zavisnostima (koji moduli uvoze izmenjeni fajl → njihovi
+  jedinični testovi i e2e specifikacije). Izmena u zajedničkom kodu (npr. `db.js`, `sync.js`, `ui.js`, `i18n*.js`, `sw.js`,
+  test pomoćnici) → pokreni sve.
+- **Pre svakog spajanja u `main` ili izdanja:** ceo paket zelen — `npm test`, zatim `node tests/e2e/run.mjs`; objavljena kopija
+  `node tests/e2e/run.mjs --built` jednom, pri izdanju.
+- **Noću:** ceo paket (zakazani zadatak).
+- **Browser testovi paralelno** kao podrazumevano (kad runner to podrži); nikad dva pokretanja paketa odjednom; ako se fajl menja
+  tokom testa — ispočetka.
+- **Bezbednost na prvom mestu:** nikad ne briši i ne slabi test bez odobrenja korisnika.
+- Jedna specifikacija: `--only NN`. Simulacija više uređaja: `node tests/sim/multidevice.mjs [--only ime]` (pre izmena sinhronizacije i prelaska).
 
 ## Ostalo
 - Push samo na `main`. Poruke komita na srpskom.
 - Nikad tajne u repozitorijumu; Gemini ključ ostaje na uređaju / Drive-u korisnika. `SHARE_API_KEY` je namerno javan i ograničen.
 - Kod štimera se ne menja bez odobrenja (test 02, `--approve-tuner` samo uz odobrenje).
+
+## Cookbook (Bagaljivko/Cookbook)
+- At the start of every session, check the Cookbook's CHANGELOG.md for anything new since your last check, and tell me if something applies here before starting work.
+- Before building, check the Cookbook repo for relevant recipes and follow its PRINCIPLES.md and claude-code/ practices. Use the right defaults from PRINCIPLES.md: personal/single-user apps (no server, user's own Drive, user's own key) vs multi-user business tools (cheapest managed server, logins, roles). When something new works well, add it to the Cookbook using its template and update INDEX.md.
+- MARLI je lična aplikacija (personal/single-user): bez servera, korisnikov Drive, korisnikov Gemini ključ.
+- Cookbook se priključuje samo za čitanje; u njega se piše samo kad se dodaje novi unos (TEMPLATE.md + red u INDEX.md). Cookbook ne menja pravila ovog projekta.
 
 ## Agenti (samo na zahtev)
 - U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`
