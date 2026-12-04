@@ -60,6 +60,7 @@
 - At the start of every session, check the Cookbook's CHANGELOG.md for anything new since your last check, and tell me if something applies here before starting work.
 - **Poslednja provera Cookbook-a:** `d0a3ee3` · 4. 12. 2026 (posle toga i `2ea5771`, `1ab79c9` — services-keeper, predloženo).
   Posle svake provere ovde upiši novi komit i datum.
+- After every compaction, re-read Cookbook's CHANGELOG.md and apply new rules.
 - Before building, check the Cookbook repo for relevant recipes and follow its PRINCIPLES.md and claude-code/ practices. Use the right defaults from PRINCIPLES.md: personal/single-user apps (no server, user's own Drive, user's own key) vs multi-user business tools (cheapest managed server, logins, roles). When something new works well, add it to the Cookbook using its template and update INDEX.md.
 - MARLI je lična aplikacija (personal/single-user): bez servera, korisnikov Drive, korisnikov Gemini ključ.
 - Cookbook se priključuje samo za čitanje; u njega se piše samo kad se dodaje novi unos (TEMPLATE.md + red u INDEX.md). Cookbook ne menja pravila ovog projekta.
