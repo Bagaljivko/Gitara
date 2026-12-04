@@ -56,16 +56,21 @@
 - Nikad tajne u repozitorijumu; Gemini ključ ostaje na uređaju / Drive-u korisnika. `SHARE_API_KEY` je namerno javan i ograničen.
 - Kod štimera se ne menja bez odobrenja (test 02, `--approve-tuner` samo uz odobrenje).
 
-## Cookbook (Bagaljivko/Cookbook)
-- At the start of every session, check the Cookbook's CHANGELOG.md for anything new since your last check, and tell me if something applies here before starting work.
-- **Poslednja provera Cookbook-a:** `d0a3ee3` · 4. 12. 2026 (posle toga i `2ea5771`, `1ab79c9` — services-keeper, predloženo).
-  Posle svake provere ovde upiši novi komit i datum.
-- After every compaction, re-read Cookbook's CHANGELOG.md and apply new rules.
-- Before building, check the Cookbook repo for relevant recipes and follow its PRINCIPLES.md and claude-code/ practices. Use the right defaults from PRINCIPLES.md: personal/single-user apps (no server, user's own Drive, user's own key) vs multi-user business tools (cheapest managed server, logins, roles). When something new works well, add it to the Cookbook using its template and update INDEX.md.
-- MARLI je lična aplikacija (personal/single-user): bez servera, korisnikov Drive, korisnikov Gemini ključ.
-- Cookbook se priključuje samo za čitanje; u njega se piše samo kad se dodaje novi unos (TEMPLATE.md + red u INDEX.md). Cookbook ne menja pravila ovog projekta.
-- Whenever you add something to the Cookbook, tell me in your report what you added and why.
-- Činjenične greške u postojećim unosima Cookbook-a smeju da se isprave — ništa drugo (bez preformulisanja i preuređivanja). Za svaku ispravku red u CHANGELOG.md, a u izveštaju: šta je ispravljeno i zašto.
+## Cookbook (my reusable recipes and house rules)
+
+Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
+Cookbook last read: 2026-12-04 · starter/README.md
+
+- First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
+  CHANGELOG.md entry (date · name).
+- Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
+  name that matter for this project, then update the line.
+- Before building something, search INDEX.md for a matching entry and open only that. Open claude-code/ only when
+  the task is about testing, safety, speed or credits.
+- Read starter/ only when creating a new project.
+- When something works well, add it to the Cookbook: TEMPLATE.md for entries, starter/ for setup every new project
+  needs. Add an INDEX.md and a CHANGELOG.md line, run agents/cookbook-keeper.md, commit to main. No secrets or
+  personal data; update an existing entry rather than duplicating it.
 
 ## Agenti (samo na zahtev)
 - U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`

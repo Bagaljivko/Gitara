@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Conversation was just compacted. Re-read the Cookbook CHANGELOG.md at /home/user/cookbook/CHANGELOG.md (repo Bagaljivko/Cookbook; if it is not cloned there, clone it read-only first) and any rules changed since you last read it, and follow them from now on.'"
+            "command": "echo 'After compaction: read only the Cookbook CHANGELOG.md entries above the \"Cookbook last read\" line in CLAUDE.md, open only the relevant files, then update that line.'"
           }
         ]
       }
