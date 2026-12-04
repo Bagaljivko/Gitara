@@ -4,7 +4,7 @@
 import { open, boot, addSong, expect, fakeDrive, overflowCheck } from '../lib.mjs';
 export const name = 'Moje vežbanje + pregled kod nastavnika (nedelja/mesec/sve, pesme, igre)';
 export const timeout = 200;
-const SHOT = process.env.MARLI_SHOTS ? '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/mk11/' : '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '38-practice-overview-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const drive = {};
   const seed = async (p) => {

@@ -1,9 +1,9 @@
 // v2.5.81 (vlasnik: „uradi ostalo“; nastavnik i dizajn): Nivo 0 pre MARLI puta, jedan domaći (tekst + zadaci zajedno),
 // grupni čas: „Svi su bili“ i beleška za celu grupu, sačuvane grupe, izveštaj za roditelja, zlatni naslovi na računaru.
-import { open, boot, expect, eq, overflowCheck } from '../lib.mjs';
+import { open, boot, expect, eq, overflowCheck, nav } from '../lib.mjs';
 export const name = 'Nastava: Nivo 0, jedan domaći, grupni čas (prisustvo, beleška), grupe, izveštaj za roditelja';
 export const timeout = 150;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '73-teach-week-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   // ---- računar: grupni čas u prošlosti → „Svi su bili“
   const d = await open(ctx, 'desk'); await d.setViewportSize({ width: 1366, height: 768 });
@@ -15,17 +15,17 @@ export async function run(ctx) {
     for (const n of ['Ana', 'Marko', 'Iva']) { const a = await M.addStudent({ name: n }); out.push(a.id); await M.updateStudent(a.id, { slot: { dow, hm: '00:30', dur: 30, every: 1, from: day.getTime() - 14 * 864e5, off: {}, moved: {} } }); }
     return out;
   });
-  await d.goto(ctx.base + '#/raspored'); await d.waitForTimeout(1500);
+  await nav(d, () => d.goto(ctx.base + '#/raspored'), 1500);
   await d.click('.sch-evg'); await d.waitForSelector('.modal-backdrop [data-gall]');
   const rows = await d.evaluate(() => [...document.querySelectorAll('.modal-backdrop .tch-row b')].map((b) => b.textContent.trim()));
   expect(rows.includes('Svi su bili') && rows.includes('Beleška za celu grupu'), 'grupni čas: nove radnje', rows);
   await dshot('1-grupni-cas');
-  await d.click('.modal-backdrop [data-gall]'); await d.waitForTimeout(800);
+  await nav(d, () => d.click('.modal-backdrop [data-gall]'), 800);
   const att = await d.evaluate(async (ids) => { const M = await import('./src/teach.js'); return Promise.all(ids.map(async (id) => Object.values((await M.getStudent(id)).att || {}).map((x) => x.s).join(''))); }, ids);
   eq(att, ['y', 'y', 'y'], 'prisustvo za sve (Svi su bili)');
   // zlatni naslov na računaru (Tuner, Akordi, Škola, Podešavanja)
   for (const h of ['#/akordi', '#/vezbe?t=n', '#/podesavanja']) {
-    await d.goto(ctx.base + h); await d.waitForTimeout(1200);
+    await nav(d, () => d.goto(ctx.base + h), 1200);
     const fill = await d.evaluate(() => { const e = [...document.querySelectorAll('#app h1')].find((x) => x.offsetParent); return e ? getComputedStyle(e).webkitTextFillColor || getComputedStyle(e).color : ''; });
     expect(/rgba\(0, 0, 0, 0\)|transparent/.test(fill), 'naslov na računaru nije zlatni: ' + h, fill);
   }
@@ -36,11 +36,11 @@ export async function run(ctx) {
   await p.evaluate(async () => { const M = await import('./src/teach.js'); await M.setTeacher({ on: true, name: 'Mile' }); for (const n of ['Ana', 'Marko']) await M.addStudent({ name: n }); });
   // grupni čas i na telefonu („👥 3 ›“ otvara isti prozor)
   await p.evaluate(async () => { const M = await import('./src/teach.js'); const day = new Date(); day.setHours(0, 0, 0, 0); const dow = (day.getDay() + 6) % 7; for (const st of await M.getStudents()) await M.updateStudent(st.id, { slot: { dow, hm: '00:30', dur: 30, every: 1, from: day.getTime() - 14 * 864e5, off: {}, moved: {} } }); });
-  await p.goto(ctx.base + '#/raspored'); await p.waitForTimeout(1500);
+  await nav(p, () => p.goto(ctx.base + '#/raspored'), 1500);
   await p.click('button.sch-tg'); await p.waitForSelector('.modal-backdrop [data-gnote]');
   expect(await p.locator('.modal-backdrop [data-gall]').count() === 1, 'telefon: Svi su bili');
   await shot('1-grupni-cas'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  await p.goto(ctx.base + '#/ucenici'); await p.waitForTimeout(1200);
+  await nav(p, () => p.goto(ctx.base + '#/ucenici'), 1200);
   await p.click('#tGroup'); await p.waitForSelector('.les-group [data-sid]');
   await p.evaluate(() => document.querySelector('.les-group [data-sid]').click());
   await p.click('#lgSave'); await p.waitForSelector('.modal-backdrop input'); await p.fill('.modal-backdrop:last-of-type input', 'Sreda 17h');
@@ -50,7 +50,7 @@ export async function run(ctx) {
   await shot('2-grupe');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   const sid = await p.evaluate(async () => (await (await import('./src/teach.js')).getStudents())[0].id);
-  await p.goto(ctx.base + '#/ucenik/' + sid); await p.waitForTimeout(1500);
+  await nav(p, () => p.goto(ctx.base + '#/ucenik/' + sid), 1500);
   await p.click('#tMore'); await p.waitForTimeout(300);
   await p.locator('.modal-backdrop button', { hasText: 'Izveštaj za roditelja' }).click(); await p.waitForSelector('.rep-pre');
   const rep = await p.evaluate(() => document.querySelector('.rep-pre').textContent);

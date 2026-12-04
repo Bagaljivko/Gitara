@@ -44,6 +44,7 @@ function buildCopy() {
   return out;
 }
 
+const FEEDBACK_URL = readFileSync(join(ROOT, 'src/feedback.js'), 'utf8').match(/FEEDBACK_URL = '([^']+)'/)[1]; // prava tabela — u testovima se presreće
 const allSpecs = readdirSync(join(HERE, 'specs')).filter((f) => f.endsWith('.mjs')).sort().map((f) => f.replace('.mjs', ''));
 if (args.includes('--list')) { for (const id of allSpecs) { const m = await import(pathToFileURL(join(HERE, 'specs', id + '.mjs'))); console.log(id.padEnd(22), (m.serial ? '[sam] ' : '') + m.name); } process.exit(0); }
 const specs = WORKER ? arg('--specs').split(',').filter(Boolean) : allSpecs.filter((id) => !only || only.some((o) => id.includes(o)));
@@ -52,16 +53,32 @@ const specs = WORKER ? arg('--specs').split(',').filter(Boolean) : allSpecs.filt
 async function runOne(browser, base, ver, id) {
   const m = await import(pathToFileURL(join(HERE, 'specs', id + '.mjs')));
   const files = new Set();
-  const track = (c) => { c.on('request', (r) => { try { const u = new URL(r.url()); if (u.origin === new URL(base).origin) files.add(u.pathname.replace(/^\//, '').replace(/\?.*$/, '')); } catch {} }); return c; };
-  // isti Browser, samo newContext prijavljuje zahteve (specifikacije i lib.open zovu ctx.browser.newContext)
-  const br = new Proxy(browser, { get: (t, k) => (k === 'newContext' ? async (...a) => track(await t.newContext(...a)) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
-  const ctx = { browser: br, base, ver, root: ROOT, opened: [], note: [] };
+  const all = []; let over = false;
+  // Prave Google skripte (tabela „MARLI utisci“, pomoćnici za prijavu) se u testovima nikad ne zovu: tabela dobija lažan
+  // odgovor i svaki zahtev se beleži u ctx.sheet (specifikacija može da proveri šta je poslato), pomoćnici se prekidaju.
+  // Ruta specifikacije na stranici ima prednost nad ovom (Playwright), pa specifikacije i dalje mogu da zadaju svoj odgovor.
+  const sheet = [];
+  const track = async (c) => {
+    all.push(c);
+    c.on('request', (r) => { try { const u = new URL(r.url()); if (u.origin === new URL(base).origin) files.add(u.pathname.replace(/^\//, '').replace(/\?.*$/, '')); } catch {} });
+    await c.route(/^https:\/\/script\.google(usercontent)?\.com\//, (r) => {
+      const u = r.request().url();
+      if (u.startsWith(FEEDBACK_URL)) { sheet.push(r.request().postData() || ''); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"test":true}' }); }
+      return r.abort('blockedbyclient');
+    });
+    return c;
+  };
+  // isti Browser, samo newContext prijavljuje zahteve (specifikacije i lib.open zovu ctx.browser.newContext);
+  // posle kraja (ili isteka vremena) specifikacija više ne može da otvori nov kontekst — ne radi dalje u pozadini
+  const br = new Proxy(browser, { get: (t, k) => (k === 'newContext' ? async (...a) => { if (over) throw new Fail('specifikacija je završena (isteklo vreme)'); return track(await t.newContext(...a)); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+  const ctx = { browser: br, base, ver, root: ROOT, opened: [], note: [], sheet };
   const ts = Date.now(); let res = 'PASS', detail = '';
   try {
     await Promise.race([m.run(ctx), new Promise((_, rej) => setTimeout(() => rej(new Fail('vreme isteklo (' + (m.timeout || 240) + ' s)')), (m.timeout || 240) * 1000))]);
     for (const pg of ctx.opened.flatMap((c) => c.pages())) if (pg.errs && pg.errs.length && !m.allowErrors) throw new Fail('greške na stranici', pg.errs.slice(0, 5));
   } catch (e) { res = 'FAIL'; detail = (e.message || String(e)).split('\n')[0] + (e.detail !== undefined ? ' ' + JSON.stringify(e.detail).slice(0, 900) : ''); }
-  for (const c of ctx.opened) await c.close().catch(() => {});
+  // zatvori SVE kontekste specifikacije (i one van ctx.opened): posle isteka vremena njen kod staje na prvom sledećem koraku
+  over = true; for (const c of new Set([...ctx.opened, ...all])) await c.close().catch(() => {});
   const ms = Date.now() - ts;
   return { id, res, ms, files: [...files].filter((f) => /^(src|courses|index\.html|sw\.js)/.test(f)).sort(), line: `${res} ${id} — ${m.name} (${(ms / 1000).toFixed(0)} s)${ctx.note.length ? ' · ' + ctx.note.join(' · ') : ''}${detail ? '\n     ' + detail : ''}` };
 }
@@ -110,7 +127,7 @@ if (serialIds.length) {
 }
 
 const pass = results.filter((r) => r.res === 'PASS').length, fail = results.length - pass;
-log(`DONE ${pass} PASS, ${fail} FAIL, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+log(`DONE ${pass} PASS, ${fail} FAIL, ${((Date.now() - t0) / 60000).toFixed(1)} min (zbir vremena specifikacija ${(results.reduce((a, r) => a + r.ms, 0) / 60000).toFixed(1)} min)`);
 if (fail) log('NEUSPELO: ' + results.filter((r) => r.res !== 'PASS').map((r) => r.id).join(', '));
 writeFileSync(join(HERE, 'last-report.txt'), lines.join('\n') + '\n');
 // vremena i mapa fajlova: samo iz punog prolaza izvornog koda (isti fajlovi kao u src/, bez filtera)

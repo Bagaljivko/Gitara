@@ -14,6 +14,7 @@ import { upgradeSong, needsUpgrade, snapshotOriginal, restoreOriginal, differsFr
 import { readChord } from './chordnames.js';
 import { TUNING_IDS, cleanTuning, tuningNotes } from './tunings.js';
 import { renderSectionsHTML, applyUncertain } from './songs.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 let draft = null; // nesačuvana pesma (npr. posle skeniranja)
 // v2.5.78: nova (nesačuvana) pesma preživljava ponovno učitavanje stranice — samo na ovom uređaju i dok je kartica otvorena
@@ -326,7 +327,7 @@ async function runScan(files, prepared = null, opts = {}) {
 function noteSlowScan(d) {
   try {
     const m = `sporo ${secs(d.totalMs)} · ` + (d.attempts || []).map((a) => `${a.model} ${secs(a.ms || 0)} ${a.status}`).join(' → ');
-    const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'scan', m: m.slice(0, 300) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-80)));
+    diagLogAdd('scan', m);
   } catch {}
 }
 const RUN_KEY = 'gitara-scanrun';

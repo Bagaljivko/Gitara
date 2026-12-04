@@ -4,7 +4,7 @@ import { open, boot, addSong, expect, eq, overflowCheck, appModule } from '../li
 export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'Vežbanje: podela doba, tihi taktovi, čist akord, Sluh dodirom, poravnat ritam delova';
 export const timeout = 120;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '72-practice-tools-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const dev of ['phone', 'desk']) {
     const p = await open(ctx, dev); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });

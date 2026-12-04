@@ -36,6 +36,6 @@ export async function run(ctx) {
   const box = JSON.parse(drive.BOX || '{}');
   expect((box.items || []).some((x) => x.kind === 'rcv'), 'učenik ne dobija „primio ✓“', box.items);
   expect(await t.evaluate(async () => !((await (await import('./src/teach.js')).getStudents())[0].sent || []).some((x) => x.kind === 'rcv')), 'potvrda „primio“ se vidi kao poslata pesma');
-  if (process.env.MARLI_SHOTS) { const id = await t.evaluate(async () => (await (await import('./src/teach.js')).getStudents())[0].id); await t.go('#/ucenik/' + id, 1500); await t.evaluate(() => document.querySelector('.tch-reqs, .tch-sec:last-of-type')?.scrollIntoView({ block: 'start' })); await t.waitForTimeout(300); await t.screenshot({ path: process.env.MARLI_SHOTS + 'nastavnik.png' }); }
+  if (process.env.MARLI_SHOTS) { const id = await t.evaluate(async () => (await (await import('./src/teach.js')).getStudents())[0].id); await t.go('#/ucenik/' + id, 1500); await t.evaluate(() => document.querySelector('.tch-reqs, .tch-sec:last-of-type')?.scrollIntoView({ block: 'start' })); await t.waitForTimeout(300); await t.screenshot({ path: process.env.MARLI_SHOTS + '41-student-send-inline-nastavnik.png' }); }
   expect(!t.errs.length, 'nastavnik: greške', t.errs);
 }

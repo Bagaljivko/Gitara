@@ -29,10 +29,23 @@
 - **Pre svakog spajanja u `main`:** `node scripts/verify.mjs` — ceo paket zelen (provera sintakse i verzije, jedinični, browser).
   **Pri izdanju:** `node scripts/verify.mjs --release` (+ objavljena kopija, jednom). Ništa ne ide u `main` bez zelenog prolaza.
 - **Noću:** `.github/workflows/nightly.yml` (02:41 UTC, besplatno) — ceo paket sa objavljenom kopijom. Crven noćni prolaz se popravlja pre novog posla.
-- **Browser testovi paralelno** (3 radnika, od najduže specifikacije); specifikacije osetljive na vreme ili zvuk imaju
+- **Browser testovi paralelno** — to je i kapija za `main` (od 4. 12. 2026: 3 paralelna prolaza = isti rezultati po imenu kao
+  pojedinačni). Ako se paralelni i pojedinačni ikad razlikuju: kapija se vraća na `--serial` dok se razlika ne objasni.
+  3 radnika, od najduže specifikacije; specifikacije osetljive na vreme ili zvuk imaju
   `export const serial = true` i idu same, posle. `--serial` = jedan po jedan. Nikad dva pokretanja paketa odjednom
   (`verify` se zaključava); ako se fajl menja tokom testa — `verify` pada, ispočetka.
 - **Bezbednost na prvom mestu:** nikad ne briši i ne slabi test bez odobrenja korisnika.
+- **Testira se ono što ide u `main`:** grana je uvek `main` + novi komiti (posle `git fetch` i spajanja ako je `main` odmakao),
+  pa `verify` proverava baš kandidata za spajanje. Ako se `main` promeni posle prolaza — ponovo.
+- **Paralelni testovi moraju da budu izolovani:** bez fiksnih portova, zajedničkih profila pregledača i fiksnih putanja
+  fajlova (npr. slike ekrana sa istim imenom). Test izolacije to proverava.
+- **Mapa pokrivenosti ne sme da zastari:** noćni prolaz je prepravlja; ako je starija od poslednje izmene `src/`,
+  `affected.mjs` bira sve.
+- **Logika u jedinične testove:** pravila i proračuni (sinhronizacija, spajanje, formati, rezervne kopije) testiraju se
+  jediničnim testovima; browser testovi samo za ono što se vidi i klikće.
+- **Uklonjen ili spojen test** navodi koji test ga pokriva, a **namerno ubačena greška** u pokriveni kod i dalje mora da
+  obori bar jedan test (proveri se pre nego što se test ukloni).
+- **Svaka ispravka greške počinje testom koji pada na starom kodu** (po `PRINCIPLES.md`), pa tek onda popravka.
 - Jedna specifikacija: `--only NN`. Simulacija više uređaja: `node tests/sim/multidevice.mjs [--only ime]` (pre izmena
   sinhronizacije i prelaska; nije u noćnom prolazu jer traži staru verziju u radnom stablu).
 - **Posle push-a:** GitHub ponekad kasni sa pokretanjem objave i do ~15 min (2.5.88: 13 min). Ručno pokretanje
@@ -45,6 +58,8 @@
 
 ## Cookbook (Bagaljivko/Cookbook)
 - At the start of every session, check the Cookbook's CHANGELOG.md for anything new since your last check, and tell me if something applies here before starting work.
+- **Poslednja provera Cookbook-a:** `d0a3ee3` · 4. 12. 2026 (posle toga i `2ea5771`, `1ab79c9` — services-keeper, predloženo).
+  Posle svake provere ovde upiši novi komit i datum.
 - Before building, check the Cookbook repo for relevant recipes and follow its PRINCIPLES.md and claude-code/ practices. Use the right defaults from PRINCIPLES.md: personal/single-user apps (no server, user's own Drive, user's own key) vs multi-user business tools (cheapest managed server, logins, roles). When something new works well, add it to the Cookbook using its template and update INDEX.md.
 - MARLI je lična aplikacija (personal/single-user): bez servera, korisnikov Drive, korisnikov Gemini ključ.
 - Cookbook se priključuje samo za čitanje; u njega se piše samo kad se dodaje novi unos (TEMPLATE.md + red u INDEX.md). Cookbook ne menja pravila ovog projekta.

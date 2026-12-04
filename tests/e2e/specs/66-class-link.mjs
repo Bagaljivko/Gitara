@@ -8,7 +8,7 @@ import { createSim, installSim } from '../../sim/driveSim.mjs';
 export const name = 'Link za čas: raspored → link, posetilac svira bez prijave, osveži, nov link, bez tihog pravljenja';
 export const timeout = 180;
 const rd = (root, p, k) => (new RegExp(`${k}\\s*=\\s*'([^']*)'`).exec(readFileSync(new URL(p, root), 'utf8')) || [])[1];
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '66-class-link-' : ''; // svaka specifikacija svoje ime (paralelno)
 
 export async function run(ctx) {
   const root = new URL('file://' + ctx.root.replace(/\/?$/, '/'));

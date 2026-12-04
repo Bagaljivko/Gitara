@@ -64,8 +64,12 @@ const unitAlways = unitAll.filter((f) => /readdirSync\([^)]*src/.test(readFileSy
 // --- browser testovi ---
 const specAll = readdirSync(join(ROOT, 'tests/e2e/specs')).filter((f) => f.endsWith('.mjs')).map((f) => f.replace('.mjs', ''));
 let cov = null; try { cov = JSON.parse(readFileSync(join(ROOT, 'tests/e2e/coverage-map.json'), 'utf8')); } catch {}
-
 const why = [];
+// Zastarela mapa: komit mape stariji od poslednjeg komita koji je menjao src/ (ili index.html, sw.js, courses/) → mapa se ne koristi
+const tMap = Number(sh('git log -1 --format=%ct -- tests/e2e/coverage-map.json')) || 0;
+const tSrc = Number(sh('git log -1 --format=%ct -- src index.html sw.js courses')) || 0;
+if (cov && tMap < tSrc) { cov = null; why.push('mapa pokrivenosti je starija od poslednje izmene src/ (pun prolaz je obnavlja) → browser: po pravilima bez mape'); }
+
 const relevant = changed.filter((f) => !IGNORE(f));
 let unit = new Set(), spec = new Set(), all = false;
 if (!relevant.length) why.push('nema izmena koje utiču na testove' + (changed.length ? ` (${changed.length} fajl(ova): dokumentacija i sl.)` : ''));

@@ -6,6 +6,7 @@ import { t, getLang, setLang } from './i18n.js';
 import { settings, syncMeta, versions, events, notifyRemote, SYNCED_SETTING } from './db.js';
 import { deviceNode } from './syncClock.js';
 import { toast, dialog, esc } from './ui.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 const CFG = 'syncCfg';
 const LS = 'gitara-sync';
@@ -142,7 +143,7 @@ function runNow() {
   startWorker().send({ t: 'sync' });
 }
 // v1.74.1: zašto sinhronizacija ne uspeva — u dijagnostiku (kratko, bez ključeva i sadržaja)
-function logSync(what, e) { try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'sync', m: `${what}: ${(e && (e.code || e.name)) || ''} ${(e && (e.msg || e.message)) || ''}`.slice(0, 200) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-60))); } catch {} }
+function logSync(what, e) { diagLogAdd('sync', `${what}: ${(e && (e.code || e.name)) || ''} ${(e && (e.msg || e.message)) || ''}`); }
 let netFails = 0; // v2.5.67: neuspeli zahtevi dok je telefon na mreži (zaredom)
 function done(m) {
   if (m.ok) netFails = 0;

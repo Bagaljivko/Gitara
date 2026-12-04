@@ -3,7 +3,7 @@
 import { open, boot, addSong, expect, eq } from '../lib.mjs';
 export const name = 'Igre: brzi start, lestvica tempa, Danas · 3 vežbe; nastavnik: Za početak časa';
 export const timeout = 120;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '70-games-plus-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const dev of ['phone', 'desk']) {
     const p = await open(ctx, dev); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });

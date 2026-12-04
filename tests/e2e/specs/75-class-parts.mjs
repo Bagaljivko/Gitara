@@ -3,7 +3,7 @@
 import { open, boot, addSong, expect, eq, overflowCheck, appModule } from '../lib.mjs';
 export const name = 'Grupni čas: delovi u pesmi (nastavnik bira, učenik vidi svoj deo)';
 export const timeout = 90;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '75-class-parts-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const d = await open(ctx, 'phone'); await boot(d, ctx, '#/pesme', 900);
   await addSong(d, { title: 'Lane moje', chords: ['G', 'C', 'D'] });

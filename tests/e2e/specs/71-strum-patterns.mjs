@@ -4,7 +4,7 @@
 import { open, boot, addSong, expect, eq, overflowCheck } from '../lib.mjs';
 export const name = 'Ritam: jedan prikaz, provera obrasca, ritam i tempo od nastavnika';
 export const timeout = 150;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '71-strum-patterns-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const dev of ['phone', 'desk']) {
     const p = await open(ctx, dev); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });

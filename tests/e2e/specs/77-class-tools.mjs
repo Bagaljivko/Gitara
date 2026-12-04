@@ -1,9 +1,9 @@
 // v2.5.85 („Yes all“): izazov nedelje i cilj grupe (samo broj, bez imena), zagrevanje za sve, učenikova kartica izazova,
 // ponavljanje naučenih pesama, žice, dečji režim (zvezdice i reč umesto %) i provera intonacije u Podešavanjima.
-import { open, boot, expect, eq, overflowCheck, appModule } from '../lib.mjs';
+import { open, boot, expect, eq, overflowCheck, appModule, nav } from '../lib.mjs';
 export const name = 'Izazov nedelje, zagrevanje, dečji režim, žice i intonacija';
 export const timeout = 120;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '77-class-tools-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   // nastavnik: grupni čas → Izazov nedelje
   const d = await open(ctx, 'phone'); await boot(d, ctx, '#/pesme', 900);
@@ -12,7 +12,7 @@ export async function run(ctx) {
     const day = new Date(); day.setHours(0, 0, 0, 0); const dow = (day.getDay() + 6) % 7;
     for (const n of ['Ana', 'Marko']) { const a = await M.addStudent({ name: n }); await M.updateStudent(a.id, { slot: { dow, hm: '23:30', dur: 30, every: 1, from: day.getTime() - 14 * 864e5, off: {}, moved: {} } }); }
   });
-  await d.goto(ctx.base + '#/raspored'); await d.reload(); await d.waitForTimeout(1500);
+  await d.goto(ctx.base + '#/raspored'); await nav(d, () => d.reload(), 1500);
   await d.click('button.sch-tg'); await d.waitForSelector('.modal-backdrop [data-gchal]');
   expect(await d.locator('.modal-backdrop [data-gwarm]').count() === 1, 'red „Zagrevanje za sve“');
   await d.click('.modal-backdrop [data-gchal]'); await d.waitForSelector('.modal-backdrop [data-chg]');
@@ -25,7 +25,7 @@ export async function run(ctx) {
   eq(saved, [], 'učenici još bez veze: slanje ne uspe, izazov se ne čuva (nema lažnog „uradilo 0 od 2“)');
   await d.click('button.sch-tg'); await d.waitForSelector('.modal-backdrop #chalSub');
   expect(/Jedna vežba za celu grupu/.test(await d.textContent('.modal-backdrop #chalSub')), 'red bez izazova');
-  await d.click('.modal-backdrop [data-gwarm]'); await d.waitForTimeout(1500);
+  await nav(d, () => d.click('.modal-backdrop [data-gwarm]'), 1500);
   expect(/^#\/vezbe\/ritam\?rh=D-D-D-D-/.test(await d.evaluate(() => location.hash)), 'zagrevanje otvara Ritam sa G C D Em');
   await d.close();
   // učenik: izazov stiže → kartica na Vežbama
@@ -34,12 +34,12 @@ export async function run(ctx) {
   await T.evaluate((m) => m.setMyTeacher({ tid: 'T1', sid: 'S1', name: 'Mile' }));
   const r = await C.evaluate((m) => m.receiveChal({ kind: 'chal', g: 'pauk', goal: 120, at: Date.now() }, { name: 'Mile' }));
   expect(/Izazov nedelje: Pauk/.test(r.t) && r.href === '#/vezbe/pauk', 'obaveštenje o izazovu', r);
-  await s.goto(ctx.base + '#/vezbe'); await s.reload(); await s.waitForTimeout(2000);
+  await s.goto(ctx.base + '#/vezbe'); await nav(s, () => s.reload(), 2000);
   const card = await s.evaluate(() => document.querySelector('#prChal')?.innerText || '');
   expect(/Izazov nedelje/.test(card) && /Pauk/.test(card) && /Grupa zajedno: 120 min/.test(card), 'kartica izazova kod učenika', card);
   if (SHOT) await s.screenshot({ path: `${SHOT}phone-2-izazov-ucenik.png` });
   // Podešavanja: žice, dečji režim, intonacija
-  await s.goto(ctx.base + '#/podesavanja'); await s.waitForTimeout(1200);
+  await nav(s, () => s.goto(ctx.base + '#/podesavanja'), 1200);
   await s.click('#shKid'); await s.waitForTimeout(200);
   eq([await s.evaluate(() => localStorage.getItem('marli-kid')), /Uključen/.test(await s.textContent('#shKidV'))], ['1', true], 'dečji režim uključen');
   await s.click('#shStrings'); await s.waitForSelector('.modal-backdrop');

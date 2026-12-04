@@ -50,9 +50,15 @@
     // Rana zaštita: beleži greške (samo na ovom uređaju, „Podešavanja → Dijagnostika“) i, ako aplikacija
     // ne uspe da se pokrene, umesto praznog ekrana prikaže „Pokušaj ponovo“ / „Popravi aplikaciju“.
     (function () {
-      var KEY = 'gitara-diag', MAX = 40;
+      var KEY = 'gitara-diag', MAX = 80; // isto kao DIAG_MAX u src/diagLog.js (test proverava)
+      function hide(s) { // isto kao redact() u src/diagLog.js: ključevi, tokeni i imejlovi se ne beleže
+        return String(s).replace(/AIza[\w-]{20,}/g, 'AIza…').replace(/\bAQ\.[\w.-]{10,}/g, 'AQ.…').replace(/\bya29\.[\w.-]{10,}/g, 'ya29.…')
+          .replace(/\b1\/\/[\w.-]{10,}/g, '1//…').replace(/\b(Bearer|bearer)\s+[\w.~+\/=-]{8,}/g, '$1 …')
+          .replace(/([?&](?:key|access_token|token|code)=)[^&\s#]+/gi, '$1…').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '…@…');
+      }
       function add(e) {
         try {
+          if (e.m) e.m = hide(e.m);
           var a = JSON.parse(localStorage.getItem(KEY) || '[]');
           e.t = Date.now(); a.push(e); if (a.length > MAX) a = a.slice(-MAX);
           localStorage.setItem(KEY, JSON.stringify(a));

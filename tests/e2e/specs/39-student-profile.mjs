@@ -3,7 +3,7 @@
 import { open, boot, expect, overflowCheck } from '../lib.mjs';
 export const name = 'profil učenika: slika (smanjena), zajedno od, rođendan, beleške, omiljene, podsetnici';
 export const timeout = 200;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '39-student-profile-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const dev of ['phone', 'desk']) {
     const t = await open(ctx, dev); await boot(t, ctx, '#/tuner', 900);

@@ -18,7 +18,7 @@ export async function run(ctx) {
   let dlg = '';
   for (let i = 0; i < 40 && !dlg; i++) { await p.waitForTimeout(500); dlg = await p.evaluate(() => document.querySelector('.modal-backdrop .modal')?.innerText || ''); }
   expect(/sama sačuvati/.test(dlg) && /Sačuvaj kao fajl/.test(dlg), 'prozor: kopija će se sama sačuvati', dlg);
-  if (process.env.MARLI_SHOTS) await p.screenshot({ path: process.env.MARLI_SHOTS + 'kopija-kasnije.png' });
+  if (process.env.MARLI_SHOTS) await p.screenshot({ path: process.env.MARLI_SHOTS + '56-backup-later-kopija-kasnije.png' });
   const pend = await p.evaluate(() => JSON.parse(localStorage.getItem('marli-bk-pending') || 'null'));
   expect(pend && pend.kind === 'full', 'ručna kopija ne čeka', pend);
   await p.click('.modal-backdrop .modal-actions .btn.primary'); // U redu

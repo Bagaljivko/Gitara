@@ -3,7 +3,7 @@
 import { open, boot, expect, eq } from '../lib.mjs';
 export const name = 'Kratak obilazak novog (posle ažuriranja, Pokaži ›, jednom) i grupni časovi u turi nastavnika';
 export const timeout = 90;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '76-new-tour-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const p = await open(ctx, 'phone', { init: () => { localStorage.setItem('marli-tour-test', '1'); if (!localStorage.getItem('marli-tour-ver')) localStorage.setItem('marli-tour-ver', '2.5.84'); localStorage.setItem('marli-seen-ver', '2.5'); } });
   await boot(p, ctx, '#/pesme', 900);

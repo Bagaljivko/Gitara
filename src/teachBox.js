@@ -6,6 +6,7 @@
 // nastavnikova aplikacija ionako čita. Nijedna poruka (imejl, Viber…) više ne učestvuje.
 import { t, songsCount } from './i18n.js';
 import { toast } from './ui.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 const TM = () => import('./teach.js');
 const S_ = () => import('./shareService.js');
@@ -104,7 +105,7 @@ async function writeBox(sid, items, interactive) {
 }
 const clipN = (x, n) => String(x || '').slice(0, n);
 /** v2.4.14: koraci slanja/primanja u dijagnostiku (kratko, bez sadržaja pesama). */
-export function diag(k, m) { try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k, m: String(m).slice(0, 200) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-80))); } catch {} }
+export function diag(k, m) { diagLogAdd(k, String(m)); }
 /** v2.4.14: „Pošalji kao link“ — pesme u samom linku (do ~7 pesama) ili .gitara fajl; ide preko Viber/WhatsApp, bez Google-a. */
 export async function sendAsLink(sid, key) {
   const tm = await TM(); const st = await tm.getStudent(sid); const e = st && (st.sent || []).find((x) => x.key === key);
@@ -177,7 +178,7 @@ export function boxPut(sid, items, { interactive = true } = {}) {
     if (r === 'ok') return true;
     if (r === 'no') return false;
     await enqueue(sid, items); boxPut.queued = (boxPut.queued || 0) + 1; // v2.4.11: ne gubi se — šalje se kasnije
-    try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'box', m: 'queued ' + items.length }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-80))); } catch {}
+    diag('box', 'queued ' + items.length);
     return true;
   };
   const p = (queues.get(sid) || Promise.resolve()).then(run, run);

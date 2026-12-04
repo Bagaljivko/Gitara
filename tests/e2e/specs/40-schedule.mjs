@@ -4,7 +4,7 @@
 import { open, boot, expect, fakeDrive, overflowCheck } from '../lib.mjs';
 export const name = 'raspored: redovan termin, pomeri/otkaži, kalendar (Google / .ics), učenik — sledeći čas, ne mogu da dođem';
 export const timeout = 220;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '40-schedule-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const drive = {};
   for (const dev of ['phone', 'desk']) {

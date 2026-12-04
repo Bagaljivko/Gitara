@@ -111,9 +111,10 @@ function showRouteError(e) {
 
 let routeId = 0;
 async function route() {
+  const N = (window.__marliRoute ||= { busy: 0, done: 0 }); N.busy++; // koliko prelaza je u toku / završeno (testovi čekaju kraj umesto fiksne pauze)
   try { await routeInner(); hintSoon(); }
   catch (e) { console.error(e); showRouteError(e); }
-  finally { bootDone(); }
+  finally { bootDone(); N.busy--; N.done++; }
 }
 // v2.4: savet pri prvoj poseti ekranu (posle crtanja, ako je korisnik i dalje tu)
 function hintSoon() {

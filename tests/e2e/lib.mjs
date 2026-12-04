@@ -35,13 +35,33 @@ export async function open(ctx, dev = 'phone', opts = {}) {
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_|net::|youtube|googleapis|google\.com|gstatic|Failed to load resource/i.test(m.text())) p.errs.push('console: ' + m.text().slice(0, 200)); });
-  p.go = async (hash, wait = 900) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForTimeout(wait); };
+  // Podrazumevano (900): čeka kraj prelaza (window.__marliRoute), najviše 900 ms, pa kratko smirivanje. Zadata druga pauza = fiksna, kao ranije.
+  p.go = async (hash, wait = 900) => {
+    if (wait !== 900) { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForTimeout(wait); return; }
+    const before = await p.evaluate((h) => { const d = window.__marliRoute?.done || 0; const same = location.hash === h; location.hash = h; return same ? -1 : d; }, hash);
+    if (before < 0) await p.waitForTimeout(SETTLE); else await navDone(p, before, 900);
+  };
   ctx.opened.push(c);
   return p;
 }
 
 /** Učita aplikaciju i čeka da se pokrene. */
-export async function boot(p, ctx, hash = '#/tuner', wait = 900) { await p.goto(ctx.base + hash); await p.waitForTimeout(wait); }
+export async function boot(p, ctx, hash = '#/tuner', wait = 900) { if (wait === 900) await nav(p, () => p.goto(ctx.base + hash), 900); else { await p.goto(ctx.base + hash); await p.waitForTimeout(wait); } }
+
+/** Čeka da se završi prelaz posle `before` završenih (i da nijedan nije u toku), najviše `max` ms, pa SETTLE ms smirivanja. */
+export const SETTLE = 250;
+export async function navDone(p, before = 0, max = 1500) {
+  await p.waitForFunction((b) => { const N = window.__marliRoute; return !!N && N.busy === 0 && N.done > b; }, before, { timeout: max, polling: 50 }).catch(() => {});
+  await p.waitForTimeout(SETTLE);
+}
+/** Klik (ili druga radnja) koji menja ekran, pa čekanje da se prelaz završi (najviše `max` ms). */
+/** Radi i za goto/reload: ako se učitao nov dokument (oznaka nestala), broji se od nule. */
+export async function nav(p, action, max = 1500) {
+  const before = await p.evaluate(() => { window.__marliMark = 1; return window.__marliRoute?.done || 0; }).catch(() => 0);
+  await action();
+  const same = await p.evaluate(() => !!window.__marliMark).catch(() => false);
+  await navDone(p, same ? before : 0, max);
+}
 
 /** Pesma sa akordima (više delova) — vraća id. */
 export async function addSong(p, o = {}) {

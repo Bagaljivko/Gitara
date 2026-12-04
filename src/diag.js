@@ -4,6 +4,7 @@
 import { APP_VERSION } from './version.js';
 import { songs, settings } from './db.js';
 import { getLang } from './i18n.js';
+import { redact } from './diagLog.js';
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 export const diagLog = () => read('gitara-diag');
@@ -62,7 +63,7 @@ export async function buildReport({ share = false } = {}) {
     L.push('', `Uz video (${pa.length}):`);
     for (const x of pa.slice(-40)) { const { t: tt, e, ...rest } = x; L.push(`  ${iso(tt)}  ${e}${Object.keys(rest).length ? '  ' + Object.entries(rest).map(([k, v]) => `${k}=${v}`).join(' ') : ''}`); }
   }
-  return L.join('\n');
+  return redact(L.join('\n')); // još jednom: ništa tajno ni iz starijih zapisa
 }
 
 // v1.70.1: Gemini i sinhronizacija — sve što treba za proveru „zašto skeniranje ne radi“, bez samog ključa

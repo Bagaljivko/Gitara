@@ -11,6 +11,7 @@ import { cleanCourses } from './courses.js';
 import { toast, dialog } from './ui.js';
 import { t, songsCount, setLang } from './i18n.js';
 import { TOKEN_HELPER } from './shareConfig.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 // v2.5.66: projekat „MARLI“. Stari klijent (prelazak) je samo u oldAuth.js. Ključevi na uređaju su novi (…2):
 // stari kod (otvoren stari prozor) i dalje piše „driveToken“/„driveRT“ — novi kod ih nikad ne meša sa svojim.
@@ -88,7 +89,7 @@ let pendingToken = null;
 
 // v1.84: Google prijava preko prozora — zapis u dijagnostiku (bez ključeva) i „ne čekaj zauvek“.
 // Npr. dečji nalog (Family Link): posle roditeljevog odobrenja Google-ov prozor ponekad nikad ne javi odgovor.
-export function logAuth(step, detail = '') { try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'google', m: `${step}${detail ? ': ' + detail : ''}`.slice(0, 200) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-60))); } catch {} }
+export function logAuth(step, detail = '') { diagLogAdd('google', `${step}${detail ? ': ' + detail : ''}`); }
 /** Kad se korisnik vrati u MARLI (iz Google prozora) a odgovora nema 12 s → fail('stuck'); najduže 3 min. */
 function popupWatch(fail) {
   let away = false, t1 = 0;

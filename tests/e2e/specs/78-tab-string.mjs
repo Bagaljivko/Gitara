@@ -2,7 +2,7 @@
 import { open, boot, expect, eq, overflowCheck } from '../lib.mjs';
 export const name = 'TAB: ispravka note — žica i prag';
 export const timeout = 60;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '78-tab-string-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const dev of ['phone', 'desk']) {
     const p = await open(ctx, dev); await boot(p, ctx, '#/pesme', 900);

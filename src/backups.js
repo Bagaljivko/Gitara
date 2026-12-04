@@ -8,6 +8,7 @@ import { t, songsCount } from './i18n.js';
 import { settings, songs as db } from './db.js';
 import { dialog, toast, pickFile, esc } from './ui.js';
 import { APP_VERSION } from './version.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 // Ne ide u kopiju: prijava na Google, stanje sinhronizacije, keš spiska modela, privremeno i dijagnostika
 const EXCL_SETTINGS = new Set(['driveToken', 'driveRT', 'driveToken2', 'driveRT2', 'drive', 'syncCfg', 'syncMigrated', 'syncOffered', 'geminiModels', 'shareFolder', 'shareFolder2', 'held:secret', 'mig', 'migCopy']); // v2.5.66: nove prijave i prelazak — samo ovaj uređaj
@@ -32,7 +33,7 @@ const songsN = (n) => songsCount(n);
 export const lastBackups = () => { try { return JSON.parse(localStorage.getItem(LAST) || '{}') || {}; } catch { return {}; } };
 const noteLast = (kind, where) => { try { const o = lastBackups(); o[kind] = { at: Date.now(), where }; localStorage.setItem(LAST, JSON.stringify(o)); } catch {} };
 // greške sa Drive-om idu u dijagnostiku (Podešavanja → Dijagnostika → Kopiraj izveštaj)
-function logErr(what, e) { try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'backup', m: `${what}: ${(e && (e.code || e.name)) || ''} ${(e && e.message) || e}${e && e.reason ? ' [' + e.reason + ']' : ''}`.slice(0, 400) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-60))); } catch {} }
+function logErr(what, e) { diagLogAdd('backup', `${what}: ${(e && (e.code || e.name)) || ''} ${(e && e.message) || e}${e && e.reason ? ' [' + e.reason + ']' : ''}`); }
 const driveName = async (kind) => { const d = await import('./drive.js'); return kind === 'full' ? d.BK_FULL : d.BK_SONGS; };
 
 const syncIsOn = async () => !!(((await settings.get('syncCfg', null)) || {}).on);

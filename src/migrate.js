@@ -243,7 +243,7 @@ function waitForParent() {
 }
 
 /** 4. sve stavke → nova veza (ista verzija), pa provera; najviše 3 kruga. */
-async function uploadAll(S, tk, quiet = false) {
+export async function uploadAll(S, tk, quiet = false) { // izvezeno samo za test nastavka posle prekida (tests/migrateResume.test.mjs)
   globalThis.__marliMigBusy = true; try { return await uploadAllInner(S, tk, quiet); } finally { globalThis.__marliMigBusy = false; }
 }
 async function uploadAllInner(S, tk, quiet = false) {
@@ -462,7 +462,7 @@ export async function cleanCopiedBackups() {
   if (n) { try { localStorage.removeItem('marli-autobk'); } catch {} (await import('./backups.js')).autoBackup().catch(() => {}); } // prava dnevna kopija za danas, iz nove verzije
 }
 /** Najnovija ručna kopija, najnovija dnevna i svi PDF-ovi iz starog foldera „Gitara“ → folder „MARLI“ (stari ostaju do čišćenja). */
-async function copyOldFiles() {
+export async function copyOldFiles() { // izvezeno samo za test (tests/migrateResume.test.mjs)
   const O = await import('./oldAuth.js');
   if (!(await O.oldTokenSilent('file'))) return null; // stari ključ trenutno nije dostupan — pokušaće se ponovo
   const folders = await O.oldList("name='Gitara' and mimeType='application/vnd.google-apps.folder' and trashed=false", 'files(id,name)');

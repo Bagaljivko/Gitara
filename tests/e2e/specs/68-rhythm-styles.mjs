@@ -4,7 +4,7 @@
 import { open, boot, expect, eq, overflowCheck, fakeMic } from '../lib.mjs';
 export const name = 'Ritam: vežbe po stilu (izbor, kartica, koraci, pamćenje, udarci u pauzi)';
 export const timeout = 120;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '68-rhythm-styles-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   for (const [dev, lang] of [['phone', 'sr'], ['phone', 'en'], ['desk', 'sr']]) {
     const p = await open(ctx, dev, { lang }); if (dev === 'desk') await p.setViewportSize({ width: 1366, height: 768 });

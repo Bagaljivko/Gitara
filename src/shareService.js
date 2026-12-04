@@ -16,6 +16,7 @@ import { buildShareFile, FILE_EXT, FILE_MIME } from './shareCode.js';
 import { SHARE_BASE, SHARE_FOLDER } from './shareConfig.js';
 import { safeFileName } from './songformat.js';
 import { REC_FOLDER } from './collections.js';
+import { logDiag as diagLogAdd } from './diagLog.js';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -152,7 +153,7 @@ export async function composeMessage({ to = '', subject = '', text, kind = '' })
 
 /** v1.78 (Nastava): samo objavi predmet i vrati link (bez menija za deljenje) — poruke za učenike / nastavnika
  *  sastavlja teach.js, posebno za svakog primaoca. Isti predmet = isti fajl (izmene stižu na isti link). */
-function logDiag(k, e) { try { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k, m: String((e && (e.stack || e.message)) || e).slice(0, 300) }); localStorage.setItem('gitara-diag', JSON.stringify(L.slice(-80))); } catch {} }
+function logDiag(k, e) { diagLogAdd(k, String((e && (e.stack || e.message)) || e)); }
 export async function publishOnly(item) {
   if (globalThis.__marliTest?.publish) return globalThis.__marliTest.publish(item); // samo testovi (bez Google Drive-a)
   let file;

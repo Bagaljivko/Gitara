@@ -4,7 +4,7 @@ import { open, boot, expect, eq, fakeMic, overflowCheck } from '../lib.mjs';
 export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'Tuner: nova štimovanja, Svoje, hromatski (bilo koja nota)';
 export const timeout = 120;
-const SHOT = process.env.MARLI_SHOTS || '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '74-tuner-more-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const p = await open(ctx, 'phone', { init: fakeMic });
   await p.context().grantPermissions(['microphone']);

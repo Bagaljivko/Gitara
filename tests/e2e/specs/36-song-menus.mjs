@@ -3,7 +3,7 @@
 // ili tutorijal (otvara YouTube). „Vežbaj pesmu“: na kraju „Treba ti tutorijal?“ otvara YouTube i dobija ✓.
 import { open, boot, addSong, expect } from '../lib.mjs';
 export const name = 'meniji pesme bez ponavljanja (⋯, ⚙), čip videa (snimak / tutorijal), tutorijal po želji na kraju plana';
-const SHOT = process.env.MARLI_SHOTS ? '/tmp/claude-0/-home-user/5acc3b3c-c7ec-5fc4-b0ba-484df35f0a2c/scratchpad/mk3/' : '';
+const SHOT = process.env.MARLI_SHOTS ? process.env.MARLI_SHOTS + '36-song-menus-' : ''; // svaka specifikacija svoje ime (paralelno)
 export async function run(ctx) {
   const p = await open(ctx, 'phone', { init: () => { window.open = (u) => { (window.__opened = window.__opened || []).push(String(u)); return null; }; } });
   await boot(p, ctx, '#/tuner', 900);

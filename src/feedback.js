@@ -6,6 +6,7 @@
 import { t, getLang } from './i18n.js';
 import { APP_VERSION } from './version.js';
 import { esc, dialog, toast } from './ui.js';
+import { redact } from './diagLog.js';
 
 export const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbx9Uu-sO1FXPx2RLZQT0uP-Y1Qw6st7AowyorXv-otlDBNysNi55xF0WwmgSiGzcg25/exec';
 const QKEY = 'marli-fb-q', AKEY = 'marli-fb-ask', MAXQ = 20;
@@ -29,7 +30,7 @@ async function techReport() {
 }
 function recentErrors() {
   const L = rd('gitara-diag', []).slice(-10);
-  return L.map((e) => { try { return `${new Date(e.t).toISOString().slice(0, 16).replace('T', ' ')} ${e.k}${e.m ? ': ' + String(e.m).slice(0, 200) : ''}`; } catch { return ''; } }).filter(Boolean).join('\n');
+  return L.map((e) => { try { return `${new Date(e.t).toISOString().slice(0, 16).replace('T', ' ')} ${e.k}${e.m ? ': ' + redact(String(e.m)).slice(0, 200) : ''}`; } catch { return ''; } }).filter(Boolean).join('\n');
 }
 // Ko je poslao: imejl (Google nalog sinhronizacije ili onaj koji je korisnik upisao — zapamti se) i ID uređaja
 // (isti kao za statistiku; nasumičan, bez ličnih podataka) — da se zna ko je šta prijavio i da može da se odgovori.
@@ -41,7 +42,8 @@ const userId = () => { try { let d = localStorage.getItem('marli-dev'); if (!d) 
 export const pendingCount = () => rd(QKEY, []).length;
 function enqueue(item) {
   const q = rd(QKEY, []);
-  q.push({ email: userEmail(), ...item, uid: userId(), version: APP_VERSION, lang: getLang(), device: deviceLabel(), at: Date.now() });
+  // v2.5.89: qid = oznaka stavke u redu (dve stavke iz iste milisekunde su ranije brisane zajedno — jedna se nije poslala)
+  q.push({ email: userEmail(), ...item, uid: userId(), version: APP_VERSION, lang: getLang(), device: deviceLabel(), at: Date.now(), qid: Math.random().toString(36).slice(2, 10) });
   wr(QKEY, q.slice(-MAXQ));
   return flush();
 }
@@ -62,9 +64,12 @@ export function flush() {
         // „no-cors“: Google odgovara preusmeravanjem; dovoljno je da zahtev stigne (bez ponovnog slanja i duplikata)
         // v2.5.67: najduže 20 s — zaglavljen zahtev više ne blokira sve sledeće (utisci, dijagnostika, događaji prelaska)
         const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 20000);
-        try { await fetch(url(), { method: 'POST', mode: 'no-cors', body: JSON.stringify(it), keepalive: new Blob([JSON.stringify(it)]).size < 60000, signal: ctrl.signal }); } finally { clearTimeout(tm); }
+        const { qid, ...body } = it; const json = JSON.stringify(body); // qid ostaje na uređaju
+        try { await fetch(url(), { method: 'POST', mode: 'no-cors', body: json, keepalive: new Blob([json]).size < 60000, signal: ctrl.signal }); } finally { clearTimeout(tm); }
       } catch { break; }
-      wr(QKEY, rd(QKEY, []).filter((x) => x.at !== it.at));
+      // ukloni samo poslatu stavku (po oznaci; stare stavke bez oznake — prva potpuno ista)
+      const same = (x) => (it.qid ? x.qid === it.qid : JSON.stringify(x) === JSON.stringify(it));
+      const rest = rd(QKEY, []); const i = rest.findIndex(same); if (i >= 0) rest.splice(i, 1); wr(QKEY, rest);
       sent++;
     }
     return sent;
