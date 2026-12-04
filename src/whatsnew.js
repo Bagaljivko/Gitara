@@ -5,6 +5,9 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.88', date: '2026-12-04', items: [
+    { i: '📬', go: '#/vezbe', sr: ['Sanduče od nastavnika: bez duplikata', 'Kada je nastavnikov uređaj počeo da seli sanduče na novu Google vezu, a nije mogao da završi, drugi uređaj je ponekad pravio još jedno sanduče. Sada svi nastavnikovi uređaji nastavljaju sa istim sandučetom i istim planom.'], en: ['Teacher inbox: no duplicates', 'When one of the teacher’s devices started moving an inbox to the new Google connection but couldn’t finish, another device sometimes created a second inbox. Now all of the teacher’s devices continue with the same inbox and the same plan.'] },
+  ] },
   { v: '2.5.87', date: '2026-12-02', items: [
     { i: '🎼', go: '#/pesme', sr: ['Ispravka note u tablaturi: i žica', 'Kad dodirneš notu u tablaturi, pored praga sada možeš da promeniš i žicu (1 · e do 6 · E).'], en: ['Fixing a note in a tab: string too', 'When you tap a note in a tab, you can now change its string (1 · e to 6 · E) as well as the fret.'] },
   ] },

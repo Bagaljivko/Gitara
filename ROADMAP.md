@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-12-02 · current release: 2.5.87
+Last updated: 2026-12-04 · current release: 2.5.88
 
 ---
 
@@ -16,6 +16,7 @@ Last updated: 2026-12-02 · current release: 2.5.87
 
 | Item | Status | Size | Source | Notes |
 |---|---|---|---|---|
+| 2.5.88 | Inbox reliability: a half-moved box/plan id is stored on the synced student record (`box.nf`, `planNf`), so another teacher device reuses it instead of creating a second box. Multi-device sim: 10 failures → 0 (4 were test drift: handoff-note check, 30-min helper takeover not simulated). Remaining: occasional 3-tab duplicate sync file (flaky, 1 in 4). Watch for 4 weeks of no "missing songs" reports |
 | 2.5.87 | Tab editor: fixing a note can change its string as well as the fret (teacher request); same-spot note on the target string is replaced; spec 78 |
 | 2.5.86 | Teacher→student inbox fork fix: student remembers and reads all its boxes (follows `moved`, no loops, never switches to an abandoned box, 10-min scan throttle) and merges items; teacher devices don't create a new box when a read fails temporarily, check the previous box after writing and join instead of overwriting a pointer; sim scenarios fork + QA (q-oldlost, q-race, q-cycle, q-back, q-fix3, q-fix3gone). Open: 10 older sim problems in `stale`/`note` scenarios also fail before this change (sim drift, to check); a teacher's Windows PC reported 9 songs vs 95 days earlier (to check) |
 | **Rhythm styles: check on a real guitar (palm slap scored since 2.5.85)** | needs input | M | owner; teacher, QA, acoustics, design agents | Styles shipped in 2.5.75–2.5.76 (Um-pa, Dvojka, Valcer, 6/8, Šafl, Rege, Rumba, Bosa nova). Needs a check on a real guitar; the palm slap (×) is not scored yet. |
