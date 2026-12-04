@@ -1,5 +1,6 @@
 // Memorija i skakanje: krug kroz sve ekrane ne ostavlja stare ekrane (čvorovi i osluškivači isti), ekrani ne skaču dok se pune.
 import { open, boot, addSong, expect, metrics, throttle } from '../lib.mjs';
+export const serial = true; // meri vreme / usporava procesor — ide sama, posle paralelnih
 export const name = 'bez curenja memorije (telefon, računar) i bez skakanja ekrana (Vežbe, igra, Podešavanja)';
 export const timeout = 400;
 export async function run(ctx) {

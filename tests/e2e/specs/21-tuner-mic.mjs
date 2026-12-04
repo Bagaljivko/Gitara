@@ -1,6 +1,7 @@
 // Tuner uz „gitaru“ (lažni mikrofon): prepoznaje žice i odstupanje; žica se označi tek kad je tačna,
 // posle zvuka ostaje poslednje očitavanje, prikazuje se sledeća žica; preciznost u podešavanjima.
 import { open, boot, expect, fakeMic } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'tuner uz gitaru: žice, centi, označavanje samo tačne, „Sledeća“, zadržano očitavanje, preciznost, referentni ton, povratak u aplikaciju';
 export const timeout = 300;
 export async function run(ctx) {

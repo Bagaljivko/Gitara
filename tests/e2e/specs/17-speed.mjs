@@ -1,5 +1,6 @@
 // Brzina na sporom uređaju (procesor 6× sporiji, 80 pesama): pokretanje, prelazi, pomeranje teksta i liste ~60 sličica.
 import { open, boot, addSongs, expect, throttle } from '../lib.mjs';
+export const serial = true; // meri vreme / usporava procesor — ide sama, posle paralelnih
 export const name = 'brzina na starom telefonu (6× sporiji procesor): start, prelazi, glatko pomeranje';
 export const timeout = 400;
 export async function run(ctx) {

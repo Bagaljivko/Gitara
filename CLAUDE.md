@@ -23,16 +23,20 @@
 - Tekst: srpski (ekavica, latinica — bez ćirilice) i engleski. Novi ključevi u `src/i18n.js` i `src/i18n-en.js` posle `'room.title'` (vežbe: `src/practiceText.js`); bez duplih ključeva.
 
 ## Testovi (po Cookbook-u, claude-code/testing.md)
-- **Tokom rada:** pokreći samo testove za izmenjeni deo, određene po zavisnostima (koji moduli uvoze izmenjeni fajl → njihovi
-  jedinični testovi i e2e specifikacije). Izmena u zajedničkom kodu (npr. `db.js`, `sync.js`, `ui.js`, `i18n*.js`, `sw.js`,
-  test pomoćnici) → pokreni sve.
-- **Pre svakog spajanja u `main` ili izdanja:** ceo paket zelen — `npm test`, zatim `node tests/e2e/run.mjs`; objavljena kopija
-  `node tests/e2e/run.mjs --built` jednom, pri izdanju.
-- **Noću:** ceo paket (zakazani zadatak).
-- **Browser testovi paralelno** kao podrazumevano (kad runner to podrži); nikad dva pokretanja paketa odjednom; ako se fajl menja
-  tokom testa — ispočetka.
+- **Tokom rada:** `node scripts/affected.mjs` (ili `--run`) — bira testove za izmenjeni deo po zavisnostima: jedinični po
+  uvozima, browser po `tests/e2e/coverage-map.json` (upisuje ga pun prolaz). Zajednički kod (lista `SHARED` u skripti:
+  `db.js`, `sync*.js`, `ui.js`, `i18n*.js`, `main.js`, `sw.js`, `index.html`, test pomoćnici…) ili nepoznat fajl → sve.
+- **Pre svakog spajanja u `main`:** `node scripts/verify.mjs` — ceo paket zelen (provera sintakse i verzije, jedinični, browser).
+  **Pri izdanju:** `node scripts/verify.mjs --release` (+ objavljena kopija, jednom). Ništa ne ide u `main` bez zelenog prolaza.
+- **Noću:** `.github/workflows/nightly.yml` (02:41 UTC, besplatno) — ceo paket sa objavljenom kopijom. Crven noćni prolaz se popravlja pre novog posla.
+- **Browser testovi paralelno** (3 radnika, od najduže specifikacije); specifikacije osetljive na vreme ili zvuk imaju
+  `export const serial = true` i idu same, posle. `--serial` = jedan po jedan. Nikad dva pokretanja paketa odjednom
+  (`verify` se zaključava); ako se fajl menja tokom testa — `verify` pada, ispočetka.
 - **Bezbednost na prvom mestu:** nikad ne briši i ne slabi test bez odobrenja korisnika.
-- Jedna specifikacija: `--only NN`. Simulacija više uređaja: `node tests/sim/multidevice.mjs [--only ime]` (pre izmena sinhronizacije i prelaska).
+- Jedna specifikacija: `--only NN`. Simulacija više uređaja: `node tests/sim/multidevice.mjs [--only ime]` (pre izmena
+  sinhronizacije i prelaska; nije u noćnom prolazu jer traži staru verziju u radnom stablu).
+- **Posle push-a:** GitHub ponekad kasni sa pokretanjem objave i do ~15 min (2.5.88: 13 min). Ručno pokretanje
+  (`workflow_dispatch`) tek ako ni posle 15 min nema pokretanja — inače se objavljuje dvaput.
 
 ## Ostalo
 - Push samo na `main`. Poruke komita na srpskom.

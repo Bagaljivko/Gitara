@@ -2,6 +2,7 @@
 // ni slovo za FIRST_MS se zamenjuje drugim (automatski izbor modela), odgovor presečen na pola → drugi model,
 // status „Gemini piše…“ čim tekst krene; izabran model (ne automatski) se ne menja.
 import { open, boot, expect, eq } from '../lib.mjs';
+export const serial = true; // meri vreme / usporava procesor — ide sama, posle paralelnih
 export const name = 'Skeniranje: model koji ćuti → drugi model, presečen odgovor, „piše…“';
 export const timeout = 90;
 

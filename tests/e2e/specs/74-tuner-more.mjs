@@ -1,6 +1,7 @@
 // v2.5.82 (vlasnik: „uradi ostalo“, štimer odobren): još štimovanja, „Svoje“ štimovanje (ton svake žice), hromatski
 // tuner (bilo koja nota — ukulele, bas). Detekcija žica tunera ostaje ista (test 02/21).
 import { open, boot, expect, eq, fakeMic, overflowCheck } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'Tuner: nova štimovanja, Svoje, hromatski (bilo koja nota)';
 export const timeout = 120;
 const SHOT = process.env.MARLI_SHOTS || '';

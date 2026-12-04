@@ -1,6 +1,7 @@
 // v2.5.80 (vlasnik: „uradi ostalo“): metronom sa podelom doba i tihim taktovima, „Čist akord“ iz rečnika akorda
 // (žica po žica, koje žice ne zvone), ritam delova pesme poravnat, „Uz video“ ima brzinu i petlju A–B.
 import { open, boot, addSong, expect, eq, overflowCheck, appModule } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'Vežbanje: podela doba, tihi taktovi, čist akord, Sluh dodirom, poravnat ritam delova';
 export const timeout = 120;
 const SHOT = process.env.MARLI_SHOTS || '';

@@ -1,6 +1,7 @@
 // v2.4.26: „Pevaj uz tekst“ — samo delovi sa tekstom, više delova zaredom (od–do, i delovi između), cela pesma redom
 // (ponovljeni refren i instrumental); „Spremi se“ 5 s pre početka (dodir = odmah, Stop/odlazak prekida); Ritam: kartica staje.
 import { open, boot, expect, eq, fakeMic } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'Pevaj uz tekst: od–do i cela pesma redom, „Spremi se“ 5 s, kartica ritma staje na telefon';
 export const timeout = 120;
 export async function run(ctx) {

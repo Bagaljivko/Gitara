@@ -1,5 +1,6 @@
 // Pesme na telefonu: lista, pretraga (i velika biblioteka 200 pesama — tačno i glatko), sortiranje, „Dodaj pesmu“, set liste.
 import { open, boot, addSongs, expect, eq, throttle } from '../lib.mjs';
+export const serial = true; // meri vreme / usporava procesor — ide sama, posle paralelnih
 export const name = 'Pesme (telefon): lista, pretraga 200 pesama, sortiranje, Dodaj pesmu, set liste';
 export async function run(ctx) {
   const p = await open(ctx, 'phone');

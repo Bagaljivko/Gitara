@@ -1,6 +1,7 @@
 // v2.5.6: jedno odbrojavanje — izbor 3 / 5 / 10 s uz „Počni“ (pamti se); uspravno ništa ne broji („Okreni telefon“ kaže
 // koliko će trajati); položeno: 10 · 9 … 4, pa odbrojavanje metronoma (3 · 2 · 1 · Kreni); dodir po stazi = odmah.
 import { open, boot, expect, eq, fakeMic } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'jedno odbrojavanje: izbor uz Počni, uspravno čeka, položeno broji, dodir = odmah';
 export const timeout = 150;
 

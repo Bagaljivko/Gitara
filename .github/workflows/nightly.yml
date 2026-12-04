@@ -1,0 +1,38 @@
+name: Noćni ceo paket testova
+
+# Svake noći: ceo paket kao pre izdanja (provera, jedinični, browser paralelno, objavljena kopija) na čistoj mašini.
+# Besplatno (GitHub Actions za javni repozitorijum). Ne objavljuje ništa. Crven noćni prolaz se popravlja pre novog posla.
+on:
+  schedule:
+    - cron: '41 2 * * *'   # 02:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright (Chromium)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Ceo paket (npm run verify:release)
+        run: node scripts/verify.mjs --release
+      - name: Izveštaj browser testova
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-izvestaj
+          path: tests/e2e/last-report.txt
+          if-no-files-found: ignore

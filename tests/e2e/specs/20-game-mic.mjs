@@ -1,5 +1,6 @@
 // Igra sa „gitarom“ (lažni mikrofon svira tačne note): Pauk, „Čekaj me — početnik sam“ — cela runda do rezultata.
 import { open, boot, expect, fakeMic } from '../lib.mjs';
+export const serial = true; // pravi zvuk ili pravi sat (mikrofon, odbrojavanje, metronom) — ide sama, posle paralelnih
 export const name = 'igra uz gitaru (lažni mikrofon): Pauk „Čekaj me“ (telefon položen) — cela runda, „Čisto odsvirano“';
 export const timeout = 300;
 const OPEN = [40, 45, 50, 55, 59, 64];

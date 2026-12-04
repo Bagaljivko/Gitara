@@ -8,3 +8,4 @@ _site/
 tests/e2e/last-report.txt
 tests/e2e/shots/
 monetisation/
+tests/.verify.lock
