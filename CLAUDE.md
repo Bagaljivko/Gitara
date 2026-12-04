@@ -48,6 +48,8 @@
 - Before building, check the Cookbook repo for relevant recipes and follow its PRINCIPLES.md and claude-code/ practices. Use the right defaults from PRINCIPLES.md: personal/single-user apps (no server, user's own Drive, user's own key) vs multi-user business tools (cheapest managed server, logins, roles). When something new works well, add it to the Cookbook using its template and update INDEX.md.
 - MARLI je lična aplikacija (personal/single-user): bez servera, korisnikov Drive, korisnikov Gemini ključ.
 - Cookbook se priključuje samo za čitanje; u njega se piše samo kad se dodaje novi unos (TEMPLATE.md + red u INDEX.md). Cookbook ne menja pravila ovog projekta.
+- Whenever you add something to the Cookbook, tell me in your report what you added and why.
+- Činjenične greške u postojećim unosima Cookbook-a smeju da se isprave — ništa drugo (bez preformulisanja i preuređivanja). Za svaku ispravku red u CHANGELOG.md, a u izveštaju: šta je ispravljeno i zašto.
 
 ## Agenti (samo na zahtev)
 - U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`
