@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <script>/* v2.5.90: ista stranica je na dan prelaska i index.html i 404.html (bilo koja dubina) — putanje od korena projekta */ if (!/predaja\.html$/.test(location.pathname)) document.write('<base href="/' + location.pathname.split('/')[1] + '/">');</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex">
+  <title>MARLI — nova adresa</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body class="mig-open">
+<noscript><main class="view mig-box" style="margin:40px auto;padding:0 16px"><h1>MARLI</h1><p>MARLI — gitara: štimer, akordi, pesme, vežbe i nastava. Aplikacija je sada na adresi <a href="https://marli-3jc.pages.dev/">marli-3jc.pages.dev</a>.</p><p>MARLI — guitar tuner, chords, songs, practice and teaching. The app now lives at <a href="https://marli-3jc.pages.dev/">marli-3jc.pages.dev</a>.</p><p><a href="privacy.html">Privatnost / Privacy</a></p></main></noscript>
+<!-- v2.5.90: prelazak na novu adresu. Stranica stoji sama (bez ostatka aplikacije): ista se na dan prelaska koristi za
+     preusmeravanje sa stare adrese. Čita bazu ovog uređaja, otvara novu adresu i šalje joj sve (postMessage, tačna adresa
+     primaoca); nova adresa proverava broj po vrsti i javlja rezultat. Na iPhone-u (aplikacija sa početnog ekrana ima
+     odvojene podatke) — preko fajla. Ovde se ništa ne briše. -->
+<div class="mig-gate" id="gate" role="dialog" aria-modal="true"><section class="view mig-box" id="box" aria-live="polite"></section></div>
+<script type="module">
+import { NEW, MOVED, MOVING, pack, counts, isEmpty, syncOn, encode, forwardUrl } from './src/handoff.js';
+
+const L = {
+  sr: {
+    h: 'MARLI se seli na novu adresu', p: 'Sve sa ovog uređaja — pesme, liste, učenici, podešavanja i prijava — prenosi se na novu adresu. Ovde se ništa ne briše.',
+    bkOk: 'Rezervna kopija postoji', bkDrive: 'Google Drive, {d}', bkFile: 'Sačuvana kao fajl, {d}', bkNo: 'Prvo rezervna kopija', bkNoS: 'Sačuvaj sve kao fajl na ovaj uređaj — za svaki slučaj.',
+    what: 'Šta se prenosi', none: 'Na ovom uređaju nema podataka za prenos', noneS: 'Samo otvori novu adresu.',
+    syncT: 'Sinhronizacija se nastavlja', syncS: 'Nova adresa nastavlja tamo gde je ovaj uređaj stao. Stara se posle prelaska zaključava.',
+    devT: 'Samo ovaj uređaj', devS: 'Na svakom telefonu i računaru uradi isto, jednom.',
+    go: 'Prenesi na novu adresu', goSub: 'Otvoriće se novi prozor. Ne zatvaraj ovaj dok ne piše „Gotovo“.', save: 'Sačuvaj kao fajl', saveFirst: 'Sačuvaj kao fajl', saveNext: 'Posle ovoga se pojavljuje „Prenesi na novu adresu“.',
+    open: 'Otvori MARLI', waitH: 'Prenos je u toku u drugom prozoru', waitP: 'Ne zatvaraj ovaj prozor. Kad nova adresa proveri da je sve stiglo, ovde piše „Gotovo“.', waitBar: 'Šalje se i proverava…', reopen: 'Novi prozor se nije otvorio?',
+    blockH: 'Pregledač nije otvorio novi prozor', blockP: 'Dozvoli iskačuće prozore za ovu stranicu i pokušaj ponovo — ili sačuvaj sve kao fajl i vrati ga na novoj adresi.', retry: 'Pokušaj ponovo',
+    failH: 'Nešto nije stiglo', failP: 'Nova adresa je proverila i nije dobila sve, pa je ono što je stiglo uklonila.', safeT: 'Ovde je sve kao pre', safeS: 'Ništa nije izgubljeno.',
+    fileWay: 'Ako opet ne uspe: sačuvaj kao fajl, otvori novu adresu, pa Podešavanja → Rezervne kopije → Vrati iz fajla.',
+    doneH: 'Gotovo — MARLI je na novoj adresi', doneP: 'Sve je stiglo i proverena je svaka stavka. Od sada koristi novu adresu. Ova je zaključana, da se podaci ne bi razdvojili.', all: 'Sve',
+    movedH: 'MARLI je na novoj adresi', movedP: 'Ovaj uređaj je prešao {d}. Ovde se više ništa ne menja.', again: 'Prenesi ponovo', againSub: '„Prenesi ponovo“ dodaje samo ono što nedostaje — ništa ne zamenjuje.',
+    songs: 'Pesme', lists: 'Liste i folderi', studs: 'Učenici', sets: 'Podešavanja i prijava',
+    iosP: 'Na iPhone-u se prenosi preko fajla — za par minuta. Ako treba, uradi to zajedno sa roditeljem.',
+    i1: 'Sačuvaj kao fajl', i1s: 'Izaberi „Sačuvaj u Fajlove“.', i2: 'Otvori novu adresu u Safariju', i3: 'Dodaj na početni ekran', i3s: 'Deli ↑ → Dodaj na početni ekran',
+    i4: 'Vrati iz fajla', i4s: 'Na novoj adresi: Podešavanja → Rezervne kopije → Vrati iz fajla, pa izaberi sačuvani fajl.',
+    saved: 'Sačuvano: {f}', safari: 'Otvori u Safariju', lock: 'Sve je stiglo — zaključaj ovde', lockSub: 'Dodirni tek kad na novoj adresi vidiš „Sve je stiglo“.',
+    err: 'Nešto nije u redu: {e}',
+    fwH: 'MARLI je na novoj adresi', fwP: 'Pre nego što nastaviš, prenesi pesme i sve ostalo sa ovog uređaja na novu adresu. Ovde se ništa ne briše.', fwGo: 'Prenesi i otvori', fwLink: 'Samo otvori link (prenesi kasnije)',
+  },
+  en: {
+    h: 'MARLI is moving to a new address', p: 'Everything on this device — songs, lists, students, settings and sign-in — moves to the new address. Nothing is deleted here.',
+    bkOk: 'You have a backup', bkDrive: 'Google Drive, {d}', bkFile: 'Saved as a file, {d}', bkNo: 'Backup first', bkNoS: 'Save everything as a file on this device — just in case.',
+    what: 'What moves', none: 'Nothing to move on this device', noneS: 'Just open the new address.',
+    syncT: 'Sync continues', syncS: 'The new address picks up where this device left off. The old one locks after the move.',
+    devT: 'This device only', devS: 'Do the same once on each phone and computer.',
+    go: 'Move to the new address', goSub: 'A new window opens. Keep this one open until it says “Done”.', save: 'Save as a file', saveFirst: 'Save as a file', saveNext: '“Move to the new address” appears after this.',
+    open: 'Open MARLI', waitH: 'Moving in the other window', waitP: 'Keep this window open. When the new address has checked that everything arrived, this says “Done”.', waitBar: 'Sending and checking…', reopen: 'New window didn’t open?',
+    blockH: 'The browser didn’t open a new window', blockP: 'Allow pop-ups for this page and try again — or save everything as a file and restore it at the new address.', retry: 'Try again',
+    failH: 'Something didn’t arrive', failP: 'The new address checked, didn’t get everything, and removed what did arrive.', safeT: 'Everything here is as before', safeS: 'Nothing was lost.',
+    fileWay: 'If it fails again: save as a file, open the new address, then Settings → Backups → Restore from a file.',
+    doneH: 'Done — MARLI is at the new address', doneP: 'Everything arrived and every item was checked. Use the new address from now on. This one is locked so your data doesn’t split.', all: 'All',
+    movedH: 'MARLI is at the new address', movedP: 'This device moved on {d}. Nothing changes here any more.', again: 'Move again', againSub: '“Move again” only adds what’s missing — it never replaces anything.',
+    songs: 'Songs', lists: 'Lists and folders', studs: 'Students', sets: 'Settings and sign-in',
+    iosP: 'On iPhone the move goes through a file — a couple of minutes. A parent can help if needed.',
+    i1: 'Save as a file', i1s: 'Choose “Save to Files”.', i2: 'Open the new address in Safari', i3: 'Add to Home Screen', i3s: 'Share ↑ → Add to Home Screen',
+    i4: 'Restore from a file', i4s: 'At the new address: Settings → Backups → Restore from a file, then pick the saved file.',
+    saved: 'Saved: {f}', safari: 'Open in Safari', lock: 'Everything arrived — lock this one', lockSub: 'Tap only when the new address shows “Everything arrived”.',
+    err: 'Something went wrong: {e}',
+    fwH: 'MARLI has moved to a new address', fwP: 'Before you continue, move your songs and everything else from this device to the new address. Nothing is deleted here.', fwGo: 'Move and open', fwLink: 'Just open the link (move later)',
+  },
+};
+const box = document.getElementById('box');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
+const jget = (k) => { try { return JSON.parse(ls.get(k) || 'null'); } catch { return null; } };
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let lang = ls.get('gitara-lang') === 'en' ? 'en' : 'sr', T = L[lang]; // isto kao aplikacija (izabran jezik, inače srpski)
+const tr = (k, o = {}) => T[k].replace(/\{(\w+)\}/g, (_, x) => o[x] ?? '');
+// množina: sr 1 pesma, 2–4 pesme, 5+ pesama; en song/songs
+const W = { s: { sr: ['pesma', 'pesme', 'pesama'], en: ['song', 'songs'] }, l: { sr: ['lista', 'liste', 'lista'], en: ['list', 'lists'] }, u: { sr: ['učenik', 'učenika', 'učenika'], en: ['student', 'students'] }, i: { sr: ['stavka', 'stavke', 'stavki'], en: ['item', 'items'] } };
+const cnt = (n, w) => { if (lang === 'en') return `${n} ${n === 1 ? w.en[0] : w.en[1]}`; const a = n % 10, b = n % 100; return `${n} ${w.sr[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2]}`; };
+const sumLine = (c) => [cnt(c.songs, W.s), cnt(c.lists, W.l), cnt(c.students, W.u)].join(' · ');
+const fdate = (at) => new Date(at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'sr-Latn', { day: 'numeric', month: 'long', year: 'numeric' });
+// prosleđivač (dan prelaska): deljeni link sa stare adrese → isto mesto na novoj (posle prenosa podataka, ako ih ima)
+const FWD = !/predaja\.html$/.test(location.pathname), target = forwardUrl(location.href), shared = FWD && !!(location.hash || location.search);
+if (!FWD) ls.set('marli-pilot', '1');
+addEventListener('hashchange', () => { if (FWD && jget(MOVED)) location.replace(forwardUrl(location.href)); }); // nov link u istom prozoru // red „Nova adresa“ u Podešavanjima stare adrese (probni prelazak)
+
+function screen({ h, p, rows = [], btn = '', sub = '', alt = '', link = '', bar = '' }) {
+  box.innerHTML = `<img src="icons/marli-192.png" alt="" width="64" height="64" class="mig-logo">
+    <h1>${esc(h)}</h1><p class="muted mig-p">${esc(p)}</p>
+    ${rows.length ? `<div class="set-grp mig-rows">${rows.map((r) => `<div class="tch-row ${r[3] || ''}"><span class="sr-ic" aria-hidden="true">${r[0]}</span><span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></div>`).join('')}</div>` : ''}
+    ${bar ? `<div class="mig-bar mig-busy" role="progressbar" aria-label="${esc(bar)}"><i></i></div><p class="muted small mig-pt">${esc(bar)}</p>` : ''}
+    ${link ? `<a class="btn primary wide mig-go" href="${esc(link)}" target="_blank" rel="noopener" data-mg="link">${esc(btn)}</a>` : btn ? `<button type="button" class="btn primary wide mig-go" data-mg="go">${esc(btn)}</button>` : ''}
+    ${sub ? `<p class="muted small mig-sub">${esc(sub)}</p>` : ''}
+    ${alt ? `<button type="button" class="btn wide mig-alt" data-mg="alt">${esc(alt)}</button>` : ''}`;
+  box.querySelector('h1').focus?.();
+  return new Promise((res) => { box.onclick = (e) => { const b = e.target.closest('[data-mg]'); if (b) res(b.dataset.mg); }; });
+}
+const countRows = (c) => [['✓', T.songs, String(c.songs), 'mig-ok'], ['✓', T.lists, String(c.lists), 'mig-ok'], ...(c.students ? [['✓', T.studs, String(c.students), 'mig-ok']] : []), ['✓', T.sets, T.all, 'mig-ok']];
+
+function openDb() {
+  return new Promise((res, rej) => { const r = indexedDB.open('gitara'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onupgradeneeded = () => {}; });
+}
+let db = null;
+const readPack = async () => pack(db);
+
+/** Rezervna kopija: dnevna na Drive-u (do 3 dana) ili fajl sačuvan danas. */
+function backupState() {
+  const a = jget('marli-autobk') || {}, f = (jget('marli-bk') || {}).full;
+  if (f && f.where === 'file' && Date.now() - f.at < 864e5) return { ok: true, row: tr('bkFile', { d: fdate(f.at) }) };
+  if (a.at && Date.now() - a.at < 3 * 864e5) return { ok: true, row: tr('bkDrive', { d: fdate(a.at) }) };
+  return { ok: false };
+}
+/** Fajl sa celom bazom (sažet ako pregledač ume). iPhone: meni „Deli“ (Sačuvaj u Fajlove); ostali: preuzimanje. */
+async function saveFile() {
+  const p = await readPack();
+  const json = JSON.stringify(await encode(p));
+  const day = new Date().toISOString().slice(0, 10);
+  let blob = new Blob([json], { type: 'application/json' }), name = `MARLI-prenos-${day}.json`;
+  if (typeof CompressionStream === 'function') { blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); name += '.gz'; }
+  const file = new File([blob], name, { type: name.endsWith('.gz') ? 'application/gzip' : 'application/json' });
+  let done = false;
+  if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); done = true; } catch (e) { if (e && e.name === 'AbortError') return null; }
+  }
+  if (!done) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  const bk = jget('marli-bk') || {}; bk.full = { at: Date.now(), where: 'file' }; ls.set('marli-bk', JSON.stringify(bk));
+  return name;
+}
+
+let win = null, fails = 0;
+/** Slanje u novi prozor. mode: 'auto' (prazna adresa → tačna kopija; inače pita) ili 'add' (samo ono što nedostaje). */
+async function transfer(mode) {
+  // prozor se otvara odmah (pre bilo kakvog čekanja), dok pregledač još računa dodir — inače ga blokira
+  const reuse = win && !win.closed;
+  if (!reuse) win = window.open(NEW + '/?prijem=' + Date.now() + '#/prijem', 'marli-prijem');
+  if (win) ls.set(MOVING, String(Date.now())); // pre čitanja: ostale kartice stare adrese prelaze na ovu stranicu (nijedna izmena ne ostaje iza)
+  const p = await readPack(); p.mode = mode; if (FWD) p.next = target.slice(NEW.length);
+  if (reuse) win.postMessage({ t: 'marli-pack', pack: p }, NEW);
+  if (!win) { ls.del(MOVING); const r = await screen({ h: T.blockH, p: T.blockP, btn: T.retry, alt: T.save }); if (r === 'alt') { await saveFile(); return start(); } return transfer(mode); }
+  const result = new Promise((res) => {
+    const on = (e) => {
+      if (e.origin !== NEW || !e.data) return;
+      if (e.data.t === 'marli-ready') win.postMessage({ t: 'marli-pack', pack: p }, NEW);
+      if (e.data.t === 'marli-done') { removeEventListener('message', on); res(e.data); }
+    };
+    addEventListener('message', on);
+    const reopen = () => screen({ h: T.waitH, p: T.waitP, rows: [['⟳', T.waitBar, NEW.replace(/^https?:\/\//, '')]], bar: T.waitBar, alt: T.reopen }).then((r) => { if (r === 'alt') { win = window.open(NEW + '/?prijem=' + Date.now() + '#/prijem', 'marli-prijem'); reopen(); } });
+    reopen();
+  });
+  const r = await result;
+  ls.del(MOVING);
+  if (r.ok) { ls.set(MOVED, JSON.stringify({ to: NEW, at: Date.now(), counts: r.counts })); return moved(true); }
+  if (r.cancel) return start();
+  fails++;
+  const again = await screen({ h: T.failH, p: T.failP + (fails > 1 ? ' ' + T.fileWay : ''), rows: [['!', T.safeT, T.safeS, 'mig-warn']], btn: T.retry, alt: T.save });
+  if (again === 'alt') { await saveFile(); return start(); }
+  return transfer(mode);
+}
+
+async function moved(now) {
+  const m = jget(MOVED) || {};
+  const r = await screen({ h: now ? T.doneH : T.movedH, p: now ? T.doneP : tr('movedP', { d: fdate(m.at || Date.now()) }), rows: m.counts ? countRows(m.counts) : [], btn: T.open, alt: T.again, sub: T.againSub });
+  if (r === 'go') { location.href = FWD ? target : forwardUrl(location.href.replace(/predaja\.html.*$/, '')); return; }
+  return transfer('add');
+}
+
+async function iosRoute(c) {
+  let saved = '';
+  for (;;) {
+    const rows = [['1', T.i1, saved ? tr('saved', { f: saved }) : T.i1s, saved ? 'mig-ok' : ''], ['2', T.i2, NEW.replace('https://', '')], ['3', T.i3, T.i3s], ['4', T.i4, T.i4s]];
+    rows.unshift(['♪', T.what, sumLine(c)]);
+    const r = await screen({ h: T.h, p: T.iosP, rows,
+      btn: saved ? T.safari : T.i1, link: saved ? NEW + '/' : '', alt: saved ? T.lock : '', sub: saved ? T.lockSub : '' });
+    if (r === 'go') { try { saved = (await saveFile()) || saved; } catch (e) { alert(tr('err', { e: e && e.message })); } continue; }
+    if (r === 'alt') { ls.set(MOVED, JSON.stringify({ to: NEW, at: Date.now(), counts: c, file: 1 })); return moved(true); }
+  }
+}
+
+async function start() {
+  const p = await readPack(), c = counts(p);
+  if (isEmpty(p) && FWD) { location.replace(target); return; } // nikad korišćeno ovde (npr. deljeni link na novom uređaju) — odmah dalje
+  if (isEmpty(p)) { const r = await screen({ h: T.h, p: T.noneS, rows: [['✓', T.none, T.noneS, 'mig-ok']], btn: T.open }); if (r === 'go') location.href = NEW + '/'; return; }
+  if (isIOS) return iosRoute(c);
+  for (;;) {
+    const bk = backupState();
+    const rows = [
+      bk.ok ? ['✓', T.bkOk, bk.row, 'mig-ok'] : ['!', T.bkNo, T.bkNoS, 'mig-warn'],
+      ['♪', T.what, sumLine(c)],
+      ...(syncOn(p) ? [['⟳', T.syncT, T.syncS]] : []),
+      ['📱', T.devT, T.devS],
+    ];
+    const r = await screen({ h: FWD ? T.fwH : T.h, p: FWD ? T.fwP : T.p, rows, btn: bk.ok ? (FWD ? T.fwGo : T.go) : T.saveFirst, sub: bk.ok ? T.goSub : T.saveNext, alt: shared ? T.fwLink : bk.ok ? T.save : '' });
+    if (r === 'alt' && shared) { location.href = target; return; }
+    if (r === 'go' && bk.ok) return transfer('auto');
+    try { await saveFile(); } catch (e) { alert(tr('err', { e: e && e.message })); }
+  }
+}
+
+(async () => {
+  try {
+    db = await openDb();
+    const sl = await new Promise((res) => { try { const t = db.transaction('settings'), r = t.objectStore('settings').get('lang'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+    if (sl === 'en' || sl === 'sr') { lang = sl; T = L[lang]; document.documentElement.lang = lang; }
+    if (jget(MOVED)) { if (FWD) { location.replace(target); return; } return moved(false); }
+    return start();
+  } catch (e) { screen({ h: T.failH, p: tr('err', { e: (e && e.message) || e }) }); }
+})();
+</script>
+</body>
+</html>

@@ -1,10 +1,11 @@
 // Rad bez interneta: cela aplikacija se čuva u kešu i služi iz njega (uvek ista, usklađena verzija).
 // Nova verzija = novi broj u CACHE (scripts/update-sw.mjs). Aplikacija tada prikaže „Osveži“.
-const CACHE = "gitara-v267";
+const CACHE = "gitara-v268";
 const SHELL = [
   "./",
   "index.html",
   "privacy.html",
+  "predaja.html",
   "manifest.webmanifest",
   "src/activity.js",
   "src/attendance.js",
@@ -56,6 +57,7 @@ const SHELL = [
   "src/getReady.js",
   "src/guitarSamples.js",
   "src/handSvg.js",
+  "src/handoff.js",
   "src/headstockKnobs.js",
   "src/hints.js",
   "src/i18n-en.js",
@@ -111,6 +113,7 @@ const SHELL = [
   "src/practiceText.js",
   "src/practiceTrack.js",
   "src/prefsSync.js",
+  "src/prijem.js",
   "src/progress.js",
   "src/qr.js",
   "src/recComments.js",
@@ -208,6 +211,7 @@ const SHELL = [
   "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png",
   "icons/favicon-32.png",
+  "icons/marli-192.png",
   "assets/headstock.webp"
 ];
 // Retko korišćeni veliki fajlovi (PDF): preuzimaju se u pozadini, posle instalacije, da ne usporavaju prvo otvaranje.
@@ -292,7 +296,7 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // Navigacija na samu aplikaciju → keširana početna strana; ostale stranice (npr. privacy.html) → svoj fajl
-    const isPage = e.request.mode === "navigate" && !/\/privacy\.html$/.test(url.pathname);
+    const isPage = e.request.mode === "navigate" && !/\/(privacy|predaja)\.html$/.test(url.pathname); // v2.5.90: predaja.html (prelazak na novu adresu)
     // ?v=… u adresi (dodaje se pri objavi) samo sprečava mešanje verzija u kešu pregledača — ovde je svejedno
     const cached = await cache.match(isPage ? "./" : e.request, { ignoreSearch: true })
       || (LAZY.some(u => url.pathname.endsWith("/" + u)) ? await caches.match(e.request, { ignoreSearch: true }) : null); // još u starom kešu

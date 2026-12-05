@@ -8,8 +8,8 @@ and in each user's own Google Drive, with backup and restore).
 
 | Service | What for | Plan / cost | Limits that matter | Notes |
 |---|---|---|---|---|
-| Cloudflare Pages (`marli`) | Hosting the app (from 2.5.90; switch day 2.5.91) | Free | 500 builds/month and 1 at a time **per account, shared with Tomislav**; 20,000 files, 25 MiB per file (MARLI: ~460 files, ~26 MB); static requests unlimited | Builds `node scripts/build-site.mjs` → `_site`, production branch `main` only. No Functions, no Access. Private repo works on Free. |
-| GitHub Pages (`bagaljivko.github.io/Gitara`) | Old address; stays forever as a forwarder after switch day | Free | Public repo | Same build script (`deploy.yml`). |
+| Cloudflare Pages (`marli` → **https://marli-3jc.pages.dev**) | Hosting the app (from 2.5.90; switch day 2.5.91) | Free | 500 builds/month and 1 at a time **per account, shared with Tomislav**; 20,000 files, 25 MiB per file (MARLI: ~460 files, ~26 MB); static requests unlimited | Builds `node scripts/build-site.mjs` → `_site`, production branch `main` only. No Functions, no Access. Private repo works on Free. |
+| GitHub Pages (`bagaljivko.github.io/Gitara`) | Old address; stays forever as a forwarder after switch day (**never delete the public `Gitara` repo or its Pages** — old share links and printed QR codes depend on it) | Free | Public repo | Until switch day: same build script (`deploy.yml`). After: `scripts/build-forwarder.mjs` output (forwarder page, privacy page, retiring service worker; no app code). |
 | GitHub Actions | Tests on push, nightly full suite | Free | 2,000 min/month once the repo is private (nightly ≈ 360) | |
 | Google Cloud project "MARLI" | Sign-in (OAuth client "MARLI web"), Drive API, YouTube Data API; public share key (`SHARE_API_KEY`, referrer-restricted) | Free | API quotas per project | Authorized origins / key referrers: github.io and the Cloudflare address. |
 | Each user's Google Drive | Sync, backups, recordings, sharing, teacher–student boxes | User's own (free 15 GB) | User's storage | We never hold user data. |

@@ -45,12 +45,12 @@ export async function migrationDone() {
 // ---------------- ekran (preko cele aplikacije; bez „Kasnije“ i bez ✕) ----------------
 const G_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="mg-g"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/></svg>';
 let gate = null;
-function screen({ h, p, rows = [], btn = '', g = false, sub = '', alt = '', prog = null }) {
+export function screen({ h, p, rows = [], btn = '', g = false, sub = '', alt = '', prog = null }) {
   if (!gate) { gate = document.createElement('div'); gate.id = 'migGate'; gate.className = 'mig-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); document.body.appendChild(gate); document.body.classList.add('mig-open'); }
   gate.innerHTML = `<section class="view mig-box">
-    <img src="icons/icon-192.png" alt="" width="64" height="64" class="mig-logo">
+    <img src="icons/marli-192.png" alt="" width="64" height="64" class="mig-logo">
     <h1>${esc(h)}</h1><p class="muted mig-p">${p}</p>
-    ${rows.length ? `<div class="set-grp mig-rows">${rows.map((r) => `<div class="tch-row"><span class="sr-ic" aria-hidden="true">${r[0]}</span><span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></div>`).join('')}</div>` : ''}
+    ${rows.length ? `<div class="set-grp mig-rows">${rows.map((r) => `<div class="tch-row ${r[3] || ''}"><span class="sr-ic" aria-hidden="true">${r[0]}</span><span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></div>`).join('')}</div>` : ''}
     ${prog ? `<div class="mig-bar" role="progressbar" aria-valuenow="${prog.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${prog.pct}%"></i></div><p class="muted small mig-pt">${esc(prog.t)}</p>` : ''}
     ${btn ? `<button type="button" class="btn primary wide mig-go" data-mg="go">${g ? G_ICON : ''}${esc(btn)}</button>` : ''}
     ${sub ? `<p class="muted small mig-sub">${esc(sub)}</p>` : ''}
@@ -58,7 +58,7 @@ function screen({ h, p, rows = [], btn = '', g = false, sub = '', alt = '', prog
   </section>`;
   return new Promise((resolve) => { gate.onclick = (e) => { const b = e.target.closest('[data-mg]'); if (b) resolve(b.dataset.mg); }; });
 }
-function closeGate() { gate?.remove(); gate = null; document.body.classList.remove('mig-open'); }
+export function closeGate() { gate?.remove(); gate = null; document.body.classList.remove('mig-open'); }
 const masked = (email) => { const [u, d] = String(email || '').split('@'); return u && d ? `${u.slice(0, 5)}…@${d}` : email || ''; };
 const safeRow = () => ['🔒', t('mig.safeT'), t('mig.safeS')];
 

@@ -13,6 +13,7 @@ class Store {
 }
 class ObjectStoreHandle {
   constructor(tx, st) { this.tx = tx; this.st = st; }
+  get keyPath() { return this.st.keyPath; } // v2.5.90: handoff.js (upis sa ili bez spoljnog ključa)
   createIndex(name, path) { this.st.indexes[name] = path; return {}; }
   index(name) { const path = this.st.indexes[name]; const all = () => this.st.sorted().filter(([, v]) => v && v[path] !== undefined);
     return { getAll: (q) => this.tx.req(() => all().filter(([, v]) => q === undefined || v[path] === q).map(([, v]) => clone(v))),

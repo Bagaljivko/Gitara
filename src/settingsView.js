@@ -13,6 +13,7 @@ import { driveState, onDriveChange, connect as driveConnect, disconnect as drive
 import { isStandalone, isIOS, isComputer, canPromptInstall, promptInstall } from './install.js';
 import { checkForUpdate, appUrl } from './update.js';
 import { WAKE_MODES, WAKE_MINUTES } from './wakelock.js';
+import { OLD, NEW } from './handoff.js';
 import { NOTE_NAMES, noteNamesPref, setNoteNamesPref } from './naming.js';
 
 export async function renderSettings(root) {
@@ -181,7 +182,7 @@ export async function renderSettings(root) {
 
     <div class="card about-card" id="aboutCard">
       <h2>${t('about.title')}</h2>
-      <button type="button" class="about-ico" id="aboutIco" aria-label="${t('about.replay')}"><img src="icons/icon-192.png" alt="" width="88" height="88"></button>
+      <button type="button" class="about-ico" id="aboutIco" aria-label="${t('about.replay')}"><img src="icons/marli-192.png" alt="" width="88" height="88"></button>
       <button type="button" class="about-name" id="aboutName" aria-label="${t('about.replay')}">MARLI</button>
       <p class="about-acr">${t('about.acr')}</p>
       <p class="about-ver" id="aboutVer">${t('about.version', { v: APP_VERSION })}</p>
@@ -189,6 +190,7 @@ export async function renderSettings(root) {
       <div class="about-tours"><button type="button" class="btn small about-tour" id="aboutTour">🧭 ${t('tour.full')}</button><button type="button" class="btn small" id="aboutTourT">🧑‍🏫 ${t('tour.teacher')}</button></div>
       <button type="button" class="link-btn small" id="aboutTourS">${t('tour.short')}</button>
       <p class="about-off">${t('about.offline')}</p>
+      <p class="about-off small muted">© 2026 MARLI · ${t('about.rights')}</p>
       <p class="about-hint">${t('about.hint')}</p>
     </div>
     <div class="about muted small">
@@ -226,6 +228,7 @@ export async function renderSettings(root) {
     verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500);
     if (verTaps < 5) return;
     verTaps = 0;
+    try { if (location.origin === OLD && !localStorage.getItem('marli-pilot')) { localStorage.setItem('marli-pilot', '1'); toast(t('mv.unlocked')); } } catch {} // v2.5.90: probni prelazak na novu adresu (i u aplikaciji sa početnog ekrana na iPhone-u)
     const L = await import('./practiceListen.js');
     $('prDbg').hidden = false;
     $('prDbgOn').checked = L.debugEnabled();
@@ -286,6 +289,8 @@ export async function renderSettings(root) {
     privacy: '<path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9zm-8-2a3 3 0 0 1 6 0v2H9z"/>',
   };
   const ico = (k, cls = '') => `<span class="sr-ic ${cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg></span>`;
+  // v2.5.90: prelazak na novu adresu — samo na staroj adresi; do dana prelaska samo za probni prelazak (5 dodira na verziju)
+  const moveRow = () => { try { if (location.origin !== OLD || !localStorage.getItem('marli-pilot')) return ''; } catch { return ''; } return `<a class="set-row" id="shMove" href="predaja.html"><span class="sr-ic" aria-hidden="true">↗</span><span class="sr-t">${t('mv.row')}</span><span class="sr-v">${esc(NEW.replace('https://', ''))}</span><span class="sr-chev" aria-hidden="true">›</span></a>`; };
   const rowH = (k, title, cls = '') => dets[k] && !dets[k].hidden ? `<button type="button" class="set-row" data-open="${k}">${ico(k, cls)}<span class="sr-t">${title}</span><span class="sr-v" data-v="${k}"></span><span class="sr-chev" aria-hidden="true">›</span></button>` : '';
   const home = document.createElement('div');
   home.className = 'set-home';
@@ -294,7 +299,7 @@ export async function renderSettings(root) {
       <span class="sh-stats"><span class="sh-st"><small>${t('set.h.sync')}</small><b id="shSync"></b></span><span class="sh-st"><small>${t('set.h.backup')}</small><b id="shBk"></b></span><span class="sh-st"><small>${t('set.h.key')}</small><b id="shKey"></b></span></span></button>
     <h3 class="set-sec">${t('set.s.play')}</h3><div class="set-grp">${rowH('tuner', t('set.tunerTitle'), 'g')}${rowH('songs', t('set.songsTitle'))}${rowH('screen', t('set.g.screen'))}<button type="button" class="set-row" id="shStrings"><span class="sr-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M9 3v18M13 3v18M17 3v18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></span><span class="sr-t">${t('str.title')}</span><span class="sr-v" id="shStringsV"></span><span class="sr-chev" aria-hidden="true">›</span></button><button type="button" class="set-row" id="shKid"><span class="sr-ic" aria-hidden="true">⭐</span><span class="sr-t">${t('kid.title')}</span><span class="sr-v" id="shKidV"></span><span class="sr-chev" aria-hidden="true">›</span></button><button type="button" class="set-row" id="shInt"><span class="sr-ic" aria-hidden="true">🎯</span><span class="sr-t">${t('int.title')}</span><span class="sr-v">${t('int.row')}</span><span class="sr-chev" aria-hidden="true">›</span></button></div>
     <h3 class="set-sec">${t('set.s.app')}</h3><div class="set-grp">${rowH('lang', t('set.g.lang'))}${rowH('scan', t('set.g.key'))}</div>
-    <h3 class="set-sec">${t('set.s.data')}</h3><div class="set-grp">${rowH('drive', t('set.g.sync'))}${rowH('file', t('bk.title'), 'g')}${rowH('shared', t('shared.title'))}</div>
+    <h3 class="set-sec">${t('set.s.data')}</h3><div class="set-grp">${rowH('drive', t('set.g.sync'))}${rowH('file', t('bk.title'), 'g')}${rowH('shared', t('shared.title'))}${moveRow()}</div>
     <h3 class="set-sec">${t('tch.section')}</h3><div class="set-grp">${rowH('teach', t('tch.sectionRow'), 'n')}<a class="set-row set-tch" id="shTch" href="#/ucenici" hidden>${ico('teach', 'g')}<span class="sr-t">${t('tch.students')}</span><span class="sr-v" id="shTchN"></span><span class="sr-chev" aria-hidden="true">›</span></a></div>
     <h3 class="set-sec">${t('set.s.more')}</h3><div class="set-grp">
       <button type="button" class="set-row" data-act="fb">${ico('fb', 'g')}<span class="sr-t">${t('fb.title')}</span><span class="sr-v">${t('fb.rowSub')}</span><span class="sr-chev" aria-hidden="true">›</span></button>${rowH('pc', t('pc.title'), 'n')}${rowH('install', t('set.installTitle'), 'n')}

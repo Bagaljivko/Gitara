@@ -4,6 +4,7 @@ import { settings, songs as songsDb, events as dbEvents } from './db.js';
 import { setWakeZone } from './wakelock.js';
 import { onNamingChange, loadNoteNamesPref } from './naming.js';
 import { needsUpgrade, CV } from './songmodel.js';
+import { OLD, MOVED, MOVING } from './handoff.js';
 // v1.81: kartica „Učenici“ (prva) — samo nastavnik i samo na računaru; broj = otvoreni zahtevi
 const DESK_NAV = matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)');
 let teachNavT = 0;
@@ -25,7 +26,14 @@ function refreshTeachNav() {
 }
 addEventListener('marli-teach', refreshTeachNav);
 
+// v2.5.90: stara adresa posle prelaska na novu (ili usred prenosa u drugoj kartici) → predaja.html; ovde se više ništa ne
+// menja (inače bi se podaci razdvojili na dve adrese, a sinhronizacija bi imala dva ista uređaja)
+const movedAway = () => { try { const mv = Number(localStorage.getItem(MOVING)); return location.origin === OLD && !!(localStorage.getItem(MOVED) || (mv && Date.now() - mv < 15 * 60e3)); } catch { return false; } };
+if (movedAway()) { location.replace('predaja.html'); await new Promise(() => {}); }
+addEventListener('storage', (e) => { if ((e.key === MOVED || e.key === MOVING) && movedAway()) location.replace('predaja.html'); });
 await i18nReady; // engleski prevod (ako je izabran) mora biti učitan pre prvog prikaza
+// v2.5.90: nova adresa prima sve sa stare — pre ostatka aplikacije (ništa podrazumevano ne sme da se upiše usred prijema)
+if (location.hash.startsWith('#/prijem')) await (await import('./prijem.js')).receive();
 
 // Ekrani osim tunera se učitavaju tek kad zatrebaju (brže prvo otvaranje).
 const lazy = (load) => { let p; return () => (p ||= load()); };

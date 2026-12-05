@@ -3742,9 +3742,9 @@ img.tch-av.tch-ph { object-fit: cover; background: #222; padding: 0; }
 .nas-no, .st-ovlink { display: inline-flex; align-items: center; min-height: 44px; }
 .nf-view .btn.wide { margin-top: 14px; }
 /* v2.5.66: prelazak na novu Google vezu — ekran preko cele aplikacije (isti delovi kao ostatak: naslov, grupa redova, dugmad) */
-.mig-gate { position: fixed; inset: 0; z-index: 10000; background: var(--bg); overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
+.mig-gate { position: fixed; inset: 0; z-index: 10000; background: var(--bg); overflow: auto; display: flex; justify-content: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
 body.mig-open { overflow: hidden; }
-.mig-box { max-width: 460px; width: 100%; }
+.mig-box { max-width: 460px; width: 100%; margin: auto 0; } /* v2.5.90: na niskom ekranu (1366×768) vrh se ne seče — margin:auto umesto align-items:center */
 .mig-logo { border-radius: 16px; display: block; margin: 0 0 18px; }
 .mig-box h1 { margin: 0 0 10px; }
 .mig-p { margin: 0 0 18px; font-size: 1.05rem; line-height: 1.45; }
@@ -3756,6 +3756,19 @@ body.mig-open { overflow: hidden; }
 .mig-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 0 0 10px; }
 .mig-bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
 .mig-pt { margin: 0; }
+/* v2.5.90: prelazak na novu adresu — podnaslovi u više redova, boja stanja, traka dok se čeka */
+.mig-rows .tch-row { cursor: default; }
+.mig-rows .tch-row small { white-space: normal; }
+.mig-rows .tch-row > span:last-child { min-width: 0; }
+.mig-ok .sr-ic { color: var(--ok); }
+.mig-warn .sr-ic { color: var(--danger); }
+.mig-warn b { color: var(--danger); }
+.mig-rows .sr-ic img { width: 28px; height: 28px; border-radius: 7px; }
+.mig-busy i { width: 35%; animation: mig-busy 1.4s ease-in-out infinite; }
+@keyframes mig-busy { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) { .mig-busy i { animation: none; width: 100%; opacity: .5; } }
+@media (max-width: 600px) { .mig-box { margin-top: 0; } } /* telefon: od vrha, bez praznog prostora iznad logotipa */
+a.mig-go { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
 /* v2.5.68: traka „Nova verzija — Osveži“ mora da se vidi i preko ekrana prelaska (inače se zaglavljen ne može ažurirati) */
 body.mig-open .modal-backdrop { z-index: 10002; } /* v2.5.69: pitanje nikad ispod ekrana prelaska */
 body.mig-open .update-bar { z-index: 10001; bottom: calc(env(safe-area-inset-bottom) + 12px); }

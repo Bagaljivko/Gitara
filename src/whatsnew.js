@@ -5,6 +5,10 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.90', date: '2026-12-05', items: [
+    { i: '🛡️', go: '#/podesavanja', sr: ['Rezervna kopija nosi sve', 'Sada se automatski proverava da rezervna kopija nosi svaki podatak pesme (ritam, štimovanje, video, beleške, saveti…), pa se pri vraćanju ništa ne gubi.'], en: ['Backups carry everything', 'The app now checks automatically that a backup carries every part of a song (rhythm, tuning, video, comments, tips…), so nothing is lost when you restore.'] },
+    { i: '©️', sr: ['Sva prava zadržana', 'U „O aplikaciji“ je sada i napomena da kod, dizajn i sadržaj MARLI-ja nije dozvoljeno kopirati.'], en: ['All rights reserved', '“About” now notes that MARLI’s code, design and content may not be copied.'] },
+  ] },
   { v: '2.5.89', date: '2026-12-05', items: [
     { i: '🩺', go: '#/podesavanja', sr: ['Dijagnostika sa beleškom', 'Pre slanja dijagnostike možeš ukratko da napišeš šta se desilo. Šta se tačno šalje vidiš ispod, sklopljeno. Ključevi, tokeni i imejlovi se nikad ne beleže u zapis.'], en: ['Diagnostics with a note', 'Before sending diagnostics you can briefly write what happened. What exactly gets sent is folded below. Keys, tokens and emails are never written to the log.'] },
     { i: '🛠️', sr: ['Utisci se više ne gube', 'Dve poruke poslate u istom trenutku su se ponekad brisale zajedno, pa jedna nije stizala. Ispravljeno.'], en: ['Feedback no longer lost', 'Two messages sent at the same moment were sometimes removed together, so one never arrived. Fixed.'] },
