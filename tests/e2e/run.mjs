@@ -37,7 +37,7 @@ function serve(dir) {
 }
 function buildCopy() { return buildSite(mkdtempSync(join(tmpdir(), 'marli-built-'))); } // isti koraci kao objava (scripts/build-site.mjs)
 
-const FEEDBACK_URL = readFileSync(join(ROOT, 'src/feedback.js'), 'utf8').match(/FEEDBACK_URL = '([^']+)'/)[1]; // prava tabela — u testovima se presreće
+const FEEDBACK_URL = readFileSync(join(ROOT, 'src/handoff.js'), 'utf8').match(/EVENT_URL = '([^']+)'/)[1]; // prava tabela — u testovima se presreće
 const allSpecs = readdirSync(join(HERE, 'specs')).filter((f) => f.endsWith('.mjs')).sort().map((f) => f.replace('.mjs', ''));
 if (args.includes('--list')) { for (const id of allSpecs) { const m = await import(pathToFileURL(join(HERE, 'specs', id + '.mjs'))); console.log(id.padEnd(22), (m.serial ? '[sam] ' : '') + m.name); } process.exit(0); }
 const specs = WORKER ? arg('--specs').split(',').filter(Boolean) : allSpecs.filter((id) => !only || only.some((o) => id.includes(o)));

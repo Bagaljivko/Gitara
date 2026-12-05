@@ -8,7 +8,8 @@ import { APP_VERSION } from './version.js';
 import { esc, dialog, toast } from './ui.js';
 import { redact } from './diagLog.js';
 
-export const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbx9Uu-sO1FXPx2RLZQT0uP-Y1Qw6st7AowyorXv-otlDBNysNi55xF0WwmgSiGzcg25/exec';
+import { EVENT_URL } from './handoff.js';
+export const FEEDBACK_URL = EVENT_URL; // ista tabela (adresa je u handoff.js, koji radi i bez ostatka aplikacije)
 const QKEY = 'marli-fb-q', AKEY = 'marli-fb-ask', MAXQ = 20;
 const url = () => { try { return localStorage.getItem('marli-fb-url-test') || FEEDBACK_URL; } catch { return FEEDBACK_URL; } }; // test: lažna adresa
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };

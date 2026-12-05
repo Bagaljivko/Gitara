@@ -284,3 +284,17 @@ test('liste i folderi se broje iz pravih nizova', async () => {
   await D.settings.set('setlists', [{ id: '1' }, { id: '2' }]); await D.settings.set('folders', [{ id: 'f' }]); await D.settings.set('courses', [{ id: 'c' }]);
   assert.equal(H.counts(await H.pack(db)).lists, 4);
 });
+
+test('zaglavljen prelazak se javlja sam: samo ID uređaja, vrsta, verzija — bez imejla', async () => {
+  const sent = [], f0 = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { sent.push({ u, body: JSON.parse(o.body) }); return {}; };
+  try {
+    localStorage.setItem('marli-fb-url-test', 'https://lazno/'); localStorage.setItem('marli-fb-email', 'neko@primer.rs');
+    H.report('stara: nova adresa se ne javlja 95 s', '2.5.90');
+    assert.equal(sent.length, 1); assert.equal(sent[0].u, 'https://lazno/');
+    const b = sent[0].body;
+    assert.equal(b.kind, 'event'); assert.equal(b.step, 'nova adresa'); assert.equal(b.ok, 'ne'); assert.equal(b.email, '');
+    assert.match(b.note, /^zaglavljeno · stara: nova adresa se ne javlja 95 s · /); assert.match(b.uid, /^d/); assert.equal(b.version, '2.5.90');
+    assert.ok(!JSON.stringify(b).includes('primer.rs'), 'imejl nikad ne ide');
+  } finally { globalThis.fetch = f0; }
+});

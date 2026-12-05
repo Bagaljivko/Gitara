@@ -163,6 +163,22 @@ export function decode(v) {
   }
   return v;
 }
+/**
+ * Zaglavljen prelazak → događaj u tabelu (list Prelazak), sam od sebe. Samo ID uređaja, vrsta uređaja, verzija i vremena —
+ * bez imena i imejla. Bez uvoza (radi i na stranici za preusmeravanje); u testovima samo na lažnu adresu.
+ */
+export const EVENT_URL = 'https://script.google.com/macros/s/AKfycbx9Uu-sO1FXPx2RLZQT0uP-Y1Qw6st7AowyorXv-otlDBNysNi55xF0WwmgSiGzcg25/exec';
+export function report(note, ver = '') {
+  try {
+    const ls = localStorage, u = ls.getItem('marli-fb-url-test') || (navigator.webdriver ? '' : EVENT_URL);
+    if (!u) return;
+    let uid = ls.getItem('marli-dev'); if (!uid) { uid = 'd' + Math.random().toString(36).slice(2, 10); ls.setItem('marli-dev', uid); }
+    const ua = navigator.userAgent || '', app = (typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'aplikacija' : 'pregledač';
+    const device = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'drugo';
+    const body = JSON.stringify({ kind: 'event', step: 'nova adresa', ok: 'ne', note: `zaglavljeno · ${note} · ${app}`, email: '', uid, version: ver, lang: ls.getItem('gitara-lang') || '', device, at: Date.now() });
+    fetch(u, { method: 'POST', mode: 'no-cors', body, keepalive: true }).catch(() => {});
+  } catch {}
+}
 export const isRaw = (d) => !!(d && d.app === 'marli' && d.type === 'raw' && d.stores && typeof d.stores === 'object');
 
 /** Stara adresa → ista stranica na novoj (deljeni linkovi: #pesma=, #g=, #d/, #c/, ?d=, čas, docs…), ceo #… i ?… ostaju. */

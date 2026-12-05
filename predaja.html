@@ -18,7 +18,7 @@
      odvojene podatke) — preko fajla. Ovde se ništa ne briše. -->
 <div class="mig-gate" id="gate" role="dialog" aria-modal="true"><section class="view mig-box" id="box" aria-live="polite"></section></div>
 <script type="module">
-import { NEW, MOVED, MOVING, pack, counts, isEmpty, syncOn, encode, forwardUrl } from './src/handoff.js';
+import { NEW, MOVED, MOVING, pack, counts, isEmpty, syncOn, encode, forwardUrl, report } from './src/handoff.js';
 
 const L = {
   sr: {
@@ -133,10 +133,14 @@ async function transfer(mode) {
   if (win) ls.set(MOVING, String(Date.now())); // pre čitanja: ostale kartice stare adrese prelaze na ovu stranicu (nijedna izmena ne ostaje iza)
   const p = await readPack(); p.mode = mode; if (FWD) p.next = target.slice(NEW.length);
   if (reuse) win.postMessage({ t: 'marli-pack', pack: p }, NEW);
-  if (!win) { ls.del(MOVING); const r = await screen({ h: T.blockH, p: T.blockP, btn: T.retry, alt: T.save }); if (r === 'alt') { await saveFile(); return start(); } return transfer(mode); }
+  if (!win) { ls.del(MOVING); report('stara: prozor blokiran'); const r = await screen({ h: T.blockH, p: T.blockP, btn: T.retry, alt: T.save }); if (r === 'alt') { await saveFile(); return start(); } return transfer(mode); }
   const result = new Promise((res) => {
+    // nova adresa se ne javlja 20 s → tabela, samo od sebe (ako je ova strana bila uspavana, vreme to pokaže)
+    const t0 = Date.now(); let heard = false;
+    setTimeout(() => { if (!heard) report(`stara: nova adresa se ne javlja ${Math.round((Date.now() - t0) / 1000)} s · ${counts(p).songs} pesama`); }, 20000);
     const on = (e) => {
       if (e.origin !== NEW || !e.data) return;
+      heard = true;
       if (e.data.t === 'marli-ready') win.postMessage({ t: 'marli-pack', pack: p }, NEW);
       if (e.data.t === 'marli-done') { removeEventListener('message', on); res(e.data); }
     };

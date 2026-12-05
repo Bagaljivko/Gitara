@@ -9,6 +9,7 @@ import { nextVersion } from './syncClock.js';
 import { EXCL_SETTINGS, EXCL_LOCAL } from './backups.js';
 import { screen, closeGate } from './migrate.js';
 import * as H from './handoff.js';
+import { APP_VERSION } from './version.js';
 import { canPromptInstall, promptInstall, isIOS, isStandalone } from './install.js';
 
 const FAILS = 'marli-recv-fails';
@@ -86,16 +87,19 @@ async function done(c, sync) {
 export async function receive() {
   try { navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} // da bi „Dodaj na početni ekran“ bilo moguće
   const op = window.opener;
-  if (!op) { await screen({ h: t('rcv.noOpenerT'), p: esc(t('rcv.noOpenerP')), btn: t('rcv.open') }); return toApp(); }
+  const stuck = (note) => H.report('nova: ' + note, APP_VERSION); // zaglavljeno → tabela, samo od sebe
+  if (!op) { stuck('otvorena bez stare adrese'); await screen({ h: t('rcv.noOpenerT'), p: esc(t('rcv.noOpenerP')), btn: t('rcv.open') }); return toApp(); }
+  const t0 = Date.now(); let pings = 0;
+  setTimeout(() => { if (!busy) stuck(`stara adresa ne šalje ${Math.round((Date.now() - t0) / 1000)} s · ${pings} poziva`); }, 20000);
   screen({ h: t('rcv.waitT'), p: esc(t('rcv.waitP')), prog: { pct: 20, t: t('rcv.waiting') } });
   let busy = false;
-  const ping = setInterval(() => { try { op.postMessage({ t: 'marli-ready' }, H.OLD); } catch {} }, 400);
+  const ping = setInterval(() => { pings++; try { op.postMessage({ t: 'marli-ready' }, H.OLD); } catch {} }, 400);
   addEventListener('message', (e) => { // i ponovni pokušaj sa stare adrese stiže ovde (isti prozor)
     if (e.origin !== H.OLD || !e.data || e.data.t !== 'marli-pack' || busy || !H.isRaw(e.data.pack)) return;
     busy = true; clearInterval(ping);
     apply(e.data.pack, (m) => { try { op.postMessage(m, H.OLD); } catch {} }).finally(() => { busy = false; });
   });
-  setTimeout(() => { if (!busy && document.querySelector('#migGate')) { clearInterval(ping); screen({ h: t('rcv.lateT'), p: esc(t('rcv.lateP')), btn: t('rcv.open') }).then(toApp); } }, 60000);
+  setTimeout(() => { if (!busy && document.querySelector('#migGate')) { clearInterval(ping); stuck('odustala posle 60 s'); screen({ h: t('rcv.lateT'), p: esc(t('rcv.lateP')), btn: t('rcv.open') }).then(toApp); } }, 60000);
   return new Promise(() => {});
 }
 
