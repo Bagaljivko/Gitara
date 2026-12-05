@@ -71,6 +71,10 @@ Cookbook last read: 2026-12-04 · rules/shared-free-services.md
 - When something works well, add it to the Cookbook: TEMPLATE.md for entries, starter/ for setup every new project
   needs. Add an INDEX.md and a CHANGELOG.md line, run agents/cookbook-keeper.md, commit to main. No secrets or
   personal data; update an existing entry rather than duplicating it.
+- After adding to the Cookbook, tell me what you added and why.
+
+**Ko koristi MARLI:** nastavnici, škole i učenici (ne samo lična aplikacija). Ostaje bez servera: svaki korisnik ima
+svoj Google Drive i svoj Gemini ključ.
 
 ## Agenti (samo na zahtev)
 - U `.claude/agents/`: `marli-ideje` (proizvod + akustika: predlozi poboljšanja i novih funkcija), `marli-uklapanje`
