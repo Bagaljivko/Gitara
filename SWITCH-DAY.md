@@ -18,7 +18,7 @@ Old address `https://bagaljivko.github.io/Gitara/` → new address `https://marl
 1. **Claude:** push 2.5.91 to `main` (green `verify --release`): share links / QR / docs / README / privacy / manifest / nightly / verify → new address; GitHub Pages deploy removed from the app repo (the last github.io deployment stays up until step 2).
 2. **Owner:** rename `Gitara` → `marli-app`, then immediately `gitara-forwarder` → `Gitara`. (The "not found" window starts with the first rename.)
 3. **Claude:** re-run the forwarder Pages deploy; measure how long github.io/Gitara returned "not found"; run the checks below.
-4. **Claude:** confirm Cloudflare still builds `marli-app` (push a no-op docs change only if needed — never an empty commit).
+4. **Claude:** confirm Cloudflare still builds `marli-app` (Cloudflare's GitHub app must have the app repo selected — on 2026-12-05 it only had TOMISLAV, so Gitara pushes were never built) (push a no-op docs change only if needed — never an empty commit).
 5. **Owner (after Claude's OK):** make `marli-app` private.
 
 **Rollback (before step 5):** rename back (`Gitara` → `gitara-forwarder`, `marli-app` → `Gitara`) — the old app is served again within minutes. Nothing on users' devices is deleted at any point.
