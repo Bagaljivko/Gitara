@@ -34,6 +34,7 @@ Last updated: 2026-12-05 · current release: 2.5.89
 
 | Item | Size | Source | Notes |
 |---|---|---|---|
+| **Live class: "follow the teacher"** (everyone sees the teacher's screen/song in real time) | L | owner (2026-12-05: "something we want to do in the future") | Needs a real server — Drive polling is too slow and could pause students' own sync and backup. When we get to it: run the services scout (free options, children's privacy, data region), keep it optional on top of the no-server base (offline and own-Drive keep working without it). |
 | **One pitch detector** (tuner and games use two copies) | M | product-fit agent | Decided not to merge (2.5.82): the games' copy is deliberate so game changes can never affect the tuner; the core (yin) is already shared in audio.js. Chromatic mode reuses the games' any-note mode instead. |
 | **Clean up after the move** | S | product-fit agent | Pre-move safety copy stays on devices forever; "Get songs from the old connection" row is permanent; unused texts. Cleanup release planned ~60 days after 2.5.66. | Not before late January 2027 (2.5.66 shipped 2026-11-27). |
 
@@ -51,7 +52,6 @@ Last updated: 2026-12-05 · current release: 2.5.89
 
 | Item | Why |
 |---|---|
-| **Live "follow the teacher"** over Google Drive | No server. With a full class it could pause students' own sync and backup for up to 15 minutes. Needs a real server — a separate decision. *All agents.* |
 | **Students seeing each other** (member lists, rankings, class streaks, group chat) | The app promises "ne vide jedni druge"; many users are children. |
 | **Licensed song catalogue, video courses, invoicing/payments** | Cost and legal burden far from the app's core. *Competition agent.* |
 | **Left-handed mode** | Owner: not needed. |
