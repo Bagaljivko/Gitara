@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>MARLI — Politika privatnosti / Privacy policy</title>
+  <meta name="description" content="Politika privatnosti aplikacije MARLI (ranije Gitara) / MARLI (formerly Gitara) privacy policy">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <style>
+    :root { --bg: #000; --surface: #0f1013; --line: #262930; --text: #eceef2; --muted: #9aa1ad; --accent: #f5a524; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { touch-action: pan-x pan-y; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    header img { width: 44px; height: 44px; border-radius: 10px; }
+    h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+    h2 { font-size: 1.15rem; margin: 0 0 6px; color: var(--accent); }
+    h3 { font-size: 1rem; margin: 18px 0 4px; }
+    p, li { color: var(--text); }
+    ul { padding-left: 1.2em; margin: 6px 0; }
+    li { margin: 4px 0; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .lang-nav { display: flex; gap: 8px; margin: 14px 0 6px; }
+    .lang-nav a, .back { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 16px 0; }
+    a { color: var(--accent); }
+    code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: .9em; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+    footer { margin-top: 24px; }
+  </style>
+  <script>
+    // Bez zumiranja (osećaj prave aplikacije). iOS Safari ignoriše user-scalable=no, pa:
+    // 1) blokiraj njegove pinch gestove, 2) otkaži svaki pokret sa dva ili više prstiju.
+    (function () {
+      var stop = function (ev) { ev.preventDefault(); };
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) { document.addEventListener(e, stop, { passive: false }); });
+      document.addEventListener('touchmove', function (ev) {
+        if (ev.touches.length > 1 || (ev.scale !== undefined && ev.scale !== 1)) ev.preventDefault();
+      }, { passive: false });
+    })();
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/icon-192.png" alt="">
+    <div>
+      <h1>MARLI</h1>
+      <div class="muted">Politika privatnosti · Privacy policy</div>
+    </div>
+  </header>
+  <nav class="lang-nav" aria-label="Jezik / Language">
+    <a href="#sr" hreflang="sr">Srpski</a>
+    <a href="#en" hreflang="en">English</a>
+  </nav>
+  <p class="muted">Poslednja izmena / Last updated: 9. 11. 2026.</p>
+
+  <section id="sr" lang="sr-Latn">
+    <h2>Politika privatnosti</h2>
+    <p>MARLI (ranije Gitara) je aplikacija za vežbanje gitare. Napravljena je tako da tvoji podaci ostanu kod tebe.</p>
+
+    <h3>Bez servera, bez prikupljanja podataka</h3>
+    <ul>
+      <li>MARLI nema svoj server. Ne prikupljamo, ne analiziramo i ne prodajemo podatke o tebi — osim onoga što nam sam pošalješ preko „Pošalji utisak“ ili „Pošalji dijagnostiku“ (vidi ispod).</li>
+      <li>Nema reklama, praćenja ni analitike.</li>
+    </ul>
+
+    <h3>Šta se čuva na tvom uređaju</h3>
+    <ul>
+      <li>Pesme, folderi, setliste i podešavanja čuvaju se samo na tvom uređaju (u memoriji pregledača).</li>
+      <li>Tvoj Gemini API ključ čuva se na tvom uređaju. Šalje se samo direktno Google-u kada skeniraš pesmu, i u tvoju sopstvenu rezervnu kopiju i sinhronizaciju na tvom Google Drive-u (da stigne i na drugi uređaj). Nama se nikad ne šalje.</li>
+      <li>Zvuk sa mikrofona (tuner i prepoznavanje akorda) obrađuje se samo na uređaju. Ne snima se i ne šalje se nikome.</li>
+    </ul>
+
+    <h3>Skeniranje pesama (Google Gemini)</h3>
+    <ul>
+      <li>Kada skeniraš pesmu, fotografija se šalje direktno sa tvog uređaja Google-ovom servisu Gemini, uz tvoj sopstveni API ključ, samo da bi se pročitali tekst i akordi.</li>
+      <li>Fotografije ne prolaze kroz naš server (nemamo ga). Na obradu kod Google-a primenjuju se Google-ovi uslovi za Gemini API.</li>
+    </ul>
+
+    <h3>Google Drive (opciono)</h3>
+    <ul>
+      <li>Ako povežeš Google Drive, aplikacija koristi samo dozvolu <code>drive.file</code>. To znači da vidi i menja <b>samo fajlove koje je sama napravila</b>: folder „MARLI“ (do verzije 2.5.66: „Gitara“) sa fajlom rezervne kopije i PDF-ovima pesama.</li>
+      <li>Aplikacija ne može da vidi nijedan drugi fajl na tvom Google Drive-u.</li>
+      <li><b>Dnevna rezervna kopija</b> (podrazumevano uključena kad je Google nalog povezan): jednom dnevno, ako se nešto promenilo, aplikacija u folder „Gitara“ na <b>tvom</b> Drive-u sačuva celu aplikaciju (pesme, set liste, podešavanja, Gemini ključ, Vežbe). Čuva se poslednjih 7 dana i po jedna za 4 nedelje pre toga; starije se same brišu. Isključuje se u Podešavanja → Rezervne kopije.</li>
+      <li>Vezu možeš da prekineš u svakom trenutku: <b>Podešavanja → Google Drive → Prekini vezu</b>. Fajlovi koje je aplikacija napravila ostaju na tvom Drive-u dok ih ti ne obrišeš.</li>
+    </ul>
+
+    <h3>Utisci i dijagnostika (samo kad ih ti pošalješ)</h3>
+    <ul>
+      <li>Kada dodirneš <b>Pošalji utisak</b> ili <b>Pošalji dijagnostiku</b>, šalje se: tvoja poruka, <b>tvoj imejl</b> (onaj kojim si povezao Google nalog u aplikaciji ili koji sam upišeš), nasumičan ID uređaja (da se zna da su dve poruke sa istog uređaja), ekran na kom si bio, verzija aplikacije, vrsta uređaja i pregledača i — ako je ne isključiš — dijagnostika: tehnički izveštaj (brzina pokretanja, greške, stanje sinhronizacije, oblik Gemini ključa bez samog ključa).</li>
+      <li>Nikad se ne šalju tekstovi pesama, fotografije ni tvoj Gemini ključ.</li>
+      <li>Retko (najviše dva puta) aplikacija posle vežbe pita „Kako ti se čini…?“. Ako dodirneš 👍 ili 👎, šalje se samo taj odgovor sa istim podacima kao gore.</li>
+      <li>Poslato stiže u Google tabelu autora aplikacije (Google Sheets). Koristi se samo da bi se odgovorilo i aplikacija popravila; ne deli se ni sa kim i ne koristi se za reklame. Čuva se najduže 2 godine.</li>
+      <li>Ako želiš da tvoje poruke i imejl budu obrisani, piši na adresu ispod.</li>
+      <li><b>Prelazak na novu Google vezu (verzija 2.5.66):</b> dok aplikacija prebacuje tvoje podatke na novu vezu, šalje kratke tehničke beleške o koracima prelaska: nasumičan ID uređaja, verziju, korak (npr. „prijava“, „gotovo“), da li je uspeo, broj stavki, ulogu (nastavnik/učenik), vrstu uređaja i kratku tehničku napomenu. <b>Bez imejla</b>, bez pesama i bez ičeg iz biblioteke. Služi samo da se vidi da prelazak svima prolazi; briše se kad se prelazak završi za sve, najkasnije za godinu dana.</li>
+    </ul>
+
+    <h3>Nastava: nastavnici i učenici (samo ako uključiš)</h3>
+    <ul>
+      <li>„Ja sam nastavnik“ je podrazumevano isključeno. Kad ga uključiš, za svakog učenika čuvaš <b>ime</b> i, ako želiš, <b>imejl ili telefon</b> — samo da bi mu lakše poslao pozivnicu, pesme i set liste.</li>
+      <li>Ti podaci ostaju <b>samo kod nastavnika</b>: na njegovom uređaju i u njegovoj sopstvenoj Google sinhronizaciji / rezervnoj kopiji. Ne šalju se nama (nemamo server) ni bilo kome drugom, i ne koriste se ni za šta drugo.</li>
+      <li><b>Biblioteke se nikad ne dele.</b> Nastavnik ne vidi pesme, set liste ni snimke učenika, niti učenik nastavnikove. Razmenjuje se samo ono što neko namerno pošalje, jedno po jedno, kao link.</li>
+      <li><b>Bez poruka (od verzije 1.94):</b> povezivanje ide QR kodom (ili linkom koji nastavnik sam kopira). Za svakog učenika nastavnikova aplikacija upisuje jedan mali fajl — <b>„sanduče“</b> — na <b>nastavnikov</b> Google Drive, sa linkovima do onoga što je poslao (pesme, set liste, odgovori, plan). Link do sandučeta ima samo taj učenik; svaki učenik ima svoje, pa učenici ne vide jedni druge. MARLI nikome ne šalje imejl ni poruke.</li>
+      <li>Učenik sam odlučuje da prihvati pozivnicu i vezu može da prekine kad hoće (Podešavanja → Nastava). Kod učenika se čuva samo ime i (ako ga je nastavnik naveo) kontakt nastavnika.</li>
+      <li><b>Zahtevi učenika</b> („Želim da naučim…“, „Imaš li ovu pesmu?“, „Proveri sa nastavnikom“, poslat snimak): naslov, izvođač, napomena i link idu u učenikov fajl napretka (vidi dole), odakle ih nastavnikova aplikacija sama preuzme. Čuvaju se kod nastavnika (i kod učenika, da vidi stanje). „Nemam“ / „U redu je“ idu kroz sanduče.</li>
+      <li>Pregled za nastavnika (na računaru) prikazuje samo ono što nastavnik već ima: šta je poslao, šta je od učenika stiglo i zahteve. Ne prati se šta učenik radi u aplikaciji.</li>
+      <li><b>Deljenje napretka</b> (uključeno pri prihvatanju pozivnice, učenik ga može isključiti; potreban je Google nalog — za decu Google traži da roditelj odobri): aplikacija učenika upisuje jedan mali fajl na <b>učenikov</b> Google Drive sa brojevima — vreme vežbanja ove nedelje, dani zaredom, broj rundi i najbolji rezultat po igri, i nazivi pesama koje vežba u „Delovima pesme“. Bez pesama, teksta, snimaka i bilo čega drugog. Link do fajla ima samo nastavnik. Kad učenik isključi deljenje ili prekine vezu, fajl se briše.</li>
+      <li>Isti fajl nosi i učenikove zahteve iz prethodne stavke (najviše 30, poslednjih 60 dana). Slanje napretka porukom više ne postoji (od 1.94).</li>
+      <li><b>Zadaci i plan učenja</b> (od nastavnika): nastavnikova aplikacija upisuje jedan mali fajl na <b>nastavnikov</b> Google Drive sa zadacima (naziv igre, pesme ili skale, cilj i kratka poruka) — bez imena učenika i bez bilo čega iz biblioteke. Link je u sandučetu tog učenika. Da li je zadatak urađen računa se na uređaju učenika; nastavnik to vidi samo ako učenik deli napredak (tada sažetak sadrži i brojeve za te zadatke). Brisanjem plana ili učenika fajl se briše.</li>
+      <li><b>„Proveri sa nastavnikom“</b> šalje samo izabranu pesmu (kao link). Ako nastavnik pošalje ispravku, ona zamenjuje učenikovu pesmu; stara verzija ostaje u Prethodnim verzijama na njegovom uređaju.</li>
+      <li>Brisanjem učenika brišu se njegovo ime i kontakt. <b>Učenici su često deca:</b> roditelj može da zatraži od nastavnika da obriše podatke deteta, a za sva pitanja možete pisati i nama na adresu ispod.</li>
+    </ul>
+
+    <h3>Deljenje i spoljni linkovi</h3>
+    <ul>
+      <li>Kada podeliš pesmu, ona se nalazi u samom linku. Link šalješ ti, preko aplikacije koju izabereš (npr. Viber, WhatsApp, e-pošta).</li>
+      <li>Dugmad „Poslušaj“ i „Tutorijal“ otvaraju YouTube; tamo važe YouTube-ova pravila privatnosti.</li>
+    </ul>
+
+    <h3>Kontakt</h3>
+    <p>Pitanja o privatnosti: <a href="mailto:milutinovici018+gitarasupport@gmail.com">milutinovici018+gitarasupport@gmail.com</a></p>
+  </section>
+
+  <section id="en" lang="en">
+    <h2>Privacy policy</h2>
+    <p>MARLI (formerly Gitara) is an app for practicing guitar. It is built so that your data stays with you.</p>
+
+    <h3>No server, no data collection</h3>
+    <ul>
+      <li>MARLI has no server of its own. We do not collect, analyze or sell data about you — except what you send us yourself through “Send feedback” or “Send diagnostics” (see below).</li>
+      <li>There are no ads, no tracking and no analytics.</li>
+    </ul>
+
+    <h3>What is stored on your device</h3>
+    <ul>
+      <li>Songs, folders, setlists and settings are stored only on your device (in the browser's storage).</li>
+      <li>Your Gemini API key is stored on your device. It is sent only directly to Google when you scan a song, and into your own backup and sync on your Google Drive (so it reaches your other devices). It is never sent to us.</li>
+      <li>Microphone audio (tuner and chord recognition) is processed only on your device. It is not recorded and not sent to anyone.</li>
+    </ul>
+
+    <h3>Song scanning (Google Gemini)</h3>
+    <ul>
+      <li>When you scan a song, the photo is sent directly from your device to Google's Gemini service, using your own API key, only to read the lyrics and chords.</li>
+      <li>Photos never pass through a server of ours (we don't have one). Google's terms for the Gemini API apply to processing on Google's side.</li>
+    </ul>
+
+    <h3>Google Drive (optional)</h3>
+    <ul>
+      <li>If you connect Google Drive, the app uses only the <code>drive.file</code> permission. This means it can see and change <b>only the files it created itself</b>: a “MARLI” folder (before version 2.5.66: “Gitara”) with a backup file and song PDFs.</li>
+      <li>The app cannot see any other files in your Google Drive.</li>
+      <li>You can disconnect at any time: <b>Settings → Google Drive → Disconnect</b>. Files the app created stay in your Drive until you delete them.</li>
+    </ul>
+
+    <h3>Feedback and diagnostics (only when you send them)</h3>
+    <ul>
+      <li>When you tap <b>Send feedback</b> or <b>Send diagnostics</b>, this is sent: your message, <b>your email</b> (the one you connected your Google account with in the app, or the one you type in), a random device ID (so two messages from the same device can be linked), the screen you were on, the app version, the type of device and browser and — unless you turn it off — diagnostics: a technical report (startup speed, errors, sync status, the shape of the Gemini key without the key itself).</li>
+      <li>Song texts, photos and your Gemini key are never sent.</li>
+      <li>Rarely (at most twice) the app asks “How do you like…?” after practice. If you tap 👍 or 👎, only that answer is sent, with the same details as above.</li>
+      <li>What you send goes to the app author’s Google spreadsheet (Google Sheets). It is used only to reply to you and improve the app; it is not shared with anyone and not used for ads. It is kept for at most 2 years.</li>
+      <li>If you want your messages and email deleted, write to the address below.</li>
+      <li><b>Move to the new Google connection (version 2.5.66):</b> while the app moves your data to the new connection, it sends short technical notes about the steps: a random device ID, the version, the step (e.g. “sign-in”, “done”), whether it worked, the number of items, the role (teacher/student), the device type and a short technical note. <b>No email</b>, no songs and nothing from your library. It is used only to check that the move works for everyone, and is deleted once everyone has moved, at the latest after one year.</li>
+    </ul>
+
+    <h3>Teaching: teachers and students (only if you turn it on)</h3>
+    <ul>
+      <li>“I’m a teacher” is off by default. When on, for each student you store a <b>name</b> and, if you want, an <b>email or phone</b> — only to send them the invite, songs and setlists more easily.</li>
+      <li>This data stays <b>only with the teacher</b>: on their device and in their own Google sync / backup. It is never sent to us (we have no server) or anyone else, and is not used for anything else.</li>
+      <li><b>Libraries are never shared.</b> The teacher doesn’t see the student’s songs, setlists or recordings, nor the student the teacher’s. Only what someone deliberately sends is exchanged, one item at a time, as a link.</li>
+      <li><b>No messages (since 1.94):</b> connecting uses a QR code (or a link the teacher copies). For each student the teacher’s app writes one small file — a <b>“mailbox”</b> — to the <b>teacher’s</b> Google Drive, with links to what was sent (songs, setlists, answers, plan). Only that student has the mailbox link; each student has their own, so students don’t see each other. The student’s wishes, check requests and recordings travel in the student’s progress file (a small file on the student’s Google Drive with practice numbers; on when accepting the invite, can be turned off; for children Google asks a parent to approve). MARLI never sends email or messages.</li>
+      <li>The student decides whether to accept the invite and can disconnect any time (Settings → Teaching). On the student’s side only the teacher’s name and (if given) contact are stored.</li>
+      <li>Deleting a student deletes their name and contact. <b>Students are often children:</b> a parent can ask the teacher to delete the child’s data, and you can also write to us at the address below.</li>
+    </ul>
+
+    <h3>Sharing and external links</h3>
+    <ul>
+      <li>When you share a song, the song is contained in the link itself. You send the link through the app you choose (e.g. Viber, WhatsApp, email).</li>
+      <li>The “Listen” and “Tutorial” buttons open YouTube, where YouTube's privacy rules apply.</li>
+    </ul>
+
+    <h3>Contact</h3>
+    <p>Privacy questions: <a href="mailto:milutinovici018+gitarasupport@gmail.com">milutinovici018+gitarasupport@gmail.com</a></p>
+  </section>
+
+  <footer>
+    <a class="back" href="./#/podesavanja">‹ MARLI</a>
+  </footer>
+</main>
+</body>
+</html>
