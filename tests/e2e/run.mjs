@@ -1,11 +1,12 @@
 // MARLI browser testovi: node tests/e2e/run.mjs [--only ime,ime] [--built] [--base URL] [--list] [--jobs N] [--serial]
-//   --built   testira kopiju kakva se objavljuje (isti koraci kao .github/workflows/deploy.yml: verzija u adresama + minify)
+//   --built   testira kopiju kakva se objavljuje (scripts/build-site.mjs — isti koraci kao objava: verzija u adresama + minify)
 //   --base    testira već pokrenut server (npr. objavljenu stranicu)
 //   --jobs N  broj radnika (podrazumevano 3, ili manje na slabijoj mašini); --serial = jedan po jedan (kao ranije)
 // Paralelno: svaki radnik je svoj proces sa svojim Chromium-om; specifikacije se dele od najduže (po poslednjim vremenima).
 // Specifikacije osetljive na vreme (export const serial = true) idu posle, same, jedna po jedna.
 // Izveštaj: tests/e2e/last-report.txt. Pun prolaz izvornog koda upisuje i tests/e2e/timings.json (vremena) i
 // tests/e2e/coverage-map.json (koje fajlove iz src/ svaka specifikacija učitava — za scripts/affected.mjs).
+import { buildSite } from '../../scripts/build-site.mjs';
 import { readdirSync, writeFileSync, mkdtempSync, cpSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,15 +35,7 @@ function serve(dir) {
     srv.listen(0, '127.0.0.1', () => res(srv));
   });
 }
-function buildCopy() {
-  const out = mkdtempSync(join(tmpdir(), 'marli-built-'));
-  for (const f of ['index.html', 'privacy.html', 'manifest.webmanifest', 'sw.js', 'src', 'icons', 'screenshots', 'assets', 'vendor', 'fonts', 'courses']) cpSync(join(ROOT, f), join(out, f), { recursive: true });
-  mkdirSync(join(out, 'docs'), { recursive: true }); cpSync(join(ROOT, 'docs/novosti'), join(out, 'docs/novosti'), { recursive: true });
-  execSync(`node scripts/version-urls.mjs ${out}`, { cwd: ROOT, stdio: 'inherit' });
-  execSync(`npx --yes esbuild@0.24.2 ${out}/src/*.js --minify --target=es2022 --format=esm --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
-  execSync(`npx --yes esbuild@0.24.2 ${out}/src/styles.css ${out}/src/practice.css ${out}/src/freeplay.css --minify --outdir=${out}/src --allow-overwrite --log-level=warning`, { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
-  return out;
-}
+function buildCopy() { return buildSite(mkdtempSync(join(tmpdir(), 'marli-built-'))); } // isti koraci kao objava (scripts/build-site.mjs)
 
 const FEEDBACK_URL = readFileSync(join(ROOT, 'src/feedback.js'), 'utf8').match(/FEEDBACK_URL = '([^']+)'/)[1]; // prava tabela — u testovima se presreće
 const allSpecs = readdirSync(join(HERE, 'specs')).filter((f) => f.endsWith('.mjs')).sort().map((f) => f.replace('.mjs', ''));

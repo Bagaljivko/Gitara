@@ -13,3 +13,5 @@ export async function setKeySync(on) { keySync = !!on; }
 export function reset() { store.clear(); songList.length = 0; keySync = true; }
 // sinhronizacioni meta podaci: koliko stavki čeka slanje (test zadaje funkciju)
 export const syncMeta = { pendingFn: async () => 0, async pending() { return this.pendingFn(); } };
+export const events = new EventTarget(); // drive.js / songSync.js (v2.5.90 test potpunosti kopije)
+export const newSongId = () => 's' + Math.random().toString(36).slice(2, 10);

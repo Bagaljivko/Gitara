@@ -25,17 +25,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - name: Pripremi fajlove za objavu
-        run: |
-          mkdir -p _site
-          cp -r index.html privacy.html manifest.webmanifest sw.js .nojekyll src icons screenshots assets vendor fonts courses _site/
-          mkdir -p _site/docs && cp -r docs/novosti docs/vodic _site/docs/   # „Saznaj više“ iz Šta je novo
-      - name: Broj verzije u adresama fajlova (bez mešanja starih i novih fajlova)
-        run: node scripts/version-urls.mjs _site
-      - name: Smanji JavaScript i CSS (samo objavljena kopija; izvorni kod ostaje čitljiv)
-        run: |
-          npx --yes esbuild@0.24.2 _site/src/*.js --minify --target=es2022 --format=esm --outdir=_site/src --allow-overwrite --log-level=warning
-          npx --yes esbuild@0.24.2 _site/src/styles.css _site/src/practice.css _site/src/freeplay.css --minify --outdir=_site/src --allow-overwrite --log-level=warning
+      - name: Objavljena kopija (isti koraci kao Cloudflare Pages i testovi --built)
+        run: node scripts/build-site.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
