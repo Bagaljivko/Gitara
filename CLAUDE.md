@@ -59,7 +59,7 @@
 ## Cookbook (my reusable recipes and house rules)
 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
-Cookbook last read: 2026-12-04 · starter/README.md
+Cookbook last read: 2026-12-04 · rules/shared-free-services.md
 
 - First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
   CHANGELOG.md entry (date · name).

@@ -8,7 +8,7 @@ Kept by the `marli-plan` agent (on request) and updated with every release. The 
 - **Source:** which agent or person raised it. Agent findings are unverified until marked *verified*.
 - No personal data here (no emails, user IDs or student names) — this file is public.
 
-Last updated: 2026-12-04 · current release: 2.5.88
+Last updated: 2026-12-05 · current release: 2.5.89
 
 ---
 
@@ -73,6 +73,7 @@ Last updated: 2026-12-04 · current release: 2.5.88
 
 | Version | What |
 |---|---|
+| 2.5.89 | Diagnostics: optional note before sending, report folded under "What gets sent"; one shared log writer masks keys/tokens/emails; feedback same-millisecond loss fixed; browser tests never reach the real sheet; new unit tests (backups, migration resume, sync, feedback) |
 | 2.5.85 | Weekly class challenge + optional group goal (teacher sees only counts, no names/ranking), "Warm-up for everyone" (G C D Em on the teacher's device), class-link note for remote lessons; spaced review of learned songs (7/14/30/60 days); strings (date, 90-day reminder, steps); intonation check (12th-fret harmonic vs fretted, games' detector, tuner untouched); One-minute changes, Ear → Melody, Riff of the day, mic "Strum it" from a song, palm slap scored; metronome drums + "I strum" mute; children's mode (stars + word). Capo suggestion and starter content already existed ("Lakša verzija", MARLI put + Level 0) |
 | 2.5.84 | Short tour of what's new after an update (cards, "Show ›", once per version, also in What's new); group lessons card in the teacher tour |
 | 2.5.83 | Wording pass 2: "lista" for song groups (folder only for Drive), "set lista" / "setlist" spelling, gender-neutral Serbian, "automatski" instead of "samo/sam", plural fixes (~240 strings) |

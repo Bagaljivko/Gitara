@@ -5,6 +5,10 @@ import { esc, dialog } from './ui.js';
 import { APP_VERSION } from './version.js';
 
 export const NOTES = [
+  { v: '2.5.89', date: '2026-12-05', items: [
+    { i: '🩺', go: '#/podesavanja', sr: ['Dijagnostika sa beleškom', 'Pre slanja dijagnostike možeš ukratko da napišeš šta se desilo. Šta se tačno šalje vidiš ispod, sklopljeno. Ključevi, tokeni i imejlovi se nikad ne beleže u zapis.'], en: ['Diagnostics with a note', 'Before sending diagnostics you can briefly write what happened. What exactly gets sent is folded below. Keys, tokens and emails are never written to the log.'] },
+    { i: '🛠️', sr: ['Utisci se više ne gube', 'Dve poruke poslate u istom trenutku su se ponekad brisale zajedno, pa jedna nije stizala. Ispravljeno.'], en: ['Feedback no longer lost', 'Two messages sent at the same moment were sometimes removed together, so one never arrived. Fixed.'] },
+  ] },
   { v: '2.5.88', date: '2026-12-04', items: [
     { i: '📬', go: '#/vezbe', sr: ['Sanduče od nastavnika: bez duplikata', 'Kada je nastavnikov uređaj počeo da seli sanduče na novu Google vezu, a nije mogao da završi, drugi uređaj je ponekad pravio još jedno sanduče. Sada svi nastavnikovi uređaji nastavljaju sa istim sandučetom i istim planom.'], en: ['Teacher inbox: no duplicates', 'When one of the teacher’s devices started moving an inbox to the new Google connection but couldn’t finish, another device sometimes created a second inbox. Now all of the teacher’s devices continue with the same inbox and the same plan.'] },
   ] },

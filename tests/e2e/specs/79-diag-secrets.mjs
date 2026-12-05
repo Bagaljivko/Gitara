@@ -26,11 +26,17 @@ export async function run(ctx) {
 
   // zapis iz starije verzije (pre maskiranja) — izveštaj ga maskira pri slanju
   await p.evaluate(({ KEY2, MAIL }) => { const L = JSON.parse(localStorage.getItem('gitara-diag') || '[]'); L.push({ t: Date.now(), k: 'google', m: `stari zapis ${KEY2} ${MAIL}` }); localStorage.setItem('gitara-diag', JSON.stringify(L)); }, { KEY2, MAIL });
-  // 1) „Pošalji dijagnostiku“ (ako se pre slanja prikaže pregled — potvrdi ga)
+  // 1) „Pošalji dijagnostiku“ → prozor: beleška (nije obavezna), izveštaj sklopljen ispod, „Pošalji“
   const n0 = ctx.sheet.length;
   await p.click('[data-open="diag"]'); await p.waitForTimeout(300);
-  await p.click('#diagSend'); await p.waitForTimeout(500);
-  if (await p.locator('.modal .btn.primary').count()) await p.click('.modal .btn.primary');
+  await p.click('#diagSend'); await p.waitForSelector('.modal #diagNote');
+  expect(!(await p.locator('.modal details').evaluate((d) => d.open)), 'izveštaj je sklopljen dok se ne otvori');
+  expect(ctx.sheet.length === n0, 'ništa nije poslato pre „Pošalji“');
+  await p.fill('#diagNote', 'skeniranje stalo na 90%');
+  await p.click('.modal .btn.primary');
+  // sačekaj da dijagnostika stigne: u objavljenoj kopiji aplikacija uvozi feedback.js sa ?v=…, pa bi uvoz iz testa
+  // (druga kopija modula) poslao red dok je prvo slanje još u toku
+  for (let i = 0; i < 30 && ctx.sheet.length < n0 + 1; i++) await p.waitForTimeout(200);
   // 2) utisak sa tehničkim izveštajem
   await p.evaluate(() => import('./src/feedback.js').then((m) => m.sendFeedback({ type: 'idea', text: 'test', screen: 'test', tech: true })));
   for (let i = 0; i < 30 && ctx.sheet.length < n0 + 2; i++) await p.waitForTimeout(200);
@@ -39,7 +45,8 @@ export async function run(ctx) {
   const kinds = sent.map((b) => { try { return JSON.parse(b).kind; } catch { return '?'; } });
   expect(kinds.includes('diag') && kinds.includes('feedback'), 'vrste poslatog', kinds);
   for (const b of sent) for (const s of [KEY, KEY2, TOKEN, KEY.slice(-4) + '"', MAIL]) expect(!b.includes(s), 'poslato ne sme da sadrži ' + s.slice(0, 8) + '…', b.slice(0, 300));
-  const rep = JSON.parse(sent.find((b) => JSON.parse(b).kind === 'diag')).report;
+  const dg = JSON.parse(sent.find((b) => JSON.parse(b).kind === 'diag')), rep = dg.report;
+  expect(dg.note === 'skeniranje stalo na 90%', 'beleška je poslata uz dijagnostiku', dg.note);
   expect(/ključ: ispravan oblik/.test(rep) && !/završava se na/.test(rep), 'u izveštaju samo oblik ključa, bez poslednja 4 znaka', rep.slice(0, 600));
   expect(p.errs.every((e) => /pukao/.test(e)), 'nema drugih grešaka na stranici', p.errs);
   await p.close();

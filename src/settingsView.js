@@ -391,7 +391,16 @@ export async function renderSettings(root) {
     $('diagSum').textContent = (errs ? t('diag.errors', { n: errs }) : t('diag.noErrors')) + (avg ? ' · ' + t('diag.boot', { ms: avg }) : '');
   };
   diagSum();
-  $('diagSend').addEventListener('click', () => import('./feedback.js').then((m) => m.sendDiagnostics()));
+  // v2.5.89: pre slanja kratka beleška „šta se desilo“; izveštaj je sklopljen ispod (ko želi, pogleda šta se šalje)
+  $('diagSend').addEventListener('click', async () => {
+    const rep = await (await import('./diag.js')).buildReport({ share: true });
+    const p = dialog({ title: t('diag.send'), html: true, className: 'fb-dlg', body: `
+      <textarea id="diagNote" rows="3" maxlength="1000" placeholder="${esc(t('diag.notePh'))}"></textarea>
+      <details class="key-adv"><summary>${t('diag.whatSent')}</summary><textarea readonly class="diag-report" rows="6">${esc(rep)}</textarea></details>`,
+      buttons: [{ label: t('common.cancel'), value: null }, { label: t('diag.sendBtn'), value: 'send', kind: 'primary' }] });
+    let txt = ''; document.getElementById('diagNote')?.addEventListener('input', (e) => { txt = e.target.value; }); // prozor se briše pri zatvaranju
+    if ((await p) === 'send') (await import('./feedback.js')).sendDiagnostics(txt);
+  });
   $('diagCopy').addEventListener('click', async () => {
     const { buildReport } = await import('./diag.js');
     const txt = await buildReport();
