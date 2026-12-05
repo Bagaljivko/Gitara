@@ -27,7 +27,7 @@ const L = {
     what: 'Šta se prenosi', none: 'Na ovom uređaju nema podataka za prenos', noneS: 'Samo otvori novu adresu.',
     syncT: 'Sinhronizacija se nastavlja', syncS: 'Nova adresa nastavlja tamo gde je ovaj uređaj stao. Stara se posle prelaska zaključava.',
     devT: 'Samo ovaj uređaj', devS: 'Na svakom telefonu i računaru uradi isto, jednom.',
-    chH: 'Prenos se nastavlja u Chrome-u', chP: 'Instalirana aplikacija ne može sama da pošalje podatke, pa se prenos otvara u Chrome-u — tamo su isti podaci. U Chrome-u dodirni „Prenesi na novu adresu“.', chNo: 'Chrome se nije otvorio?', chNoS: 'Otvori Chrome i upiši {a}', chGo: 'Otvori u Chrome-u',
+    chH: 'Prenos se nastavlja u Chrome-u', chP: 'Instalirana aplikacija ne može sama da pošalje podatke, pa se prenos otvara u Chrome-u — tamo su isti podaci. U Chrome-u dodirni „{b}“.', chNo: 'Chrome se nije otvorio?', chNoS: 'Otvori Chrome i upiši {a}', chGo: 'Otvori u Chrome-u',
     go: 'Prenesi na novu adresu', goSub: 'Otvoriće se novi prozor. Ne zatvaraj ovaj dok ne piše „Gotovo“.', save: 'Sačuvaj kao fajl', saveFirst: 'Sačuvaj kao fajl', saveNext: 'Posle ovoga se pojavljuje „Prenesi na novu adresu“.',
     open: 'Otvori MARLI', waitH: 'Prenos je u toku u drugom prozoru', waitP: 'Ne zatvaraj ovaj prozor. Kad nova adresa proveri da je sve stiglo, ovde piše „Gotovo“.', waitBar: 'Šalje se i proverava…', reopen: 'Novi prozor se nije otvorio?',
     blockH: 'Pregledač nije otvorio novi prozor', blockP: 'Dozvoli iskačuće prozore za ovu stranicu i pokušaj ponovo — ili sačuvaj sve kao fajl i vrati ga na novoj adresi.', retry: 'Pokušaj ponovo',
@@ -49,7 +49,7 @@ const L = {
     what: 'What moves', none: 'Nothing to move on this device', noneS: 'Just open the new address.',
     syncT: 'Sync continues', syncS: 'The new address picks up where this device left off. The old one locks after the move.',
     devT: 'This device only', devS: 'Do the same once on each phone and computer.',
-    chH: 'The move continues in Chrome', chP: 'The installed app can’t send the data itself, so the move opens in Chrome — the same data is there. In Chrome, tap “Move to the new address”.', chNo: 'Chrome didn’t open?', chNoS: 'Open Chrome and type {a}', chGo: 'Open in Chrome',
+    chH: 'The move continues in Chrome', chP: 'The installed app can’t send the data itself, so the move opens in Chrome — the same data is there. In Chrome, tap “{b}”.', chNo: 'Chrome didn’t open?', chNoS: 'Open Chrome and type {a}', chGo: 'Open in Chrome',
     go: 'Move to the new address', goSub: 'A new window opens. Keep this one open until it says “Done”.', save: 'Save as a file', saveFirst: 'Save as a file', saveNext: '“Move to the new address” appears after this.',
     open: 'Open MARLI', waitH: 'Moving in the other window', waitP: 'Keep this window open. When the new address has checked that everything arrived, this says “Done”.', waitBar: 'Sending and checking…', reopen: 'New window didn’t open?',
     blockH: 'The browser didn’t open a new window', blockP: 'Allow pop-ups for this page and try again — or save everything as a file and restore it at the new address.', retry: 'Try again',
@@ -138,7 +138,7 @@ async function toChrome() {
   if (navigator.webdriver) window.__marliIntent = url; // samo test
   addEventListener('visibilitychange', () => { if (!document.hidden && jget(MOVED)) location.reload(); });
   try { location.href = url; } catch {}
-  const r = await screen({ h: T.chH, p: T.chP, rows: [['?', T.chNo, tr('chNoS', { a: location.host + location.pathname })]], btn: T.chGo, alt: T.save });
+  const r = await screen({ h: T.chH, p: tr('chP', { b: FWD ? T.fwGo : T.go }), rows: [['?', T.chNo, tr('chNoS', { a: location.host + location.pathname })]], btn: T.chGo, alt: T.save });
   if (r === 'alt') { await saveFile(); return start(); }
   return toChrome();
 }
