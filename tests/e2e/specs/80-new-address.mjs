@@ -9,7 +9,14 @@ export const timeout = 180;
 
 export async function run(ctx) {
   const port = new URL(ctx.base).port, OLD = `http://127.0.0.1:${port}`, NEW = `http://localhost:${port}`;
-  const init = (o) => { window.__marliHandoff = o; };
+  const init = (o) => {
+    window.__marliHandoff = o;
+    if (o.app) { // instalirana aplikacija na Androidu (Chrome je pauzira kad otvori novi prozor)
+      Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
+      const mm = window.matchMedia.bind(window), on = () => {};
+      window.matchMedia = (q) => (/display-mode: standalone/.test(q) ? { matches: true, media: q, onchange: null, addEventListener: on, removeEventListener: on, addListener: on, removeListener: on, dispatchEvent: () => false } : mm(q));
+    }
+  };
   const h1 = (p) => p.evaluate(() => (document.querySelector('#box h1, #migGate h1') || {}).textContent || '');
   const waitH = async (p, re, n = 60) => { for (let i = 0; i < n; i++) { const t = await h1(p).catch(() => ''); if (re.test(t)) return t; await p.waitForTimeout(250); } return h1(p); };
   const dbCount = (p) => p.evaluate(async () => { const db = await import('./src/db.js'); const all = await db.songs.all(); return { songs: all.filter((s) => !s.demo).map((s) => s.title).sort(), students: ((await db.settings.get('students', [])) || []).map((s) => s.id).sort(), set: ((await db.settings.get('setlists', [])) || []).map((x) => x.id), node: localStorage.getItem('gitara-node') }; });
@@ -108,5 +115,22 @@ export async function run(ctx) {
     const fc = n.waitForEvent('filechooser'); await n.click('[data-bkf="full:open"]'); await (await fc).setFiles(path);
     eq(await waitH(n, /Sve je stiglo/), 'Sve je stiglo', 'fajl: ista provera i isti ekran');
     eq(JSON.stringify((await dbCount(n)).students), JSON.stringify(['u1', 'u2']), 'učenici iz fajla');
+  }
+
+  // 5) instalirana aplikacija na Androidu: prenos se otvara u Chrome-u (isti podaci), ne u novom prozoru koji bi je pauzirao
+  {
+    const p = await open(ctx, 'phone', { init, arg: { old: OLD, new: NEW, app: 1 } });
+    await seed(p);
+    await p.goto(OLD + '/predaja.html'); await waitH(p, /seli/);
+    const pages = p.context().pages().length;
+    await p.click('[data-mg="go"]');
+    eq(await waitH(p, /Chrome/), 'Prenos se nastavlja u Chrome-u', 'aplikacija → Chrome');
+    eq(p.context().pages().length, pages, 'bez novog prozora');
+    const url = await p.evaluate(() => window.__marliIntent || '');
+    expect(new RegExp('^intent://127\\.0\\.0\\.1:' + port + '/predaja\\.html\\?mc=1#Intent;scheme=http;package=com\\.android\\.chrome;end$').test(url), 'adresa za Chrome', url);
+    expect(!(await p.evaluate((k) => localStorage.getItem(k), 'marli-moving')), 'stara adresa nije zaključana dok prenos nije gotov');
+    // u Chrome-u: ista stranica, isti deljeni link (#…) — oznaka se skida
+    const c = await p.context().newPage(); await c.goto(OLD + '/predaja.html?mc=1&mh=%23d%2FX'); await waitH(c, /seli/);
+    eq(c.url(), OLD + '/predaja.html#d/X', 'u Chrome-u: ista adresa kao u aplikaciji');
   }
 }

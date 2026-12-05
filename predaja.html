@@ -27,6 +27,7 @@ const L = {
     what: 'Šta se prenosi', none: 'Na ovom uređaju nema podataka za prenos', noneS: 'Samo otvori novu adresu.',
     syncT: 'Sinhronizacija se nastavlja', syncS: 'Nova adresa nastavlja tamo gde je ovaj uređaj stao. Stara se posle prelaska zaključava.',
     devT: 'Samo ovaj uređaj', devS: 'Na svakom telefonu i računaru uradi isto, jednom.',
+    chH: 'Prenos se nastavlja u Chrome-u', chP: 'Instalirana aplikacija ne može sama da pošalje podatke, pa se prenos otvara u Chrome-u — tamo su isti podaci. U Chrome-u dodirni „Prenesi na novu adresu“.', chNo: 'Chrome se nije otvorio?', chNoS: 'Otvori Chrome i upiši {a}', chGo: 'Otvori u Chrome-u',
     go: 'Prenesi na novu adresu', goSub: 'Otvoriće se novi prozor. Ne zatvaraj ovaj dok ne piše „Gotovo“.', save: 'Sačuvaj kao fajl', saveFirst: 'Sačuvaj kao fajl', saveNext: 'Posle ovoga se pojavljuje „Prenesi na novu adresu“.',
     open: 'Otvori MARLI', waitH: 'Prenos je u toku u drugom prozoru', waitP: 'Ne zatvaraj ovaj prozor. Kad nova adresa proveri da je sve stiglo, ovde piše „Gotovo“.', waitBar: 'Šalje se i proverava…', reopen: 'Novi prozor se nije otvorio?',
     blockH: 'Pregledač nije otvorio novi prozor', blockP: 'Dozvoli iskačuće prozore za ovu stranicu i pokušaj ponovo — ili sačuvaj sve kao fajl i vrati ga na novoj adresi.', retry: 'Pokušaj ponovo',
@@ -48,6 +49,7 @@ const L = {
     what: 'What moves', none: 'Nothing to move on this device', noneS: 'Just open the new address.',
     syncT: 'Sync continues', syncS: 'The new address picks up where this device left off. The old one locks after the move.',
     devT: 'This device only', devS: 'Do the same once on each phone and computer.',
+    chH: 'The move continues in Chrome', chP: 'The installed app can’t send the data itself, so the move opens in Chrome — the same data is there. In Chrome, tap “Move to the new address”.', chNo: 'Chrome didn’t open?', chNoS: 'Open Chrome and type {a}', chGo: 'Open in Chrome',
     go: 'Move to the new address', goSub: 'A new window opens. Keep this one open until it says “Done”.', save: 'Save as a file', saveFirst: 'Save as a file', saveNext: '“Move to the new address” appears after this.',
     open: 'Open MARLI', waitH: 'Moving in the other window', waitP: 'Keep this window open. When the new address has checked that everything arrived, this says “Done”.', waitBar: 'Sending and checking…', reopen: 'New window didn’t open?',
     blockH: 'The browser didn’t open a new window', blockP: 'Allow pop-ups for this page and try again — or save everything as a file and restore it at the new address.', retry: 'Try again',
@@ -77,6 +79,10 @@ const cnt = (n, w) => { if (lang === 'en') return `${n} ${n === 1 ? w.en[0] : w.
 const sumLine = (c) => [cnt(c.songs, W.s), cnt(c.lists, W.l), cnt(c.students, W.u)].join(' · ');
 const fdate = (at) => new Date(at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'sr-Latn', { day: 'numeric', month: 'long', year: 'numeric' });
 // prosleđivač (dan prelaska): deljeni link sa stare adrese → isto mesto na novoj (posle prenosa podataka, ako ih ima)
+// v2.5.90: instalirana aplikacija na Androidu se pauzira kad otvori novi prozor (stara adresa ne može da pošalje) →
+// prenos se otvara u Chrome-u (isti podaci kao aplikacija). Tamo se vraća ista adresa (i deljeni link #…).
+{ const q = new URLSearchParams(location.search); if (q.has('mc')) { const h = q.get('mh') || ''; q.delete('mc'); q.delete('mh'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + h); } }
+const ANDROID_APP = /Android/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches;
 const FWD = !/predaja\.html$/.test(location.pathname), target = forwardUrl(location.href), shared = FWD && !!(location.hash || location.search);
 if (!FWD) ls.set('marli-pilot', '1');
 addEventListener('hashchange', () => { if (FWD && jget(MOVED)) location.replace(forwardUrl(location.href)); }); // nov link u istom prozoru // red „Nova adresa“ u Podešavanjima stare adrese (probni prelazak)
@@ -124,9 +130,22 @@ async function saveFile() {
   return name;
 }
 
+/** Instalirana aplikacija (Android): ista stranica u Chrome-u; kad se tamo završi, ova se osvežava (zaključana). */
+async function toChrome() {
+  const q = new URLSearchParams(location.search); q.set('mc', '1'); if (location.hash) q.set('mh', location.hash);
+  const pkg = /SamsungBrowser/.test(navigator.userAgent) ? 'com.sec.android.app.sbrowser' : 'com.android.chrome';
+  const url = `intent://${location.host}${location.pathname}?${q}#Intent;scheme=${location.protocol.slice(0, -1)};package=${pkg};end`;
+  if (navigator.webdriver) window.__marliIntent = url; // samo test
+  addEventListener('visibilitychange', () => { if (!document.hidden && jget(MOVED)) location.reload(); });
+  try { location.href = url; } catch {}
+  const r = await screen({ h: T.chH, p: T.chP, rows: [['?', T.chNo, tr('chNoS', { a: location.host + location.pathname })]], btn: T.chGo, alt: T.save });
+  if (r === 'alt') { await saveFile(); return start(); }
+  return toChrome();
+}
 let win = null, fails = 0;
 /** Slanje u novi prozor. mode: 'auto' (prazna adresa → tačna kopija; inače pita) ili 'add' (samo ono što nedostaje). */
 async function transfer(mode) {
+  if (ANDROID_APP) return toChrome();
   // prozor se otvara odmah (pre bilo kakvog čekanja), dok pregledač još računa dodir — inače ga blokira
   const reuse = win && !win.closed;
   if (!reuse) win = window.open(NEW + '/?prijem=' + Date.now() + '#/prijem', 'marli-prijem');

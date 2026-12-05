@@ -1,13 +1,12 @@
 # Switch day (2.5.91) — runbook
 
 Old address `https://bagaljivko.github.io/Gitara/` → new address `https://marli-3jc.pages.dev/`.
-**Hard stop:** nothing here runs until the owner's own move has worked, Mile's pilot has worked, and the owner says "go".
+**Hard stop:** nothing here runs until the owner says "go". The owner's own move worked on 2026-12-05 (Android, via Chrome). No separate pilot: Mile moves on switch day like everyone else (owner, 2026-12-05).
 
 ## Before switch day
 | Step | Who | Notes |
 |---|---|---|
-| Owner's own move on each device (2.5.90, hidden: Settings → About → tap the version 5×, then Settings → Data → "Nova adresa aplikacije"; or open `…/Gitara/predaja.html`) | owner | Phone, computer, iPhone if used. Check songs, students, lists, sync, sign-in at the new address. |
-| Mile's pilot | owner sends the message, Claude checks the Prelazak sheet (device IDs and counts only) | Only after the owner's run works. |
+| ~~Owner's own move~~ (done 2026-12-05) — other devices any time; on Android the installed app hands the move to Chrome (2.5.90, hidden: Settings → About → tap the version 5×, then Settings → Data → "Nova adresa aplikacije"; or open `…/Gitara/predaja.html`) | owner | Phone, computer, iPhone if used. Check songs, students, lists, sync, sign-in at the new address. |
 | Create public repo **`gitara-forwarder`** (empty), give the Claude GitHub app access to it | owner (3 min) | |
 | Push `node scripts/build-forwarder.mjs` output to it (incl. `.github/workflows/pages.yml`), Pages → Source: GitHub Actions | Claude (owner only if GitHub refuses) | Live test at `bagaljivko.github.io/gitara-forwarder/` — sends no real users anywhere. |
 | Forwarder check on the live test address (list below) | Claude | |
