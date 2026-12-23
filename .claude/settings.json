@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -d ~/.claude/plugins/cache/ponytail ] || { claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope user; } >/dev/null 2>&1 && { echo \"PONYTAIL MODE ACTIVE — level: ultra\"; cat ~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail/SKILL.md; }; true",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
+  },
+  "env": {
+    "PONYTAIL_DEFAULT_MODE": "ultra"
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    }
+  }
+}
